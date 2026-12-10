@@ -2,9 +2,8 @@ import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { navigate, viewRequest } from "../app";
 import type { Board, Section, Tile } from "../config/model";
-import { TILE_COLUMNS } from "../config/model";
 import { askText } from "../editor/Keyboard";
-import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, updateSection, type TilePath } from "../editor/ops";
+import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, setColumns, setTileColumns, updateSection, type TilePath } from "../editor/ops";
 import { openPanel } from "../editor/panels";
 import { beginEdit, canRedo, canUndo, cancelEdit, conflict, editing, redo, saveEdit, saveError, saving, undo } from "../editor/state";
 import { entity } from "../ha/store";
@@ -115,7 +114,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
         onPointerDown={e => isEditing && e.target === e.currentTarget && (selected.value = null)}
       >
         {view?.sections.map((s, i) => (
-          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} readOnly={readOnly} editing={isEditing} />
+          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
         ))}
         {isEditing && view && (
           <button class="ed-add-section" onClick={() => addSection(view.id)}>
@@ -202,6 +201,23 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
           {t("editor.delete")}
         </button>
       )}
+      <span class="ed-spacer" />
+      <span class="details-label">{t("editor.columns")}</span>
+      <button class="ed-btn ed-icon" disabled={board.columns <= 0} onClick={() => setColumns(-1)}>
+        −
+      </button>
+      <span class="ed-stepper-value">{board.columns || t("editor.auto")}</span>
+      <button class="ed-btn ed-icon" disabled={board.columns >= 8} onClick={() => setColumns(1)}>
+        +
+      </button>
+      <span class="details-label">{t("editor.tile_columns")}</span>
+      <button class="ed-btn ed-icon" disabled={board.tileColumns <= 2} onClick={() => setTileColumns(-1)}>
+        −
+      </button>
+      <span class="ed-stepper-value">{board.tileColumns}</span>
+      <button class="ed-btn ed-icon" disabled={board.tileColumns >= 8} onClick={() => setTileColumns(1)}>
+        +
+      </button>
     </div>
   );
 }
@@ -235,7 +251,7 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
   }, [viewKey, editing]);
 }
 
-function SectionView(props: { view: string; section: Section; index: number; count: number; readOnly: boolean; editing: boolean }) {
+function SectionView(props: { view: string; section: Section; index: number; count: number; tileCols: number; readOnly: boolean; editing: boolean }) {
   const { view, section, index, editing } = props;
   const over = drag.value?.over;
   const dropEnd = over?.section === section.id && over.before === null;
@@ -277,9 +293,9 @@ function SectionView(props: { view: string; section: Section; index: number; cou
           </div>
         )
       )}
-      <div class="section-tiles" style={{ "--tile-cols": TILE_COLUMNS }}>
+      <div class="section-tiles" style={{ "--tile-cols": props.tileCols }}>
         {section.tiles.map((tile, i) => (
-          <TileSlot key={tile.id} view={view} section={section.id} tile={tile} next={section.tiles[i + 1]?.id ?? null} index={i} readOnly={props.readOnly} editing={editing} />
+          <TileSlot key={tile.id} view={view} section={section.id} tile={tile} next={section.tiles[i + 1]?.id ?? null} index={i} cols={props.tileCols} readOnly={props.readOnly} editing={editing} />
         ))}
         {editing && (
           <button class="ed-add-tile" onClick={() => openPanel({ kind: "tile", view, section: section.id })} aria-label={t("editor.tile_add")}>
@@ -306,7 +322,7 @@ function dropTarget(x: number, y: number): { section: string; before: string | n
   return sec ? { section: sec.dataset.section!, before: null } : null;
 }
 
-function TileSlot(props: { view: string; section: string; tile: Tile; next: string | null; index: number; readOnly: boolean; editing: boolean }) {
+function TileSlot(props: { view: string; section: string; tile: Tile; next: string | null; index: number; cols: number; readOnly: boolean; editing: boolean }) {
   const { view, section, tile, index, readOnly, editing } = props;
   const { Component } = tileType(tile.type);
   const ent = tile.entity ? entity(tile.entity).value : undefined;
@@ -357,7 +373,7 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
       data-tile={tile.id}
       data-section={section}
       data-next={props.next ?? ""}
-      style={{ gridColumn: `span ${tile.size.w}`, gridRow: `span ${tile.size.h}`, "--n": index }}
+      style={{ gridColumn: `span ${Math.min(tile.size.w, props.cols)}`, gridRow: `span ${tile.size.h}`, "--n": index }}
     >
       {/* Keyed by what it controls: a tile pointed at another entity starts fresh (history, drags, holds). */}
       <Component
@@ -384,7 +400,7 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
               <button class="ed-btn ed-icon" title={t("editor.width")} disabled={tile.size.w <= 1} onClick={() => resizeTile(path, -1, 0)}>
                 ◂
               </button>
-              <button class="ed-btn ed-icon" title={t("editor.width")} disabled={tile.size.w >= TILE_COLUMNS} onClick={() => resizeTile(path, 1, 0)}>
+              <button class="ed-btn ed-icon" title={t("editor.width")} disabled={tile.size.w >= props.cols} onClick={() => resizeTile(path, 1, 0)}>
                 ▸
               </button>
               <button class="ed-btn ed-icon" title={t("editor.height")} disabled={tile.size.h <= 1} onClick={() => resizeTile(path, 0, -1)}>

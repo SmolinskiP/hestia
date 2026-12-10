@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { newId, TILE_COLUMNS, type Board, type Section, type Tile, type View } from "../config/model";
+import { MAX_TILE_COLUMNS, newId, type Board, type Section, type Tile, type View } from "../config/model";
 import { t } from "../i18n";
 import { tileType } from "../tiles/registry";
 import { change, changeBoard, editBoardId } from "./state";
@@ -28,7 +28,7 @@ function moveIn<T>(list: T[], index: number, by: number) {
 
 export function addBoard(name: string) {
   const id = newId();
-  change(c => c.boards.push({ id, name, columns: 0, views: [{ id: newId(), name: t("editor.view_new"), sections: [] }] }));
+  change(c => c.boards.push({ id, name, columns: 0, tileColumns: 4, views: [{ id: newId(), name: t("editor.view_new"), sections: [] }] }));
   editBoardId.value = id;
 }
 
@@ -46,7 +46,11 @@ export function deleteBoard(id: string) {
 }
 
 export function setColumns(by: number) {
-  changeBoard(b => (b.columns = clamp(b.columns + by, 0, 6)));
+  changeBoard(b => (b.columns = clamp(b.columns + by, 0, 8)));
+}
+
+export function setTileColumns(by: number) {
+  changeBoard(b => (b.tileColumns = clamp(b.tileColumns + by, 2, MAX_TILE_COLUMNS)));
 }
 
 // ---------- views ----------
@@ -121,7 +125,7 @@ export function updateTile(p: TilePath, fn: (tile: Tile) => void) {
 
 export function resizeTile(p: TilePath, dw: number, dh: number) {
   updateTile(p, tile => {
-    tile.size.w = clamp(tile.size.w + dw, 1, TILE_COLUMNS);
+    tile.size.w = clamp(tile.size.w + dw, 1, MAX_TILE_COLUMNS);
     tile.size.h = clamp(tile.size.h + dh, 1, 4);
   });
 }

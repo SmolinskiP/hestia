@@ -52,5 +52,5 @@ export function buildStarterBoard(opts: {
     sections.push({ id: newId(), title: area.name, span: 1, tiles: tiles.slice(0, MAX_TILES_PER_AREA) });
   }
 
-  return { id: newId(), name: opts.name, columns: 0, views: [{ id: newId(), name: opts.name, sections }] };
+  return { id: newId(), name: opts.name, columns: 0, tileColumns: 4, views: [{ id: newId(), name: opts.name, sections }] };
 }

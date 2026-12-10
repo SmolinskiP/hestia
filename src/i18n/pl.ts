@@ -78,6 +78,7 @@ export const pl: Messages = {
   "editor.board_name": "Nazwa tablicy",
   "editor.board_open": "Edytuj",
   "editor.columns": "Kolumny sekcji",
+  "editor.tile_columns": "Kafelki w rzędzie",
   "editor.current": "Edytowana",
   "editor.pick_type": "Rodzaj kafelka",
   "editor.pick_entity": "Encja",

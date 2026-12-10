@@ -12,7 +12,7 @@ import { themes } from "../themes";
 import { tileType, tileTypes } from "../tiles/registry";
 import { Slider } from "../ui/Slider";
 import { Keyboard, askText, cancelAsk } from "./Keyboard";
-import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, setColumns, updateTile } from "./ops";
+import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateTile } from "./ops";
 import { change, draft, editBoardId, editedBoard, editing } from "./state";
 
 export type PanelState = { kind: "tile"; view: string; section: string; tile?: string } | { kind: "settings" } | { kind: "boards" };
@@ -210,7 +210,7 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
         </button>
       </Row>
       <Row label={t("editor.size")}>
-        <Stepper value={`${work.size.w}`} onMinus={() => set(x => (x.size.w = Math.max(1, x.size.w - 1)))} onPlus={() => set(x => (x.size.w = Math.min(4, x.size.w + 1)))} />
+        <Stepper value={`${work.size.w}`} onMinus={() => set(x => (x.size.w = Math.max(1, x.size.w - 1)))} onPlus={() => set(x => (x.size.w = Math.min(editedBoard.value?.tileColumns ?? 4, x.size.w + 1)))} />
         <span class="ed-times">×</span>
         <Stepper value={`${work.size.h}`} onMinus={() => set(x => (x.size.h = Math.max(1, x.size.h - 1)))} onPlus={() => set(x => (x.size.h = Math.min(4, x.size.h + 1)))} />
       </Row>
@@ -373,7 +373,6 @@ function SettingsPanel() {
 
 function BoardsPanel() {
   const boards = draft.value?.boards ?? [];
-  const current = editedBoard.value;
   return (
     <Panel
       title={t("editor.boards")}
@@ -422,11 +421,6 @@ function BoardsPanel() {
           </div>
         ))}
       </div>
-      {current && (
-        <Row label={t("editor.columns")}>
-          <Stepper value={current.columns || t("editor.auto")} onMinus={() => setColumns(-1)} onPlus={() => setColumns(1)} />
-        </Row>
-      )}
     </Panel>
   );
 }

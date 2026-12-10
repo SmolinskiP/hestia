@@ -36,7 +36,7 @@ p { margin: 0 0 0.8em; }
   min-height: 0;
 }
 /* Automatic columns: as many sections side by side as fit, so a wide board fills the screen. */
-.board.cols-auto .board-sections { grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); }
+.board.cols-auto .board-sections { grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); }
 .section { position: relative; min-width: 0; }
 .section-head { display: flex; align-items: center; }
 .section-tiles { display: grid; grid-template-columns: repeat(var(--tile-cols, 4), minmax(0, 1fr)); }
@@ -117,7 +117,7 @@ p { margin: 0 0 0.8em; }
 .board.is-editing .board-sections { overflow-y: auto; scrollbar-width: thin; padding: 0.8rem; margin: -0.8rem; }
 .ed-board-title { text-align: left; }
 .ed-add-view { opacity: 0.7; }
-.ed-viewbar { display: flex; align-items: center; gap: 0.4rem; margin: -0.6rem 0 1.2rem; flex: none; }
+.ed-viewbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin: -0.6rem 0 1.2rem; flex: none; }
 .ed-viewbar .details-label { margin-right: 0.4rem; }
 
 .ed-section-head { gap: 0.5rem; }

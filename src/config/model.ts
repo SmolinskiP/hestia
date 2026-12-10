@@ -30,6 +30,8 @@ export interface Board {
   name: string;
   /** Section columns side by side; 0 = as many as fit the screen. */
   columns: number;
+  /** Tile columns inside each section (2-8); more columns, narrower tiles. */
+  tileColumns: number;
   views: View[];
 }
 
@@ -65,7 +67,8 @@ export function normalizeSettings(input: unknown): Settings {
   };
 }
 
-export const TILE_COLUMNS = 4;
+/** Widest a tile can be, in tile columns. */
+export const MAX_TILE_COLUMNS = 8;
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
@@ -116,12 +119,13 @@ export function normalizeConfig(input: unknown): Config {
     const board = obj(b);
     const bid = boardIds[bi];
     const rawViews = arr(board.views);
-    const columns = clampInt(board.columns, 0, 6, 0);
+    const columns = clampInt(board.columns, 0, 8, 0);
     const viewIds = idsFor(rawViews, `${bid}v`);
     return {
       id: bid,
       name: str(board.name, "Home"),
       columns,
+      tileColumns: clampInt(board.tileColumns, 2, MAX_TILE_COLUMNS, 4),
       views: rawViews.map((v, vi) => {
         const view = obj(v);
         const vid = viewIds[vi];
@@ -139,14 +143,14 @@ export function normalizeConfig(input: unknown): Config {
               id: sid,
               title: typeof sec.title === "string" ? sec.title : undefined,
               // A section never spans more columns than the board has (a wider span would add a phantom column).
-              span: clampInt(sec.span, 1, columns || 6, 1),
+              span: clampInt(sec.span, 1, columns || 8, 1),
               tiles: rawTiles.map((t, ti) => {
                 const tile = obj(t);
                 const size = obj(tile.size);
                 return {
                   id: tileIds[ti],
                   type: str(tile.type, "entity"),
-                  size: { w: clampInt(size.w, 1, TILE_COLUMNS, 2), h: clampInt(size.h, 1, 4, 1) },
+                  size: { w: clampInt(size.w, 1, MAX_TILE_COLUMNS, 2), h: clampInt(size.h, 1, 4, 1) },
                   entity: isEntityId(tile.entity) ? tile.entity : undefined,
                   options: obj(tile.options),
                 } satisfies Tile;

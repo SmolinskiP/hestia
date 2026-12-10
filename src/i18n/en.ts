@@ -76,6 +76,7 @@ export const en = {
   "editor.board_name": "Board name",
   "editor.board_open": "Edit",
   "editor.columns": "Section columns",
+  "editor.tile_columns": "Tiles per row",
   "editor.current": "Editing",
   "editor.pick_type": "Tile type",
   "editor.pick_entity": "Entity",

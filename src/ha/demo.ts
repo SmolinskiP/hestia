@@ -200,6 +200,7 @@ function demoConfig(lang: string): Config {
         id: "demo",
         name: "Demo",
         columns: 0,
+        tileColumns: 4,
         views: [
           {
             id: "home",

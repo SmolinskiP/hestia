@@ -9,9 +9,10 @@ describe("normalizeConfig", () => {
     });
     expect(c.version).toBe(1);
     const b = c.boards[0];
-    expect(b.columns).toBe(6);
+    expect(b.columns).toBe(8);
+    expect(b.tileColumns).toBe(4);
     const [t1, t2] = b.views[0].sections[0].tiles;
-    expect(t1).toMatchObject({ type: "light", entity: "light.a", size: { w: 4, h: 1 }, options: {} });
+    expect(t1).toMatchObject({ type: "light", entity: "light.a", size: { w: 8, h: 1 }, options: {} });
     expect(t2).toMatchObject({ type: "entity", size: { w: 2, h: 1 } });
     expect(t1.id).toMatch(/\w+/);
     expect("junk" in c).toBe(false);
