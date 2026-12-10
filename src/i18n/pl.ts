@@ -94,6 +94,7 @@ export const pl: Messages = {
   "editor.opt.target": "Otwiera",
   "editor.target_views": "Karty tej tablicy",
   "editor.target_boards": "Inne tablice",
+  "editor.auto": "Auto",
   "editor.on": "Wł.",
   "editor.off": "Wył.",
   "settings.title": "Ustawienia",

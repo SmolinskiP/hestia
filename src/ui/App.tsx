@@ -27,7 +27,7 @@ export function App() {
   return (
     <>
       <Backdrop theme={theme} effects={s.effects} />
-      <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)` }}>
+      <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": p.anchor === "full" ? "94vw" : `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)` }}>
         {mode.value === "setup" ? (
           <Notice title={t("setup.title")} lines={[t("setup.body"), t("setup.token")]} />
         ) : status.value === "auth_invalid" ? (

@@ -417,7 +417,7 @@ function BoardsPanel() {
       </div>
       {current && (
         <Row label={t("editor.columns")}>
-          <Stepper value={current.columns} onMinus={() => setColumns(-1)} onPlus={() => setColumns(1)} />
+          <Stepper value={current.columns || t("editor.auto")} onMinus={() => setColumns(-1)} onPlus={() => setColumns(1)} />
         </Row>
       )}
     </Panel>

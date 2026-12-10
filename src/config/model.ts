@@ -28,7 +28,7 @@ export interface View {
 export interface Board {
   id: string;
   name: string;
-  /** Section columns side by side. */
+  /** Section columns side by side; 0 = as many as fit the screen. */
   columns: number;
   views: View[];
 }
@@ -120,7 +120,7 @@ export function normalizeConfig(input: unknown): Config {
     return {
       id: bid,
       name: str(board.name, "Home"),
-      columns: clampInt(board.columns, 1, 6, 2),
+      columns: clampInt(board.columns, 0, 6, 0),
       views: rawViews.map((v, vi) => {
         const view = obj(v);
         const vid = viewIds[vi];

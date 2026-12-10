@@ -92,6 +92,7 @@ export const en = {
   "editor.opt.target": "Opens",
   "editor.target_views": "Views of this board",
   "editor.target_boards": "Other boards",
+  "editor.auto": "Auto",
   "editor.on": "On",
   "editor.off": "Off",
   "settings.title": "Settings",

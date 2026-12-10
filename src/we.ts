@@ -8,7 +8,7 @@ export interface WallpaperProps {
   lockedit: boolean;
   board: string;
   soundfolder: string;
-  anchor: "left" | "center" | "right";
+  anchor: "full" | "left" | "center" | "right";
   width: number;
   scale: number;
   language: string;
@@ -21,7 +21,7 @@ const defaults: WallpaperProps = {
   lockedit: false,
   board: "",
   soundfolder: "",
-  anchor: "right",
+  anchor: "full",
   width: 55,
   scale: 100,
   language: "auto",

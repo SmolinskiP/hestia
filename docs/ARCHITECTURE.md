@@ -83,6 +83,9 @@ ostatnie znane ustawienia są w `localStorage`, żeby boot i motyw były właśc
 We właściwościach WE zostaje to, co jest per komputer/monitor albo trzeba wpisać z klawiatury: adres,
 token, tablica dla monitora, „tylko podgląd”, „ukryj edycję”, położenie, szerokość, skala, język,
 folder dźwięków. Podział zamiast pierwszeństwa: jedna rzecz ma jedno miejsce.
+Domyślne położenie to „Cały ekran” (tablica na całą szerokość pulpitu); lewo/środek/prawo
+z suwakiem szerokości zostają dla tych, którzy chcą zostawić miejsce na ikony. Kolumny sekcji
+domyślnie „Auto”: tyle, ile się zmieści.
 
 Szkic: edycja działa na kopii całej konfiguracji (cofnij/ponów do 100 kroków); do HA trafia dopiero
 po „Gotowe”, „Anuluj” ją porzuca. Zmiany z innych komputerów nie są wtapiane w otwarty szkic.

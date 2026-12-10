@@ -57,7 +57,10 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, `${view?.id}/${isEditing}`);
   return (
-    <div class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "")} style={{ "--cols": board.columns }}>
+    <div
+      class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "") + (board.columns ? "" : " cols-auto")}
+      style={board.columns ? { "--cols": board.columns } : undefined}
+    >
       <header class="board-head">
         {isEditing ? (
           <button class="board-title ed-board-title" onClick={() => openPanel({ kind: "boards" })}>
@@ -247,7 +250,7 @@ function SectionView(props: { view: string; section: Section; index: number; cou
             <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = s.span - 1))}>
               ◂
             </button>
-            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span >= 6} onClick={() => updateSection(view, section.id, (s, b) => (s.span = Math.min(b.columns, s.span + 1)))}>
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span >= 6} onClick={() => updateSection(view, section.id, (s, b) => (s.span = Math.min(b.columns || 4, s.span + 1)))}>
               ▸
             </button>
             <button class="ed-btn ed-icon" title={t("editor.move_up")} disabled={index === 0} onClick={() => moveSection(view, section.id, -1)}>

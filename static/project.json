@@ -44,15 +44,17 @@
 			"anchor": {
 				"order": 120,
 				"options": [
+					{ "label": "ui_haw_anchor_full", "value": "full" },
 					{ "label": "ui_haw_anchor_left", "value": "left" },
 					{ "label": "ui_haw_anchor_center", "value": "center" },
 					{ "label": "ui_haw_anchor_right", "value": "right" }
 				],
 				"text": "ui_haw_anchor",
 				"type": "combo",
-				"value": "right"
+				"value": "full"
 			},
 			"width": {
+				"condition": "anchor.value != 'full'",
 				"order": 121,
 				"max": 100,
 				"min": 25,
@@ -89,6 +91,7 @@
 				"ui_haw_lockedit": "Hide the edit button on this PC",
 				"ui_haw_soundfolder": "Sound folder (your own files named after a sound: select, confirm, open, close, tab, boot, bootline, error, cursor, back, key)",
 				"ui_haw_anchor": "Board position",
+				"ui_haw_anchor_full": "Whole screen",
 				"ui_haw_anchor_left": "Left",
 				"ui_haw_anchor_center": "Centre",
 				"ui_haw_anchor_right": "Right",
@@ -104,6 +107,7 @@
 				"ui_haw_lockedit": "Ukryj przycisk edycji na tym komputerze",
 				"ui_haw_soundfolder": "Folder dźwięków (własne pliki nazwane jak dźwięk: select, confirm, open, close, tab, boot, bootline, error, cursor, back, key)",
 				"ui_haw_anchor": "Położenie tablicy",
+				"ui_haw_anchor_full": "Cały ekran",
 				"ui_haw_anchor_left": "Lewo",
 				"ui_haw_anchor_center": "Środek",
 				"ui_haw_anchor_right": "Prawo",

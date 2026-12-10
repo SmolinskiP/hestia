@@ -28,7 +28,7 @@ function moveIn<T>(list: T[], index: number, by: number) {
 
 export function addBoard(name: string) {
   const id = newId();
-  change(c => c.boards.push({ id, name, columns: 2, views: [{ id: newId(), name: t("editor.view_new"), sections: [] }] }));
+  change(c => c.boards.push({ id, name, columns: 0, views: [{ id: newId(), name: t("editor.view_new"), sections: [] }] }));
   editBoardId.value = id;
 }
 
@@ -46,7 +46,7 @@ export function deleteBoard(id: string) {
 }
 
 export function setColumns(by: number) {
-  changeBoard(b => (b.columns = clamp(b.columns + by, 1, 6)));
+  changeBoard(b => (b.columns = clamp(b.columns + by, 0, 6)));
 }
 
 // ---------- views ----------

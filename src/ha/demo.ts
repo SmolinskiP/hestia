@@ -199,7 +199,7 @@ function demoConfig(lang: string): Config {
       {
         id: "demo",
         name: "Demo",
-        columns: 2,
+        columns: 0,
         views: [
           {
             id: "home",

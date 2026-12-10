@@ -17,6 +17,9 @@ p { margin: 0 0 0.8em; }
 .anchor-right .board, .anchor-right .notice, .anchor-right .status-line, .anchor-right .details-scrim { right: 4vw; }
 .anchor-left .board, .anchor-left .notice, .anchor-left .status-line, .anchor-left .details-scrim { left: 4vw; }
 .anchor-center .board, .anchor-center .notice, .anchor-center .status-line, .anchor-center .details-scrim { left: 50%; transform: translateX(-50%); }
+/* The whole desktop: the board spans the screen; notices sit in the middle. */
+.anchor-full .board, .anchor-full .details-scrim, .anchor-full .status-line { left: 3vw; }
+.anchor-full .notice { left: 50%; transform: translateX(-50%); }
 
 .board { top: 7vh; width: var(--board-w); max-height: 86vh; display: flex; flex-direction: column; }
 .board-head { display: flex; align-items: center; flex: none; }
@@ -30,6 +33,8 @@ p { margin: 0 0 0.8em; }
   align-items: start;
   min-height: 0;
 }
+/* Automatic columns: as many sections side by side as fit, so a wide board fills the screen. */
+.board.cols-auto .board-sections { grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); }
 .section { position: relative; min-width: 0; }
 .section-head { display: flex; align-items: center; }
 .section-tiles { display: grid; grid-template-columns: repeat(var(--tile-cols, 4), minmax(0, 1fr)); }
