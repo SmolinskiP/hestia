@@ -1,0 +1,150 @@
+# HA Wallpaper — architektura (propozycja v1)
+
+Publiczna tapeta webowa do Wallpaper Engine (Steam Workshop) dla użytkowników Home Assistanta:
+pokazuje dane z HA na żywo i pozwala nim sterować. Konfigurowalna jak dashboard HA (kafelki),
+z wymiennymi motywami. Nazwa robocza: `ha-wallpaper`.
+
+## 1. Wynik spike'u (`spike/`, WE 2.8.42, CEF / Chromium 146, HA 2026.12.1)
+
+| Test | Wynik |
+|---|---|
+| Origin tapety | `file://` (Origin `null`) |
+| `ws://<HA>/api/websocket` z tapety do LAN | działa; open 24 ms, auth 28 ms |
+| `subscribe_entities` | działa; 1704 encje w pierwszym pakiecie, zmiany przychodzą na żywo |
+| REST `/api/states` z tokenem | działa (200, 22 ms) |
+| CORS | **WE go nie egzekwuje dla `file://`**: preflight odrzucany przez HA (403 dla `null`) i tak przechodzi |
+| Właściwości WE (`applyUserProperties`) | działają; `-control applyProperties` z linii poleceń **nie** zadziałał (kod 4) |
+| `call_service` | nie testowane na żywo (nie przełączałem urządzeń bez potrzeby) |
+
+Dodatkowo z node (te same komendy WS): `frontend/get_user_data`, rejestry obszarów / pięter /
+urządzeń / encji, `frontend/get_translations`, `lovelace/dashboards/list`, `get_services`,
+`auth/sign_path` — wszystko działa (token testowy: owner + admin).
+
+Wniosek: **wystarczy samo WebSocket API HA**. REST nie jest potrzebny do niczego istotnego.
+
+## 2. Połączenie i token — decyzja: hybryda
+
+**Tryb bezpośredni (domyślny, zero instalacji).** Adres HA i token long-lived we właściwościach WE
+(`textinput`). Token żyje tylko w pamięci strony — nigdy w `localStorage`.
+
+Ryzyka, które opisujemy wprost w opisie na Workshopie i w samej tapecie:
+- WE zapisuje wartości właściwości otwartym tekstem w swoim `config.json`.
+- Token HA nie ma zakresów: daje to, co ma jego użytkownik. HA nie ma uprawnień per encja,
+  więc nawet nie-admin może wywołać każdą usługę.
+- Zalecenie: osobny użytkownik HA „wallpaper” bez admina (do sprawdzenia, które komendy
+  rejestrów wymagają admina — patrz pkt 9), token do unieważnienia w każdej chwili.
+
+Zabezpieczenia po stronie tapety:
+- tapeta wywołuje tylko usługi przypisane do kafelków, które użytkownik sam dodał
+  (biała lista budowana z konfiguracji; import cudzej konfiguracji pokazuje listę akcji do akceptacji);
+- właściwość „tylko podgląd” wyłącza wszystkie akcje;
+- akcje wrażliwe (zamki, alarm, bramy) zawsze z potwierdzeniem w tapecie.
+
+**Tryb pomocnika (później, opcjonalny).** Lokalny program (wzorem YoRHa Helper: DPAPI, parowanie
+kodem, tylko 127.0.0.1) trzyma token i robi proxy WS z białą listą usług/encji. Tapeta wtedy
+nie zna tokenu. Ten sam pomocnik może dać pisanie z prawdziwej klawiatury.
+
+## 3. Konfiguracja — gdzie i jak
+
+**Magazyn: w samym HA**, przez `frontend/set_user_data` / `get_user_data` / `subscribe_user_data`
+(per użytkownik HA, klucz `ha_wallpaper`). Dzięki temu:
+- konfiguracja przeżywa reinstalację WE i przechodzi między komputerami bez eksportu;
+- kilka monitorów / PC widzi zmiany na żywo;
+- nie ląduje we wspólnym `localStorage` WE (wspólnym dla wszystkich tapet webowych).
+
+`localStorage` tylko jako cache do szybkiego startu (klucz z prefiksem `haw:`), nigdy jako źródło prawdy.
+Eksport/import: plik JSON wybierany właściwością WE typu `file` (import) oraz podgląd/kopia JSON
+w edytorze; wiele „tablic” (profile) — wybór tablicy per monitor właściwością WE.
+
+**Model konfiguracji** (wersjonowany, z migracjami):
+
+```
+Config { version, boards: Board[] }
+Board  { id, name, theme, layout: { columns, gap }, views: View[] }
+View   { id, name, icon, sections: Section[] }        // strony przełączane w tapecie
+Section{ id, title?, span, tiles: Tile[] }            // kolumny/grupy jak „sections view” w HA
+Tile   { id, type, size: {w, h}, entity?, options, tap?, hold? }
+```
+
+## 4. Edytor (bez klawiatury)
+
+WE nie przekazuje tapecie klawiatury, więc edycja jest w całości myszką:
+- tryb edycji: dyskretny przycisk w rogu (pokazuje się po najechaniu) lub właściwość WE;
+- przeciąganie kafelków i sekcji, uchwyty zmiany rozmiaru na siatce;
+- „+ kafelek”: najpierw **typ** (galeria z podglądem na żywo), potem **encja** — wybór
+  Piętro → Obszar → Urządzenie → Encja z filtrami domen; podpowiedzi pasujących encji dla typu;
+- panel opcji kafelka generowany ze schematu typu (przełączniki, suwaki, listy, wybór ikony/koloru);
+- teksty (np. własna nazwa) z klawiatury ekranowej; domyślnie nazwy z HA;
+- cofnij/ponów; zapis do HA dopiero po „Gotowe”.
+
+Start bez konfiguracji („zrób to zajebiście”), do wyboru w kreatorze:
+1. **Z mojego dashboardu HA** — import wybranego dashboardu Lovelace (`lovelace/config`)
+   i mapowanie znanych kart (tile, entities, light, thermostat, media-control, weather…) na nasze kafelki;
+2. **Z pokoi** — po jednej sekcji na obszar, kafelki wg domen (światła, klimat, media, czujniki);
+3. **Pusta tablica**.
+
+## 5. Kafelki
+
+Każdy typ to moduł rejestrowany w katalogu:
+`{ type, label, domains, sizes, defaults, schema (opcje edytora), render(tile, state, ctx), actions }`.
+Kafelki renderują semantyczny DOM z klasami/rolami; wygląd w 100% z motywu.
+
+Pierwsza fala: stan encji (ogólny), światło (on/off, jasność, kolor), przełącznik
+(switch / input_boolean / fan), czujnik (wartość + wykres z `history/stream`), przycisk sceny/skryptu,
+zegar/data, pogoda (`weather/subscribe_forecast`), osoby/obecność.
+Druga fala: media (now playing + sterowanie), klimat, odkurzacz (stan, start/pauza/baza,
+pokoje, mapa z kamery przez `auth/sign_path`), kamera, tekst z szablonu (`render_template`),
+rolety, zamek/alarm (z potwierdzeniem), kalendarz, lista zadań, energia, wykres wielu encji.
+
+Subskrypcja: `subscribe_entities` z `entity_ids` tylko dla encji użytych na aktualnej tablicy
+(pełna lista tylko w edytorze).
+
+## 6. Motywy
+
+Motyw = zestaw tokenów CSS (kolory, typografia, promienie, cienie, odstępy, krzywe animacji)
++ opcjonalny moduł efektów z hookami: `boot`, `viewEnter/Leave`, `tileEnter`, `stateChange`,
+`ambient` (np. glitch co N s), `sound` (pakiet dźwięków). Kod kafelków nie zna motywów.
+
+1. **Terminal papierowy** (nazwa robocza „Archive”) — port wyglądu z `F:\yorha-terminal`
+   (MIT, © 2026 CalebFrums — nota licencyjna w `THIRD_PARTY_NOTICES`): beż/sepia + wariant nocny,
+   Bahnschrift (font systemowy), cienkie linie, kwadratowe znaczniki, siatka, scanlines, ziarno,
+   glitch (`doGlitch`), belki przejść, odsłanianie, sekwencja startowa z nowymi tekstami,
+   syntetyzowane dźwięki z `sfx.js`. Bez nazw, postaci, filtrów „nier”, tekstów i dźwięków z gry.
+2. **Glass** — w stylu iOS: rozmycie, zaokrąglenia, sprężyste animacje.
+3. **Neon** — cyberpunk.
+Kolejne motywy dokładane jako osobne pliki.
+
+## 7. Języki
+
+EN + PL od pierwszego commita (słowniki JSON, wybór Auto/EN/PL we właściwościach).
+Nazwy stanów encji (np. „włączone”, „otwarte”) z tłumaczeń samego HA (`frontend/get_translations`),
+więc działają w każdym języku, który ma HA.
+
+## 8. Technologia
+
+- TypeScript + Preact (lekki, dobry do edytora z drag & drop) + esbuild → jeden plik JS i CSS
+  (bez modułów ES ładowanych z `file://`).
+- Vitest dla logiki (klient WS, store, model konfiguracji, migracje).
+- **Tryb demo** z fałszywym HA: podgląd na Workshopie, zrzuty ekranu, testy wizualne,
+  i pierwsze wrażenie dla kogoś bez skonfigurowanego HA.
+- Skrypt `npm run we` — build + kopia do `projects/myprojects/ha-wallpaper` + przeładowanie
+  na wybranym monitorze.
+- Reconnect z backoffem; po wznowieniu tapety (WE pauzuje ją przy pełnym ekranie) świeża subskrypcja.
+
+## 9. Otwarte punkty
+
+- Które komendy WS działają dla nie-admina (rejestry, `lovelace/config`) — test z osobnym użytkownikiem.
+- `call_service` z wnętrza WE — pierwszy test przy kafelku światła.
+- Klik/drag w WE: wymaga „pozwól na interakcję myszą”; sprawdzić zachowanie przy ikonach pulpitu.
+- Nazwa produktu na Workshop.
+
+## 10. Kolejność prac
+
+1. Szkielet: build, klient WS + store, model konfiguracji + zapis w HA, siatka, 4 kafelki
+   (stan, światło, przełącznik, czujnik), silnik motywów + motyw 1, EN/PL, właściwości WE, tryb demo.
+2. Edytor: tryb edycji, drag & drop, rozmiary, wybór typu i encji, panel opcji, klawiatura ekranowa,
+   import/eksport.
+3. Druga fala kafelków.
+4. Motywy 2 i 3, dźwięki per motyw.
+5. Kreator startowy (import z Lovelace, z pokoi).
+6. Workshop: podgląd, opis z sekcją bezpieczeństwa; potem opcjonalny pomocnik.
