@@ -273,4 +273,4 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .tile-media-empty { white-space: normal; }
 .tile-media-time { display: flex; align-items: center; gap: 0.6rem; margin-top: auto; font-size: 0.68rem; }
 .tile-media-time .tile-gauge { flex: 1; }
-.tile-media-viz { display: block; width: 100%; height: 1.8rem; flex: none; margin-top: 0.4rem; opacity: 0.55; }
+.tile-media-viz { display: block; width: 100%; height: 2.6rem; flex: none; margin-top: 0.4rem; opacity: 0.9; }

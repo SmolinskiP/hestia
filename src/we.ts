@@ -12,6 +12,10 @@ export interface WallpaperProps {
   width: number;
   scale: number;
   language: string;
+  /** Audio sensitivity in percent, for the music visualizer. */
+  audiogain: number;
+  /** Raise quiet audio automatically (on top of the sensitivity). */
+  audioauto: boolean;
 }
 
 const defaults: WallpaperProps = {
@@ -25,6 +29,8 @@ const defaults: WallpaperProps = {
   width: 55,
   scale: 100,
   language: "auto",
+  audiogain: 100,
+  audioauto: true,
 };
 
 declare global {

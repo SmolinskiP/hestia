@@ -82,15 +82,17 @@ export function linePath(points: Point[], now: number, seconds: number, w: numbe
   if (!pts.length) return "";
   const [min, max] = scale ?? range(pts);
   const span = max - min || 1;
-  // Hold the last value until now, so the line ends at the right edge.
+  // Sensors report changes, so each value holds until the next one (steps), and the last one until now.
   const all = [...pts, [now, pts[pts.length - 1][1]] as Point];
-  return all
-    .map((p, i) => {
-      const x = ((p[0] - start) / seconds) * w;
-      const y = h - ((p[1] - min) / span) * h;
-      return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join("");
+  let d = "";
+  let prevY = "";
+  all.forEach((p, i) => {
+    const x = (((p[0] - start) / seconds) * w).toFixed(1);
+    const y = (h - ((p[1] - min) / span) * h).toFixed(1);
+    d += !i ? `M${x},${y}` : y === prevY ? `L${x},${y}` : `L${x},${prevY}L${x},${y}`;
+    prevY = y;
+  });
+  return d;
 }
 
 /**

@@ -11,7 +11,7 @@ import { getTheme, isDarkNow } from "./themes";
 import { App } from "./ui/App";
 import "./ui/base.css";
 import { listenToWallpaperEngine, props, propsReady, soundFiles } from "./we";
-import { listenToMedia } from "./we-media";
+import { audioOptions, listenToMedia } from "./we-media";
 
 listenToWallpaperEngine();
 listenToMedia();
@@ -30,6 +30,9 @@ effect(() => {
 effect(() => document.documentElement.style.setProperty("--scale", String(props.value.scale / 100)));
 // View-only or a hidden edit button on this PC ends an open edit without saving.
 effect(() => setEditLock(props.value.readonly || props.value.lockedit));
+effect(() => {
+  Object.assign(audioOptions, { gain: Number(props.value.audiogain) || 100, auto: props.value.audioauto !== false });
+});
 effect(() => {
   if (configLoaded.value) rememberSettings(config.value?.settings ?? DEFAULT_SETTINGS);
 });

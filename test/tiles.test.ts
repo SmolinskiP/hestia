@@ -41,7 +41,7 @@ describe("sparklinePath", () => {
   it("scales points into the box and extends to now", () => {
     const now = 86400;
     const d = sparklinePath([[0, 10], [43200, 20]], now);
-    expect(d).toBe("M0.0,30.0L50.0,0.0L100.0,0.0");
+    expect(d).toBe("M0.0,30.0L50.0,30.0L50.0,0.0L100.0,0.0");
     expect(sparklinePath([], now)).toBe("");
     expect(sparklinePath([[now - 10, 1]], now)).toMatch(/^M[\d.]+,[\d.]+L100\.0,/);
   });

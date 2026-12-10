@@ -1,43 +1,63 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
-import { hasAudio, media, mediaPosition, spectrum } from "../we-media";
+import { hasAudio, media, mediaPosition, levels, stepAudio } from "../we-media";
 import { TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** Spectrum bars in the tile's text colour, drawn while the tile is on screen. */
+/**
+ * The audio as one mirrored wave: the left channel from the middle out to the left edge, the right one
+ * to the right edge, drawn above and below a centre line (YoRHa Terminal's NOW PLAYING visualizer).
+ */
 function Visualizer() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current!;
     const g = c.getContext("2d")!;
-    const bars = 32;
-    const level = new Float32Array(bars);
     let color = "";
     let raf = 0;
     let frame = 0;
+    let k = 1;
+    // Left channel reversed (low notes meet in the middle), then the right one.
+    const val = (i: number) => Math.min(1, levels[i < 64 ? 63 - i : i] * 1.2);
     const draw = () => {
       raf = requestAnimationFrame(draw);
       if (document.hidden) return;
       if (frame++ % 30 === 0) {
         color = getComputedStyle(c).color;
-        const w = Math.round(c.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
-        const h = Math.round(c.clientHeight * Math.min(window.devicePixelRatio || 1, 2));
+        k = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.round(c.clientWidth * k);
+        const h = Math.round(c.clientHeight * k);
         if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
       }
-      const live = hasAudio();
-      for (let i = 0; i < bars; i++) {
-        const v = live ? Math.max(spectrum[i * 2], spectrum[i * 2 + 1]) : 0;
-        level[i] = v > level[i] ? v : level[i] * 0.86;
+      stepAudio();
+      const W = c.width;
+      const H = c.height;
+      const mid = H / 2;
+      g.clearRect(0, 0, W, H);
+      g.strokeStyle = g.fillStyle = color;
+      g.lineWidth = k;
+      g.globalAlpha = 0.18;
+      g.beginPath();
+      g.moveTo(0, mid);
+      g.lineTo(W, mid);
+      g.stroke();
+      g.beginPath();
+      for (let i = 0; i < 128; i++) {
+        const x = (i / 127) * W;
+        const y = mid - val(i) * H * 0.45;
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
       }
-      g.clearRect(0, 0, c.width, c.height);
-      g.fillStyle = color;
-      const bw = c.width / bars;
-      for (let i = 0; i < bars; i++) {
-        const h = Math.max(1, Math.min(1, level[i]) * c.height);
-        g.fillRect(i * bw + bw * 0.15, c.height - h, bw * 0.7, h);
-      }
+      for (let i = 127; i >= 0; i--) g.lineTo((i / 127) * W, mid + val(i) * H * 0.45);
+      g.closePath();
+      g.globalAlpha = 0.12;
+      g.fill();
+      g.globalAlpha = 0.7;
+      g.stroke();
+      g.globalAlpha = 1;
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
