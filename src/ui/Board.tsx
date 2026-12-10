@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { navigate, viewRequest } from "../app";
-import type { Board, Section, Tile } from "../config/model";
+import { MAX_TILE_ROWS, type Board, type Section, type Tile } from "../config/model";
 import { askText } from "../editor/Keyboard";
 import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, setColumns, setTileColumns, updateSection, type TilePath } from "../editor/ops";
 import { openPanel } from "../editor/panels";
@@ -430,7 +430,7 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
               <button class="ed-btn ed-icon" title={t("editor.height")} disabled={tile.size.h <= 1} onClick={() => resizeTile(path, 0, -1)}>
                 ▴
               </button>
-              <button class="ed-btn ed-icon" title={t("editor.height")} disabled={tile.size.h >= 4} onClick={() => resizeTile(path, 0, 1)}>
+              <button class="ed-btn ed-icon" title={t("editor.height")} disabled={tile.size.h >= MAX_TILE_ROWS} onClick={() => resizeTile(path, 0, 1)}>
                 ▾
               </button>
             </div>

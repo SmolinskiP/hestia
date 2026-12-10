@@ -4,7 +4,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { TileCtx } from "./types";
 import { domainOf, isUnavailable, type HassEntity } from "../ha/entities";
 import { entityRegistry, haStrings } from "../ha/store";
-import { lang, t } from "../i18n";
+import { lang, t, type MsgKey } from "../i18n";
 import type { Tile } from "../config/model";
 
 export function entityName(tile: Tile, ent: HassEntity | undefined): string {
@@ -25,6 +25,40 @@ export function stateLabel(ent: HassEntity | undefined): string {
     strings[`component.${d}.entity_component._.state.${ent.state}`] ||
     ent.state
   );
+}
+
+/** Attributes that are internal or shown elsewhere; never offered as rows. */
+export const HIDDEN_ATTRS = new Set(["friendly_name", "icon", "entity_picture", "supported_features", "supported_color_modes", "access_token", "attribution", "entity_id"]);
+
+/** An attribute's name: HA's own translation where it has one, else the key made readable. */
+export function attrLabel(key: string, domain?: string): string {
+  const s = haStrings.value;
+  const tr = (domain && s[`component.${domain}.entity_component._.state_attributes.${key}.name`]) || "";
+  if (tr) return tr;
+  const k = key.replace(/_/g, " ");
+  return k.charAt(0).toUpperCase() + k.slice(1);
+}
+
+/** An attribute's value as text: numbers in the user's format, lists joined, times as local time. */
+export function attrValue(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "number") return formatNumber(v);
+  if (typeof v === "boolean") return v ? t("editor.on") : t("editor.off");
+  if (Array.isArray(v)) return v.map(x => (typeof x === "object" ? "…" : String(x))).join(", ");
+  if (typeof v === "object") return "…";
+  const str = String(v);
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str)) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) return new Intl.DateTimeFormat(lang.value, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  }
+  return str;
+}
+
+/** A service's name for buttons: our own label for the common ones, else the service id made readable. */
+export function actionLabel(service: string): string {
+  const key = `action.${service}` as MsgKey;
+  const tr = t(key);
+  return tr !== key ? tr : service.replace(/_/g, " ");
 }
 
 const precisions = computed(() => {
@@ -92,7 +126,7 @@ export function TileFrame(props: {
     `tile--${tile.type}`,
     props.on === true ? "is-on" : props.on === false ? "is-off" : "",
     bound && isUnavailable(ent) ? "is-unavailable" : "",
-    "is-clickable",
+    bound || props.onClick ? "is-clickable" : "",
     props.class ?? "",
   ].join(" ");
   return (

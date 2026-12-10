@@ -1,0 +1,83 @@
+import { displayPrecision, formatNumber, stateLabel, TileFrame } from "./common";
+import type { TileProps, TileType } from "./types";
+
+/** The value the tile shows: the entity's state, or one of its numeric attributes. */
+export function gaugeValue(tile: TileProps["tile"], ent: TileProps["ent"]): number {
+  const attr = typeof tile.options.attr === "string" ? tile.options.attr : "";
+  const raw = attr ? ent?.attributes[attr] : ent?.state;
+  return typeof raw === "number" ? raw : parseFloat(String(raw ?? ""));
+}
+
+/** Fill fraction 0-1 between min and max; max defaults to the entity's own maximum (number helpers) or 100. */
+export function gaugeFraction(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value) || max <= min) return 0;
+  return Math.min(1, Math.max(0, (value - min) / (max - min)));
+}
+
+/** A value on a bar from min to max, like the wear of a vacuum's brush or filter. */
+function GaugeTile({ tile, ent, ctx }: TileProps) {
+  const o = tile.options;
+  const value = gaugeValue(tile, ent);
+  const entMax = typeof ent?.attributes.max === "number" ? ent.attributes.max : undefined;
+  const entMin = typeof ent?.attributes.min === "number" ? ent.attributes.min : undefined;
+  const min = typeof o.min === "number" ? o.min : (entMin ?? 0);
+  const max = typeof o.max === "number" ? o.max : (entMax ?? 100);
+  const frac = gaugeFraction(value, min, max);
+  const warnAt = typeof o.warn === "number" ? o.warn : undefined;
+  const warn = warnAt !== undefined && Number.isFinite(value) && (o.warnWhen === "above" ? value >= warnAt : value <= warnAt);
+  const unit = typeof o.attr === "string" && o.attr ? "" : (ent?.attributes.unit_of_measurement ?? "");
+  const segmented = o.style !== "solid";
+  return (
+    <TileFrame tile={tile} ent={ent} ctx={ctx} class={"tile--gauge" + (warn ? " is-warn" : "")}>
+      <div class="tile-gauge-value">
+        {Number.isFinite(value) ? (
+          <>
+            {formatNumber(value, displayPrecision(tile.entity ?? ""))}
+            <span class="tile-unit">{unit}</span>
+          </>
+        ) : (
+          stateLabel(ent)
+        )}
+      </div>
+      <div class={"tile-bar tile-gauge" + (segmented ? " is-segmented" : "")} role="meter" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}>
+        <div class="tile-bar-fill" style={{ width: `${(frac * 100).toFixed(1)}%` }} />
+      </div>
+    </TileFrame>
+  );
+}
+
+export const gaugeTile: TileType = {
+  type: "gauge",
+  label: "tile.type.gauge",
+  description: "tile.desc.gauge",
+  domains: ["sensor", "number", "input_number", "counter", "vacuum", "lawn_mower", "climate", "fan", "cover", "media_player", "light"],
+  defaultSize: { w: 4, h: 1 },
+  services: [],
+  options: [
+    { key: "attr", label: "editor.opt.attr", kind: "attr", numeric: true },
+    { key: "min", label: "editor.opt.min", kind: "number", optional: true, step: 1 },
+    { key: "max", label: "editor.opt.max", kind: "number", optional: true, step: 10 },
+    { key: "warn", label: "editor.opt.warn", kind: "number", optional: true, step: 1 },
+    {
+      key: "warnWhen",
+      label: "editor.opt.warn_when",
+      kind: "choice",
+      default: "below",
+      choices: [
+        { value: "below", label: "editor.opt.below" },
+        { value: "above", label: "editor.opt.above" },
+      ],
+    },
+    {
+      key: "style",
+      label: "editor.opt.bar_style",
+      kind: "choice",
+      default: "segments",
+      choices: [
+        { value: "segments", label: "editor.opt.segments" },
+        { value: "solid", label: "editor.opt.solid" },
+      ],
+    },
+  ],
+  Component: GaugeTile,
+};

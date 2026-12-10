@@ -23,7 +23,8 @@ p { margin: 0 0 0.8em; }
 .anchor-full .board, .anchor-full .details-scrim, .anchor-full .status-line { left: 3vw; }
 .anchor-full .notice { left: 50%; transform: translateX(-50%); }
 
-.board { top: 7vh; width: var(--board-w); max-height: 86vh; display: flex; flex-direction: column; }
+/* Its own stacking context, so a selected tile (z-index 5) never rises above the windows (z-index 4). */
+.board { top: 7vh; width: var(--board-w); max-height: 86vh; display: flex; flex-direction: column; z-index: 1; }
 .board-head { display: flex; align-items: center; flex: none; }
 .board-title { display: flex; align-items: center; flex: 1; min-width: 0; }
 .board-views { display: flex; }
@@ -200,3 +201,76 @@ p { margin: 0 0 0.8em; }
 
 .tile-arrow { position: relative; height: 1.4rem; }
 .tile-arrow::after { content: ""; position: absolute; left: 0.2rem; top: 50%; width: 0.8rem; height: 0.8rem; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: translateY(-50%) rotate(45deg); }
+
+/* ---------- building-block tiles (structure; themes add the look) ---------- */
+
+/* Text sits on the board itself, without the tile's box. */
+body .tile.tile--text { background: none; border-color: transparent; box-shadow: none; outline: 0; justify-content: center; }
+.tile--text .tile-name { display: none; }
+.tile--text .tile-marker, .tile--button .tile-marker, .tile--image.no-name .tile-marker { display: none; }
+.tile-text { white-space: pre-wrap; overflow: hidden; line-height: 1.35; }
+.tile--text.is-heading .tile-text { font-size: 1.35rem; }
+.tile--text.is-body .tile-text { font-size: 0.95rem; }
+.tile--text.is-note .tile-text { font-size: 0.72rem; opacity: 0.65; }
+.tile--text.align-center { text-align: center; }
+.tile--text.align-right { text-align: right; }
+
+.tile--gauge { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; column-gap: 0.8rem; }
+.tile--gauge .tile-name { grid-column: 1; grid-row: 1; }
+.tile-gauge-value { grid-column: 2; grid-row: 1; white-space: nowrap; font-size: 0.9rem; }
+.tile--gauge .tile-gauge { grid-column: 1 / -1; grid-row: 3; }
+.tile-bar.tile-gauge { cursor: default; touch-action: auto; }
+.tile-gauge.is-segmented .tile-bar-fill { -webkit-mask: repeating-linear-gradient(90deg, #000 0 0.42rem, transparent 0.42rem 0.6rem); mask: repeating-linear-gradient(90deg, #000 0 0.42rem, transparent 0.42rem 0.6rem); }
+.tile.is-warn .tile-gauge-value { color: var(--ui-accent); }
+.tile.is-warn .tile-bar-fill { background: var(--ui-accent); }
+
+.tile--rows { justify-content: flex-start; }
+.tile-rows { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin-top: 0.3rem; }
+.tile-rows .details-row { font-size: 0.78rem; }
+.tile-rows .details-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+
+.tile--button { justify-content: center; align-items: center; text-align: center; }
+.tile.tile--button .tile-name { color: inherit; font-size: 0.95rem; opacity: 1; }
+.tile--button .tile-sub { font-size: 0.7rem; opacity: 0.7; margin-top: 0.25rem; }
+
+.tile--image .tile-image { position: relative; flex: 1; min-height: 0; margin-top: 0.4rem; overflow: hidden; }
+.tile--image.no-name .tile-name { display: none; }
+.tile--image.no-name .tile-image { margin-top: 0; }
+body .tile.tile--image.no-name { padding: 0.3rem; }
+.tile-image img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile-empty { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 0.75rem; opacity: 0.6; }
+.details--image { width: min(60rem, 96%); }
+.details-image img { display: block; width: 100%; max-height: 70vh; object-fit: contain; }
+
+.tile--chart { justify-content: flex-start; }
+.tile-chart { position: relative; flex: 1; min-height: 2rem; margin: 0.4rem 0 0.3rem; }
+.tile-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tile-chart-grid { fill: none; stroke: currentColor; stroke-width: 1; opacity: 0.12; }
+.tile-chart-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.tile-chart-area { fill: currentColor; opacity: 0.1; stroke: none; }
+.tile-chart-axis { position: absolute; left: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.62rem; opacity: 0.55; pointer-events: none; z-index: 1; }
+.series-1 .tile-chart-line { stroke-dasharray: 6 4; }
+.series-2 .tile-chart-line { stroke-dasharray: 2 3; }
+.series-3 .tile-chart-line { opacity: 0.5; }
+.tile-chart-legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.9rem; font-size: 0.68rem; flex: none; }
+.tile-chart-legend .series { display: inline-flex; align-items: baseline; gap: 0.35rem; min-width: 0; }
+.tile-chart-legend i { display: inline-block; width: 0.9rem; border-top: 2px solid currentColor; align-self: center; }
+.tile-chart-legend .series-1 i { border-top-style: dashed; }
+.tile-chart-legend .series-2 i { border-top-style: dotted; }
+.tile-chart-legend .series-3 i { opacity: 0.5; }
+.tile-chart-legend b { font-weight: inherit; opacity: 0.75; }
+.tile-chart-period { margin-left: auto; opacity: 0.5; }
+
+.tile--media { justify-content: flex-start; }
+.tile-media { display: flex; gap: 0.9rem; flex: 1; min-height: 0; margin-top: 0.5rem; }
+.tile-media-thumb { position: relative; height: 100%; max-height: 9rem; aspect-ratio: 1; flex: none; overflow: hidden; border: 1px solid currentColor; opacity: 0.9; }
+.tile-media-thumb:not(.has-img)::after { content: "♪"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2rem; opacity: 0.35; }
+.tile-media-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile-media-thumb i { position: absolute; inset: 0; display: none; pointer-events: none; }
+.tile-media-info { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; flex: 1; }
+.tile-media-title { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-media-artist, .tile-media-state, .tile-media-empty { font-size: 0.75rem; opacity: 0.65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-media-empty { white-space: normal; }
+.tile-media-time { display: flex; align-items: center; gap: 0.6rem; margin-top: auto; font-size: 0.68rem; }
+.tile-media-time .tile-gauge { flex: 1; }
+.tile-media-viz { display: block; width: 100%; height: 1.8rem; flex: none; margin-top: 0.4rem; opacity: 0.55; }

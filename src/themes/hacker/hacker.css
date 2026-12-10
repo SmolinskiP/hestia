@@ -238,3 +238,27 @@ body.theme-hacker.variant-light {
 .theme-hacker .kb-key:active, .theme-hacker .kb-key.is-active { text-shadow: none; }
 .theme-hacker .kb-field { border-color: var(--fg-2); }
 .theme-hacker .ed-foot { border-top-style: dashed; }
+
+/* ---------- building-block tiles ---------- */
+
+.theme-hacker .tile-gauge { height: 0.75rem; border: 1px solid var(--fg-3); background: none; }
+.theme-hacker .tile-gauge .tile-bar-fill { top: 2px; bottom: 2px; left: 2px; max-width: calc(100% - 4px); background: currentColor; }
+.theme-hacker .tile.is-warn .tile-gauge { border-color: var(--warn); }
+.theme-hacker .tile.is-warn .tile-bar-fill { background: var(--warn); box-shadow: 0 0 0.5rem var(--warn); }
+.theme-hacker .tile--text.is-heading .tile-text { letter-spacing: 0.08em; text-transform: uppercase; }
+.theme-hacker .tile--text.is-heading .tile-text::before { content: "# "; color: var(--fg-2); }
+.theme-hacker .tile.tile--button .tile-name { letter-spacing: 0.1em; text-transform: uppercase; }
+.theme-hacker .tile.tile--button .tile-name::before { content: "[ "; }
+.theme-hacker .tile.tile--button .tile-name::after { content: " ]"; }
+.theme-hacker .tile--button.is-clickable:active { background: var(--fg); color: var(--bg); text-shadow: none; }
+.theme-hacker .tile-image { border: 1px solid var(--fg-3); }
+.theme-hacker .tile-image img, .theme-hacker .details-image img { filter: saturate(0.6) contrast(1.05); }
+.theme-hacker .tile-chart-line { filter: drop-shadow(0 0 2px rgba(var(--fg-rgb), 0.7)); }
+.theme-hacker .tile-chart-legend, .theme-hacker .tile-media-state { letter-spacing: 0.06em; text-transform: uppercase; }
+.theme-hacker .tile-media-thumb { border-color: var(--fg-3); }
+/* Cover art as green phosphor. */
+.theme-hacker .tile-media-thumb.has-img img { filter: grayscale(1) contrast(1.15); }
+.theme-hacker .tile-media-thumb.has-img i { display: block; }
+.theme-hacker .tile-media-thumb .duo-hi { background: rgb(var(--fg-rgb)); mix-blend-mode: multiply; }
+.theme-hacker .tile-media-thumb .duo-lo { background: rgb(var(--bg-rgb)); mix-blend-mode: lighten; }
+.theme-hacker .tile-media-viz { opacity: 0.8; filter: drop-shadow(0 0 3px rgba(var(--fg-rgb), 0.6)); }

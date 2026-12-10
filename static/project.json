@@ -3,6 +3,7 @@
 	"description": "Home Assistant on your desktop: live tiles for lights, switches and sensors, with themes. Work in progress.",
 	"file": "index.html",
 	"general": {
+		"supportsaudioprocessing": true,
 		"properties": {
 			"haurl": {
 				"order": 100,

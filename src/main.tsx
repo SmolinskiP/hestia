@@ -11,8 +11,10 @@ import { getTheme, isDarkNow } from "./themes";
 import { App } from "./ui/App";
 import "./ui/base.css";
 import { listenToWallpaperEngine, props, propsReady, soundFiles } from "./we";
+import { listenToMedia } from "./we-media";
 
 listenToWallpaperEngine();
+listenToMedia();
 
 // Theme, light/dark and size live on the root elements so theme CSS can key off them.
 let variantTimer: ReturnType<typeof setInterval> | undefined;

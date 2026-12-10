@@ -4,6 +4,24 @@ import { domainOf, type HassEntity } from "./entities";
 
 type Seed = [id: string, state: string, attrs: Record<string, unknown>, area: string];
 
+/** A made-up flat for the demo vacuum's map. */
+const MAP_SVG = (() => {
+  const rooms: [string, string][] = [
+    ["M40 40h120v100H40z", "#8f6bb3"],
+    ["M40 140h120v110H40z", "#3fa58f"],
+    ["M160 70h70v110h-70z", "#d4b54a"],
+    ["M190 20h40v50h-40z", "#d4b54a"],
+    ["M230 90h130v60H230z", "#47b0a0"],
+    ["M230 150h130v100H230z", "#4c87b8"],
+    ["M160 180h70v50h-70z", "#4c87b8"],
+  ];
+  const walls = rooms.map(([d, c]) => `<path d="${d}" fill="${c}" stroke="#20201c" stroke-width="3"/>`).join("");
+  const trail = `<path d="M262 200c30-20 60 10 70-25s-50-10-60-35 50-20 80-15" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>`;
+  const robot = `<circle cx="262" cy="200" r="11" fill="#f3f3f3" stroke="#20201c" stroke-width="3"/><circle cx="262" cy="200" r="4" fill="#20201c"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 270">${walls}${trail}${robot}</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+})();
+
 const SEEDS: Seed[] = [
   ["light.living_ceiling", "on", { friendly_name: "Ceiling", brightness: 180, supported_color_modes: ["brightness"] }, "living"],
   ["light.living_lamp", "off", { friendly_name: "Floor lamp", supported_color_modes: ["hs"], hs_color: [30, 53], rgb_color: [255, 180, 120], effect_list: ["Candle", "Rainbow", "Breathe"] }, "living"],
@@ -17,6 +35,11 @@ const SEEDS: Seed[] = [
   ["input_boolean.focus", "off", { friendly_name: "Focus mode" }, "office"],
   ["sensor.office_power", "312", { friendly_name: "PC power", unit_of_measurement: "W", device_class: "power" }, "office"],
   ["sensor.office_co2", "780", { friendly_name: "CO₂", unit_of_measurement: "ppm", device_class: "co2" }, "office"],
+  ["vacuum.robot", "docked", { friendly_name: "Robot", battery_level: 100, fan_speed: "max", status: "Charging", cleaned_area: 32, cleaning_time: 41 }, "living"],
+  ["sensor.robot_main_brush", "127", { friendly_name: "Main brush", unit_of_measurement: "h" }, "living"],
+  ["sensor.robot_side_brush", "27", { friendly_name: "Side brush", unit_of_measurement: "h" }, "living"],
+  ["sensor.robot_filter", "0", { friendly_name: "Filter", unit_of_measurement: "h" }, "living"],
+  ["image.robot_map", "2026-12-10T18:55:00+00:00", { friendly_name: "Map", entity_picture: MAP_SVG }, "living"],
 ];
 
 const AREAS: Record<string, Record<string, string>> = {
@@ -137,6 +160,19 @@ export class DemoConnection implements Connection {
   private service(domain: string, service: string, id: string, data: Record<string, unknown>) {
     const e = this.states.get(id);
     if (!e || domainOf(id) !== domain) return;
+    if (domain === "vacuum") {
+      const next: Record<string, [string, string]> = {
+        start: ["cleaning", "Cleaning"],
+        pause: ["paused", "Paused"],
+        stop: ["idle", "Idle"],
+        return_to_base: ["returning", "Returning home"],
+        locate: [e.state, "Here I am"],
+      };
+      const [state, status] = next[service] ?? [e.state, String(e.attributes.status)];
+      setTimeout(() => this.set(id, state, { status }), 60);
+      if (service === "return_to_base") setTimeout(() => this.set(id, "docked", { status: "Charging" }), 4000);
+      return;
+    }
     const on = service === "toggle" ? e.state !== "on" : service === "turn_on";
     const attrs: Record<string, unknown> = {};
     if (domain === "light") {
@@ -154,7 +190,7 @@ export class DemoConnection implements Connection {
 
   private drift() {
     for (const e of this.states.values()) {
-      if (!e.entity_id.startsWith("sensor.")) continue;
+      if (!e.entity_id.startsWith("sensor.") || e.entity_id.startsWith("sensor.robot_")) continue;
       const v = parseFloat(e.state);
       const step = e.attributes.device_class === "power" ? 25 : e.attributes.device_class === "co2" ? 15 : 0.1;
       if (Math.random() < 0.35) this.set(e.entity_id, (v + (Math.random() - 0.5) * 2 * step).toFixed(step < 1 ? 1 : 0));
@@ -209,7 +245,16 @@ function demoConfig(lang: string): Config {
               section("living", [tile("light", "light.living_ceiling"), tile("light", "light.living_lamp"), tile("switch", "switch.tv"), tile("sensor", "sensor.living_temperature"), tile("sensor", "sensor.living_humidity")]),
               section("kitchen", [tile("light", "light.kitchen"), tile("switch", "switch.coffee"), tile("sensor", "sensor.kitchen_temperature")]),
               section("office", [tile("light", "light.office_desk"), tile("switch", "input_boolean.focus"), tile("sensor", "sensor.office_power"), tile("sensor", "sensor.office_co2")]),
-              { id: "more", title: pl ? "Więcej" : "More", span: 1, tiles: [link("to-climate", "view:climate")] },
+              {
+                id: "more",
+                title: pl ? "Więcej" : "More",
+                span: 1,
+                tiles: [
+                  { id: "now-playing", type: "we_media", size: { w: 4, h: 3 }, options: {} },
+                  link("to-climate", "view:climate"),
+                  link("to-robot", "view:robot"),
+                ],
+              },
             ],
           },
           {
@@ -222,7 +267,43 @@ function demoConfig(lang: string): Config {
                 span: 2,
                 tiles: ["sensor.living_temperature", "sensor.living_humidity", "sensor.kitchen_temperature", "sensor.office_co2"].map(e => ({ ...tile("sensor", e), id: `c-${e}` })),
               },
-              { id: "back", span: 1, tiles: [link("to-home", "view:home")] },
+              {
+                id: "trend",
+                title: pl ? "Temperatura" : "Temperature",
+                span: 1,
+                tiles: [
+                  { id: "temp-chart", type: "chart", entity: "sensor.living_temperature", size: { w: 4, h: 3 }, options: { entities: ["sensor.kitchen_temperature"] } },
+                  link("to-home", "view:home"),
+                ],
+              },
+            ],
+          },
+          {
+            id: "robot",
+            name: "Robot",
+            sections: [
+              {
+                id: "map",
+                title: pl ? "Mapa" : "Map",
+                span: 2,
+                tiles: [
+                  { id: "map-img", type: "image", entity: "image.robot_map", size: { w: 4, h: 6 }, options: {} },
+                  { id: "map-hint", type: "text", size: { w: 4, h: 1 }, options: { style: "note", text: pl ? "Wybierz akcję po prawej // przytrzymaj mapę, żeby ją powiększyć" : "Pick an action on the right // hold the map to enlarge it" } },
+                ],
+              },
+              {
+                id: "robot-status",
+                title: "Status",
+                span: 1,
+                tiles: [
+                  { id: "robot-rows", type: "rows", entity: "vacuum.robot", size: { w: 4, h: 2 }, options: { attrs: ["status", "battery_level", "fan_speed", "cleaned_area"] } },
+                  { id: "wear-main", type: "gauge", entity: "sensor.robot_main_brush", size: { w: 4, h: 1 }, options: { max: 300, warn: 10 } },
+                  { id: "wear-side", type: "gauge", entity: "sensor.robot_side_brush", size: { w: 4, h: 1 }, options: { max: 200, warn: 10 } },
+                  { id: "wear-filter", type: "gauge", entity: "sensor.robot_filter", size: { w: 4, h: 1 }, options: { max: 150, warn: 10, name: pl ? "Filtr – wymień" : "Filter – replace" } },
+                  ...["start", "pause", "return_to_base", "locate"].map(action => ({ id: `robot-${action}`, type: "button", entity: "vacuum.robot", size: { w: 2, h: 1 }, options: { action } })),
+                  link("robot-home", "view:home"),
+                ],
+              },
             ],
           },
         ],

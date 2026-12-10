@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { MAX_TILE_COLUMNS, newId, type Board, type Section, type Tile, type View } from "../config/model";
+import { MAX_TILE_COLUMNS, MAX_TILE_ROWS, newId, type Board, type Section, type Tile, type View } from "../config/model";
 import { t } from "../i18n";
 import { tileType } from "../tiles/registry";
 import { change, changeBoard, draft, editBoardId } from "./state";
@@ -127,7 +127,7 @@ export function updateTile(p: TilePath, fn: (tile: Tile) => void) {
 export function resizeTile(p: TilePath, dw: number, dh: number) {
   updateTile(p, tile => {
     tile.size.w = clamp(tile.size.w + dw, 1, MAX_TILE_COLUMNS);
-    tile.size.h = clamp(tile.size.h + dh, 1, 4);
+    tile.size.h = clamp(tile.size.h + dh, 1, MAX_TILE_ROWS);
   });
 }
 

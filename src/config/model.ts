@@ -69,6 +69,8 @@ export function normalizeSettings(input: unknown): Settings {
 
 /** Widest a tile can be, in tile columns. */
 export const MAX_TILE_COLUMNS = 8;
+/** Tallest a tile can be, in rows (maps and charts want room). */
+export const MAX_TILE_ROWS = 8;
 
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
@@ -150,7 +152,7 @@ export function normalizeConfig(input: unknown): Config {
                 return {
                   id: tileIds[ti],
                   type: str(tile.type, "entity"),
-                  size: { w: clampInt(size.w, 1, MAX_TILE_COLUMNS, 2), h: clampInt(size.h, 1, 4, 1) },
+                  size: { w: clampInt(size.w, 1, MAX_TILE_COLUMNS, 2), h: clampInt(size.h, 1, MAX_TILE_ROWS, 1) },
                   entity: isEntityId(tile.entity) ? tile.entity : undefined,
                   options: obj(tile.options),
                 } satisfies Tile;
@@ -176,6 +178,12 @@ export function pickBoard(config: Config, wanted: string): Board | undefined {
 
 export function boardEntities(board: Board): string[] {
   const ids = new Set<string>();
-  for (const v of board.views) for (const s of v.sections) for (const t of s.tiles) if (t.entity) ids.add(t.entity);
+  for (const v of board.views)
+    for (const s of v.sections)
+      for (const t of s.tiles) {
+        if (t.entity) ids.add(t.entity);
+        // More entities a tile shows besides its own (chart series).
+        if (Array.isArray(t.options.entities)) for (const e of t.options.entities) if (isEntityId(e)) ids.add(e);
+      }
   return [...ids].sort();
 }

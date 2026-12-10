@@ -1,0 +1,97 @@
+import { entity } from "../ha/store";
+import { isEntityId } from "../config/model";
+import { linePath, range, recent, useSeries } from "../ha/history";
+import { t, type MsgKey } from "../i18n";
+import { displayPrecision, entityName, formatNumber, TileFrame } from "./common";
+import type { TileProps, TileType } from "./types";
+
+const PERIODS: Record<string, number> = { "1h": 3600, "6h": 6 * 3600, "24h": 24 * 3600, "48h": 48 * 3600, "7d": 7 * 24 * 3600 };
+const W = 300;
+const H = 100;
+
+/** History of up to four numeric entities as lines; one scale when they share a unit, else one each. */
+function ChartTile({ tile, ent, ctx }: TileProps) {
+  const extra = Array.isArray(tile.options.entities) ? (tile.options.entities as unknown[]).filter(isEntityId) : [];
+  const ids = [tile.entity, ...extra].filter((x): x is string => !!x).slice(0, 4);
+  const period = typeof tile.options.period === "string" && PERIODS[tile.options.period] ? tile.options.period : "24h";
+  const seconds = PERIODS[period];
+  const series = useSeries(ids, seconds);
+  const now = Date.now() / 1000;
+  const ents = ids.map(id => entity(id).value);
+  const units = ents.map(e => e?.attributes.unit_of_measurement ?? "");
+  const shared = units.every(u => u === units[0]);
+  const pts = ids.map(id => recent(series[id] ?? [], now, seconds));
+  const all = pts.flat();
+  const [gmin, gmax] = all.length ? range(all) : [0, 0];
+  const pad = (gmax - gmin) * 0.08 || 1;
+  const scale: [number, number] | undefined = shared && all.length ? [gmin - pad, gmax + pad] : undefined;
+  const fill = tile.options.fill !== false;
+  const legend = tile.options.legend !== false;
+  const dp = displayPrecision(ids[0] ?? "");
+  return (
+    <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--chart">
+      <div class="tile-chart">
+        {shared && all.length > 0 && (
+          <div class="tile-chart-axis" aria-hidden="true">
+            <span>{formatNumber(gmax, dp)}</span>
+            <span>{formatNumber(gmin, dp)}</span>
+          </div>
+        )}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+          <path class="tile-chart-grid" d={`M0,${H / 4}H${W}M0,${H / 2}H${W}M0,${(3 * H) / 4}H${W}`} vector-effect="non-scaling-stroke" />
+          {pts.map((p, i) => {
+            const d = linePath(p, now, seconds, W, H, scale);
+            if (!d) return null;
+            return (
+              <g key={ids[i]} class={`series series-${i}`}>
+                {fill && i === 0 && <path class="tile-chart-area" d={`${d}L${W},${H}L0,${H}Z`} />}
+                <path class="tile-chart-line" d={d} vector-effect="non-scaling-stroke" />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      {legend && (
+        <div class="tile-chart-legend">
+          {ids.map((id, i) => {
+            const e = ents[i];
+            const v = e ? parseFloat(e.state) : NaN;
+            return (
+              <span key={id} class={`series series-${i}`}>
+                <i />
+                {i === 0 ? entityName(tile, e) : (e?.attributes.friendly_name ?? id)}
+                <b>
+                  {Number.isFinite(v) ? formatNumber(v, displayPrecision(id)) : "—"}
+                  {units[i] ? ` ${units[i]}` : ""}
+                </b>
+              </span>
+            );
+          })}
+          <span class="tile-chart-period">{t(`editor.opt.period_${period}` as MsgKey)}</span>
+        </div>
+      )}
+    </TileFrame>
+  );
+}
+
+export const chartTile: TileType = {
+  type: "chart",
+  label: "tile.type.chart",
+  description: "tile.desc.chart",
+  domains: ["sensor", "number", "input_number", "counter"],
+  defaultSize: { w: 4, h: 3 },
+  services: [],
+  options: [
+    { key: "entities", label: "editor.opt.more_series", kind: "entities", count: 3 },
+    {
+      key: "period",
+      label: "editor.opt.period",
+      kind: "choice",
+      default: "24h",
+      choices: Object.keys(PERIODS).map(p => ({ value: p, label: `editor.opt.period_${p}` as MsgKey })),
+    },
+    { key: "fill", label: "editor.opt.fill", kind: "bool", default: true },
+    { key: "legend", label: "editor.opt.legend", kind: "bool", default: true },
+  ],
+  Component: ChartTile,
+};

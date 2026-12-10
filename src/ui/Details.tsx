@@ -5,7 +5,7 @@ import type { Board, Tile } from "../config/model";
 import { entity } from "../ha/store";
 import { t } from "../i18n";
 import { play } from "../sound";
-import { entityName, LastChanged, stateLabel } from "../tiles/common";
+import { entityName, HIDDEN_ATTRS, LastChanged, stateLabel } from "../tiles/common";
 import { tileCtx, tileType } from "../tiles/registry";
 import type { TileProps } from "../tiles/types";
 
@@ -76,8 +76,6 @@ export function DetailsWindow({ readOnly }: { readOnly: boolean }) {
     </div>
   );
 }
-
-const HIDDEN_ATTRS = new Set(["friendly_name", "icon", "entity_picture", "supported_features", "supported_color_modes"]);
 
 function GenericDetails({ ent }: TileProps) {
   if (!ent) return null;

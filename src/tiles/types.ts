@@ -13,14 +13,30 @@ export interface TileCtx {
   navigate(target: string): void;
 }
 
-/** One field of a tile type's options, shown in the tile editor. The tile name is common to all types. */
+/**
+ * One field of a tile type's options, shown in the tile editor. The tile name is common to all types.
+ * - bool, choice: chips; number: stepper or typed on the keyboard; text: typed on the keyboard
+ * - target: a view or board (navigation); entities: more entities (charts)
+ * - attrs: several of the entity's attributes; attr: one of them (or its state)
+ * - action: one of the services the tile type allows for the entity's domain
+ */
 export interface OptionField {
   key: string;
   label: MsgKey;
-  kind: "bool" | "choice" | "target";
+  kind: "bool" | "choice" | "target" | "number" | "text" | "entities" | "attrs" | "attr" | "action";
   default?: unknown;
   /** For "choice". */
   choices?: { value: string; label: MsgKey }[];
+  /** For "number". */
+  min?: number;
+  max?: number;
+  step?: number;
+  /** For "number": no value means "automatic" (e.g. the entity's own maximum). */
+  optional?: boolean;
+  /** For "entities": how many more. */
+  count?: number;
+  /** For "attr": numeric attributes only. */
+  numeric?: boolean;
 }
 
 export interface TileProps {
@@ -33,14 +49,14 @@ export interface TileType {
   type: string;
   label: MsgKey;
   description: MsgKey;
-  /** False for tiles that do not show an entity (navigation). */
+  /** False for tiles that do not show an entity (navigation, text, the Wallpaper Engine player). */
   needsEntity?: boolean;
   options?: OptionField[];
   /** Domains this tile is meant for; null = any. */
   domains: string[] | null;
   defaultSize: { w: number; h: number };
-  /** The only services the wallpaper may call for this tile. */
-  services: string[];
+  /** The only services the wallpaper may call for this tile; per domain where they differ. */
+  services: string[] | Record<string, string[]>;
   Component: ComponentType<TileProps>;
   /** Content of the details window; a generic view is used when absent. */
   Details?: ComponentType<TileProps>;

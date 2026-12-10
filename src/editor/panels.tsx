@@ -2,14 +2,16 @@ import { effect, signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { config } from "../app";
-import type { Tile } from "../config/model";
+import { MAX_TILE_ROWS, type Tile } from "../config/model";
 import { targets } from "../config/targets";
 import { domainOf, type HassEntity } from "../ha/entities";
 import { areas, connection, devices, entity, entityRegistry } from "../ha/store";
 import { t, type MsgKey } from "../i18n";
 import { play } from "../sound";
 import { themes } from "../themes";
-import { tileType, tileTypes } from "../tiles/registry";
+import { actionLabel, attrLabel, HIDDEN_ATTRS } from "../tiles/common";
+import { allowedServices, tileType, tileTypes } from "../tiles/registry";
+import type { TileType } from "../tiles/types";
 import { Slider } from "../ui/Slider";
 import { Keyboard, askText, cancelAsk } from "./Keyboard";
 import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateTile } from "./ops";
@@ -105,7 +107,8 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
   const existing = tileId ? editedBoard.value?.views.find(v => v.id === view)?.sections.find(s => s.id === section)?.tiles.find(x => x.id === tileId) : undefined;
   const [work, setWork] = useState<Tile | null>(existing ? structuredClone(existing) : null);
   const maxW = editedBoard.value?.tileColumns ?? 4;
-  const [step, setStep] = useState<"type" | "entity" | "options">(existing ? "options" : "type");
+  const [step, setStep] = useState<"type" | "entity" | "options" | "extra">(existing ? "options" : "type");
+  const [pickKey, setPickKey] = useState("");
 
   const pickType = (type: string) => {
     const tt = tileType(type);
@@ -151,8 +154,22 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
     fn(next);
     setWork(next);
   };
+  if (step === "extra") {
+    const have = Array.isArray(work.options[pickKey]) ? (work.options[pickKey] as string[]) : [];
+    return (
+      <Panel title={t("editor.pick_entity")} class="details--picker">
+        <EntityPicker
+          domains={type.domains}
+          onPick={id => {
+            if (id !== work.entity && !have.includes(id)) set(x => (x.options[pickKey] = [...have, id]));
+            setStep("options");
+          }}
+        />
+      </Panel>
+    );
+  }
   const name = typeof work.options.name === "string" ? work.options.name : "";
-  const ok = (type.needsEntity === false || !!work.entity) && !(type.options ?? []).some(o => o.kind === "target" && !work.options[o.key]);
+  const ok = (type.needsEntity === false || !!work.entity) && !(type.options ?? []).some(o => (o.kind === "target" || o.kind === "text") && !work.options[o.key]);
   const commit = () => {
     if (existing) updateTile({ view, section, tile: existing.id }, tile => Object.assign(tile, work));
     else addTile(view, section, work);
@@ -222,44 +239,173 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
         <Stepper
           value={`${work.size.h}`}
           minusOff={work.size.h <= 1}
-          plusOff={work.size.h >= 4}
+          plusOff={work.size.h >= MAX_TILE_ROWS}
           onMinus={() => set(x => (x.size.h = Math.max(1, x.size.h - 1)))}
-          onPlus={() => set(x => (x.size.h = Math.min(4, x.size.h + 1)))}
+          onPlus={() => set(x => (x.size.h = Math.min(MAX_TILE_ROWS, x.size.h + 1)))}
         />
       </Row>
+      <OptionRows
+        type={type}
+        work={work}
+        set={set}
+        onAddEntity={key => {
+          setPickKey(key);
+          setStep("extra");
+        }}
+      />
+    </Panel>
+  );
+}
+
+function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) => void) => void; onAddEntity: (key: string) => void }) {
+  const { type, work, set } = props;
+  const ent = work.entity ? (entity(work.entity).value ?? allStates.value?.find(e => e.entity_id === work.entity)) : undefined;
+  const attrKeys = (numeric: boolean) =>
+    Object.entries(ent?.attributes ?? {})
+      .filter(([k, v]) => !HIDDEN_ATTRS.has(k) && v !== null && typeof v !== "object" && (!numeric || typeof v === "number"))
+      .map(([k]) => k);
+  return (
+    <>
       {(type.options ?? []).map(o => {
         const value = work.options[o.key] ?? o.default;
-        const setOpt = (v: unknown) => set(x => (x.options[o.key] = v));
-        if (o.kind === "bool")
-          return (
-            <Row key={o.key} label={t(o.label)}>
-              <Chips value={value === true} options={[{ value: true, label: t("editor.on") }, { value: false, label: t("editor.off") }]} onPick={setOpt} />
-            </Row>
-          );
-        if (o.kind === "choice")
-          return (
-            <Row key={o.key} label={t(o.label)}>
-              <Chips value={String(value ?? "")} options={(o.choices ?? []).map(c => ({ value: c.value, label: t(c.label) }))} onPick={setOpt} />
-            </Row>
-          );
-        const all = targets(draft.value?.boards ?? [], editedBoard.value);
-        return (
-          <div key={o.key} class="ed-targets">
-            <span class="details-label">{t(o.label)}</span>
-            {[false, true].map(isBoard => {
-              const group = all.filter(x => x.board === isBoard);
-              if (!group.length) return null;
-              return (
-                <div key={String(isBoard)} class="ed-target-group">
-                  <span class="ed-sub">{t(isBoard ? "editor.target_boards" : "editor.target_views")}</span>
-                  <Chips value={String(value ?? "")} options={group.map(g => ({ value: g.value, label: g.label }))} onPick={setOpt} />
+        const setOpt = (v: unknown) => set(x => (v === undefined ? delete x.options[o.key] : (x.options[o.key] = v)));
+        const label = t(o.label);
+        switch (o.kind) {
+          case "bool":
+            return (
+              <Row key={o.key} label={label}>
+                <Chips value={value === true} options={[{ value: true, label: t("editor.on") }, { value: false, label: t("editor.off") }]} onPick={setOpt} />
+              </Row>
+            );
+          case "choice":
+            return (
+              <Row key={o.key} label={label}>
+                <Chips value={String(value ?? "")} options={(o.choices ?? []).map(c => ({ value: c.value, label: t(c.label) }))} onPick={setOpt} />
+              </Row>
+            );
+          case "number": {
+            const n = typeof work.options[o.key] === "number" ? (work.options[o.key] as number) : undefined;
+            const shown = n ?? (typeof o.default === "number" ? o.default : undefined);
+            const step = o.step ?? 1;
+            const clampN = (v: number) => Math.min(o.max ?? Infinity, Math.max(o.min ?? -Infinity, v));
+            return (
+              <Row key={o.key} label={label}>
+                <span class="ed-stepper">
+                  <button class="ed-btn ed-icon" onClick={() => setOpt(clampN((shown ?? 0) - step))}>
+                    −
+                  </button>
+                  <button
+                    class="ed-btn ed-stepper-value"
+                    onClick={async () => {
+                      const v = await askText(label, shown === undefined ? "" : String(shown));
+                      if (v === null) return;
+                      const parsed = parseFloat(v.replace(",", "."));
+                      setOpt(v.trim() === "" && o.optional ? undefined : Number.isFinite(parsed) ? clampN(parsed) : n);
+                    }}
+                  >
+                    {shown === undefined ? t("editor.auto") : String(shown)}
+                  </button>
+                  <button class="ed-btn ed-icon" onClick={() => setOpt(clampN((shown ?? 0) + step))}>
+                    +
+                  </button>
+                </span>
+                {o.optional && n !== undefined && (
+                  <button class="ed-btn" onClick={() => setOpt(undefined)}>
+                    {t("editor.auto")}
+                  </button>
+                )}
+              </Row>
+            );
+          }
+          case "text":
+            return (
+              <Row key={o.key} label={label}>
+                <span class="ed-ellipsis">{typeof value === "string" && value ? value : "—"}</span>
+                <button
+                  class="ed-btn"
+                  onClick={async () => {
+                    const v = await askText(label, typeof value === "string" ? value : "");
+                    if (v !== null) setOpt(v || undefined);
+                  }}
+                >
+                  {t("editor.change")}
+                </button>
+              </Row>
+            );
+          case "attr":
+            return (
+              <Row key={o.key} label={label}>
+                <Chips value={String(value ?? "")} options={[{ value: "", label: t("editor.state") }, ...attrKeys(!!o.numeric).map(k => ({ value: k, label: attrLabel(k) }))]} onPick={v => setOpt(v || undefined)} />
+              </Row>
+            );
+          case "attrs": {
+            const list = Array.isArray(value) ? (value as string[]) : [];
+            const keys = [...new Set([...list, ...attrKeys(false)])];
+            return (
+              <div key={o.key} class="ed-targets">
+                <span class="details-label">{label}</span>
+                <div class="details-chips">
+                  {keys.map(k => (
+                    <button key={k} class={"chip" + (list.includes(k) ? " is-active" : "")} onClick={() => setOpt(list.includes(k) ? list.filter(x => x !== k) : [...list, k])}>
+                      {attrLabel(k)}
+                    </button>
+                  ))}
+                  {!keys.length && <span class="ed-sub">—</span>}
                 </div>
-              );
-            })}
-          </div>
-        );
+              </div>
+            );
+          }
+          case "action": {
+            const services = work.entity ? allowedServices(type, domainOf(work.entity)) : [];
+            const current = typeof work.options[o.key] === "string" && services.includes(work.options[o.key] as string) ? (work.options[o.key] as string) : services[0];
+            return (
+              <Row key={o.key} label={label}>
+                <Chips value={current ?? ""} options={services.map(sv => ({ value: sv, label: actionLabel(sv) }))} onPick={setOpt} />
+              </Row>
+            );
+          }
+          case "entities": {
+            const list = Array.isArray(value) ? (value as string[]) : [];
+            return (
+              <div key={o.key} class="ed-targets">
+                <span class="details-label">{label}</span>
+                {list.map(id => (
+                  <div class="ed-row" key={id}>
+                    <span class="ed-ellipsis">{entityLabel(id)}</span>
+                    <button class="ed-btn ed-icon ed-danger" onClick={() => setOpt(list.filter(x => x !== id))}>
+                      ×
+                    </button>
+                  </div>
+                ))}
+                {list.length < (o.count ?? 3) && (
+                  <button class="ed-btn" onClick={() => props.onAddEntity(o.key)}>
+                    {t("editor.add_entity")}
+                  </button>
+                )}
+              </div>
+            );
+          }
+          case "target": {
+            const all = targets(draft.value?.boards ?? [], editedBoard.value);
+            return (
+              <div key={o.key} class="ed-targets">
+                <span class="details-label">{label}</span>
+                {[false, true].map(isBoard => {
+                  const group = all.filter(x => x.board === isBoard);
+                  if (!group.length) return null;
+                  return (
+                    <div key={String(isBoard)} class="ed-target-group">
+                      <span class="ed-sub">{t(isBoard ? "editor.target_boards" : "editor.target_views")}</span>
+                      <Chips value={String(value ?? "")} options={group.map(g => ({ value: g.value, label: g.label }))} onPick={setOpt} />
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          }
+        }
       })}
-    </Panel>
+    </>
   );
 }
 

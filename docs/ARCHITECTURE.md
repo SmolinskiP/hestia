@@ -180,10 +180,12 @@ więc działają w każdym języku, który ma HA.
 2. Edytor: tryb edycji, drag & drop, rozmiary, wybór typu i encji, panel opcji, klawiatura ekranowa,
    import/eksport; karty i kafelek nawigacji; panel ustawień; szkielet drugiego motywu (Glass),
    żeby każdy element od razu sprawdzać w dwóch motywach.
-3. Druga fala kafelków — ogólne klocki, z których da się złożyć np. widok robota sprzątającego:
-   obraz/kamera (mapa z encji `image`/`camera`), pasek z wartością i limitem (zużycie szczotki, filtra),
-   tekst i wiersze „etykieta: wartość” (także z atrybutów, z szablonem), przycisk wywołujący akcję,
-   wykres (linia/słupki z historii, kilka encji); do tego klimat, media z HA, odtwarzacz z WE, pogoda,
+3. Druga fala kafelków — ogólne klocki, z których da się złożyć np. widok robota sprzątającego.
+   Zrobione: obraz/kamera (mapa z encji `image`/`camera`, adres z `entity_picture`), pasek z wartością
+   i limitem (stan albo atrybut, próg ostrzeżenia), wiersze „etykieta: wartość” z atrybutów, tekst,
+   przycisk (akcje dozwolone per domena; zamki, alarm i syreny celowo poza nim), wykres (do 4 serii,
+   1 h – 7 dni; powyżej 26 h statystyki godzinowe), „Teraz gra” z Wallpaper Engine (tylko odczyt,
+   z wizualizacją dźwięku). Dalej: szablony HA w tekście, klimat, media z HA, pogoda,
    kafelek z potwierdzeniem dla zamków, syren i alarmu.
 4. Motywy 2 i 3, dźwięki per motyw.
 5. Kreator startowy (import z Lovelace, z pokoi).
