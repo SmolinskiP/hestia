@@ -1,3 +1,4 @@
+import { archiveSounds } from "./sounds";
 // "Archive": warm paper terminal. Look and effects adapted from YoRHa Terminal
 // (https://github.com/CalebFrums/yorha-terminal, MIT, (c) 2026 CalebFrums) - see THIRD_PARTY_NOTICES.md.
 import type { Theme } from "..";
@@ -58,5 +59,6 @@ export const archive: Theme = {
   typeCps: 60,
   switchCoverMs: 360,
   bootTitle: "HOME ASSISTANT // WALLPAPER",
+  sounds: archiveSounds,
   ambient,
 };

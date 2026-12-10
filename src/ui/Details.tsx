@@ -4,6 +4,7 @@ import { board } from "../app";
 import type { Board, Tile } from "../config/model";
 import { entity } from "../ha/store";
 import { t } from "../i18n";
+import { play } from "../sound";
 import { entityName, LastChanged, stateLabel } from "../tiles/common";
 import { tileCtx, tileType } from "../tiles/registry";
 import type { TileProps } from "../tiles/types";
@@ -36,10 +37,13 @@ export function DetailsWindow({ readOnly }: { readOnly: boolean }) {
   // A tile removed or replaced by a live config change closes its window instead of keeping old controls.
   const tile = findTile(board.value, openTile.value);
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const close = () => (openTile.value = null);
+  const close = () => {
+    play("close");
+    openTile.value = null;
+  };
   const poke = () => {
     clearTimeout(idle.current);
-    idle.current = setTimeout(close, IDLE_CLOSE_MS);
+    idle.current = setTimeout(() => (openTile.value = null), IDLE_CLOSE_MS);
   };
   useEffect(() => {
     if (!tile) {

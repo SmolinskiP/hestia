@@ -121,8 +121,10 @@ Motyw = zestaw tokenów CSS (kolory, typografia, promienie, cienie, odstępy, kr
    Bahnschrift (font systemowy), cienkie linie, kwadratowe znaczniki, siatka, scanlines, ziarno,
    glitch (`doGlitch`), belki przejść, odsłanianie, sekwencja startowa z nowymi tekstami,
    syntetyzowane dźwięki z `sfx.js`. Bez nazw, postaci, filtrów „nier”, tekstów i dźwięków z gry.
-   Dźwięki: silnik WebAudio z `sfx.js` (MIT) — tylko syntetyzowane, oryginalne dźwięki z YoRHa
-   (kursor, otwarcie/zamknięcie okna, przełączenie, zmiana karty, boot). Bez dźwięków z gry.
+   Dźwięki: silnik WebAudio z `sfx.js` (MIT) i jego oryginalny, syntetyzowany zestaw (boot, linie bootu,
+   kliknięcie, otwarcie/zamknięcie okna, karta, błąd). Zestawu wyciętego z NieR:Automata nie dołączamy
+   (prawa Square Enix), ale nazwy plików w folderze dźwięków są takie jak w YoRHa, więc własny folder
+   z tamtej tapety działa tu bez zmian.
 2. **Glass** — w stylu iOS: rozmycie, zaokrąglenia, sprężyste animacje.
 3. **Neon** — cyberpunk.
 Kolejne motywy dokładane jako osobne pliki.

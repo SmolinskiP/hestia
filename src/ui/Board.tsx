@@ -4,6 +4,7 @@ import { TILE_COLUMNS } from "../config/model";
 import { entity } from "../ha/store";
 import type { Theme } from "../themes";
 import { tileCtx, tileType } from "../tiles/registry";
+import { play } from "../sound";
 import { Clock } from "./Clock";
 import { openTile } from "./Details";
 
@@ -22,6 +23,7 @@ export function BoardView({ board, theme, readOnly, starter }: { board: Board; t
 
   const go = (id: string) => {
     if (id === viewId) return;
+    play("tab");
     setViewId(id);
     clearTimeout(timer.current);
     if (!theme.switchCoverMs) return setShownId(id);
@@ -119,7 +121,10 @@ function TileSlot(props: { view: string; section: string; tile: Tile; index: num
         key={`${tile.type}:${tile.entity}`}
         tile={tile}
         ent={ent}
-        ctx={tileCtx(tile, readOnly, () => (openTile.value = { view, section, tile: tile.id, type: tile.type, entity: tile.entity }))}
+        ctx={tileCtx(tile, readOnly, () => {
+          play("open");
+          openTile.value = { view, section, tile: tile.id, type: tile.type, entity: tile.entity };
+        })}
       />
     </div>
   );

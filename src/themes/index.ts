@@ -1,3 +1,4 @@
+import type { SoundPack } from "../sound";
 import { archive } from "./archive";
 
 /**
@@ -13,6 +14,8 @@ export interface Theme {
   switchCoverMs: number;
   /** Heading of the start-up sequence. */
   bootTitle: string;
+  /** Interface sounds; a theme without its own pack uses Archive's. */
+  sounds?: SoundPack;
   /** Starts ambient effects (glitches, noise) in the backdrop; returns a cleanup. */
   ambient?(backdrop: HTMLElement): () => void;
 }

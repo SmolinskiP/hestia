@@ -1,3 +1,4 @@
+import { play } from "../sound";
 import { isEntityId, type Tile } from "../config/model";
 import { domainOf } from "../ha/entities";
 import { callService } from "../ha/store";
@@ -28,7 +29,11 @@ export function tileCtx(tile: Tile, readOnly: boolean, openDetails: () => void =
       if (!isEntityId(id) || !type.services.includes(service)) return Promise.reject(new Error(`not allowed: ${service}`));
       const domain = domainOf(id);
       if (type.domains && !type.domains.includes(domain)) return Promise.reject(new Error(`not allowed: ${domain}`));
-      return callService(domain, service, id, data);
+      play("select");
+      return callService(domain, service, id, data).catch(e => {
+        play("error");
+        throw e;
+      });
     },
   };
 }

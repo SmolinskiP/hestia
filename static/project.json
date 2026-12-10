@@ -60,6 +60,29 @@
 				"type": "bool",
 				"value": true
 			},
+			"sounds": {
+				"order": 114,
+				"text": "ui_haw_sounds",
+				"type": "bool",
+				"value": true
+			},
+			"soundvolume": {
+				"condition": "sounds.value == true",
+				"order": 115,
+				"text": "ui_haw_soundvolume",
+				"type": "slider",
+				"min": 0,
+				"max": 100,
+				"value": 50
+			},
+			"soundfolder": {
+				"condition": "sounds.value == true",
+				"order": 116,
+				"mode": "fetchall",
+				"text": "ui_haw_soundfolder",
+				"type": "directory",
+				"value": ""
+			},
 			"anchor": {
 				"order": 120,
 				"options": [
@@ -112,6 +135,9 @@
 				"ui_haw_variant_dark": "Dark",
 				"ui_haw_effects": "Theme effects (glitches, scanlines, grain)",
 				"ui_haw_boot": "Start-up sequence",
+				"ui_haw_sounds": "Interface sounds",
+				"ui_haw_soundvolume": "Sound volume",
+				"ui_haw_soundfolder": "Sound folder (your own files named after a sound: select, confirm, open, close, tab, boot, bootline, error, cursor, back, key)",
 				"ui_haw_anchor": "Board position",
 				"ui_haw_anchor_left": "Left",
 				"ui_haw_anchor_center": "Centre",
@@ -132,6 +158,9 @@
 				"ui_haw_variant_dark": "Ciemny",
 				"ui_haw_effects": "Efekty motywu (glitche, linie, ziarno)",
 				"ui_haw_boot": "Sekwencja startowa",
+				"ui_haw_sounds": "Dźwięki interfejsu",
+				"ui_haw_soundvolume": "Głośność dźwięków",
+				"ui_haw_soundfolder": "Folder dźwięków (własne pliki nazwane jak dźwięk: select, confirm, open, close, tab, boot, bootline, error, cursor, back, key)",
 				"ui_haw_anchor": "Położenie tablicy",
 				"ui_haw_anchor_left": "Lewo",
 				"ui_haw_anchor_center": "Środek",

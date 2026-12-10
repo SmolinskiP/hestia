@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { BootStep } from "../app";
 import { t } from "../i18n";
+import { play } from "../sound";
 import type { Theme } from "../themes";
 import { TypeText } from "./TypeText";
 
@@ -18,8 +19,15 @@ export function Boot({ theme, steps, done, onGone }: { theme: Theme; steps: Boot
     return () => clearTimeout(id);
   }, [done]);
 
+  // A tick for each step that resolves, the start sound as the overlay slides away.
+  const resolved = steps.filter(s => s.state !== "wait").length;
+  useEffect(() => {
+    if (resolved) play("bootline");
+  }, [resolved]);
+
   useEffect(() => {
     if (!leaving) return;
+    play("boot");
     const id = setTimeout(onGone, 900);
     return () => clearTimeout(id);
   }, [leaving]);
