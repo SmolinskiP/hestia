@@ -22,61 +22,19 @@
 				"type": "bool",
 				"value": false
 			},
+			"lockedit": {
+				"order": 104,
+				"text": "ui_haw_lockedit",
+				"type": "bool",
+				"value": false
+			},
 			"board": {
 				"order": 103,
 				"text": "ui_haw_board",
 				"type": "textinput",
 				"value": ""
 			},
-			"theme": {
-				"order": 110,
-				"options": [
-					{ "label": "Archive", "value": "archive" }
-				],
-				"text": "ui_haw_theme",
-				"type": "combo",
-				"value": "archive"
-			},
-			"variant": {
-				"order": 111,
-				"options": [
-					{ "label": "ui_haw_variant_auto", "value": "auto" },
-					{ "label": "ui_haw_variant_light", "value": "light" },
-					{ "label": "ui_haw_variant_dark", "value": "dark" }
-				],
-				"text": "ui_haw_variant",
-				"type": "combo",
-				"value": "auto"
-			},
-			"effects": {
-				"order": 112,
-				"text": "ui_haw_effects",
-				"type": "bool",
-				"value": true
-			},
-			"boot": {
-				"order": 113,
-				"text": "ui_haw_boot",
-				"type": "bool",
-				"value": true
-			},
-			"sounds": {
-				"order": 114,
-				"text": "ui_haw_sounds",
-				"type": "bool",
-				"value": true
-			},
-			"soundvolume": {
-				"condition": "sounds.value == true",
-				"order": 115,
-				"text": "ui_haw_soundvolume",
-				"type": "slider",
-				"min": 0,
-				"max": 100,
-				"value": 50
-			},
 			"soundfolder": {
-				"condition": "sounds.value == true",
 				"order": 116,
 				"mode": "fetchall",
 				"text": "ui_haw_soundfolder",
@@ -128,15 +86,7 @@
 				"ui_haw_hatoken": "Long-lived access token (HA profile > Security). Stored by Wallpaper Engine in plain text: use a separate HA user.",
 				"ui_haw_readonly": "View only (no switching from the wallpaper)",
 				"ui_haw_board": "Board name for this monitor (empty = first)",
-				"ui_haw_theme": "Theme",
-				"ui_haw_variant": "Light or dark",
-				"ui_haw_variant_auto": "Auto (by time of day)",
-				"ui_haw_variant_light": "Light",
-				"ui_haw_variant_dark": "Dark",
-				"ui_haw_effects": "Theme effects (glitches, scanlines, grain)",
-				"ui_haw_boot": "Start-up sequence",
-				"ui_haw_sounds": "Interface sounds",
-				"ui_haw_soundvolume": "Sound volume",
+				"ui_haw_lockedit": "Hide the edit button on this PC",
 				"ui_haw_soundfolder": "Sound folder (your own files named after a sound: select, confirm, open, close, tab, boot, bootline, error, cursor, back, key)",
 				"ui_haw_anchor": "Board position",
 				"ui_haw_anchor_left": "Left",
@@ -151,15 +101,7 @@
 				"ui_haw_hatoken": "Token długoterminowy (profil HA > Bezpieczeństwo). Wallpaper Engine zapisuje go otwartym tekstem: użyj osobnego użytkownika HA.",
 				"ui_haw_readonly": "Tylko podgląd (bez przełączania z tapety)",
 				"ui_haw_board": "Nazwa tablicy dla tego monitora (puste = pierwsza)",
-				"ui_haw_theme": "Motyw",
-				"ui_haw_variant": "Jasny czy ciemny",
-				"ui_haw_variant_auto": "Auto (wg pory dnia)",
-				"ui_haw_variant_light": "Jasny",
-				"ui_haw_variant_dark": "Ciemny",
-				"ui_haw_effects": "Efekty motywu (glitche, linie, ziarno)",
-				"ui_haw_boot": "Sekwencja startowa",
-				"ui_haw_sounds": "Dźwięki interfejsu",
-				"ui_haw_soundvolume": "Głośność dźwięków",
+				"ui_haw_lockedit": "Ukryj przycisk edycji na tym komputerze",
 				"ui_haw_soundfolder": "Folder dźwięków (własne pliki nazwane jak dźwięk: select, confirm, open, close, tab, boot, bootline, error, cursor, back, key)",
 				"ui_haw_anchor": "Położenie tablicy",
 				"ui_haw_anchor_left": "Lewo",

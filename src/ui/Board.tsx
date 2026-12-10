@@ -1,14 +1,23 @@
+import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { navigate, viewRequest } from "../app";
 import type { Board, Section, Tile } from "../config/model";
 import { TILE_COLUMNS } from "../config/model";
+import { askText } from "../editor/Keyboard";
+import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, updateSection, type TilePath } from "../editor/ops";
+import { openPanel } from "../editor/panels";
+import { beginEdit, canRedo, canUndo, cancelEdit, editing, redo, saveEdit, saveError, saving, undo } from "../editor/state";
 import { entity } from "../ha/store";
+import { t } from "../i18n";
+import { play } from "../sound";
 import type { Theme } from "../themes";
 import { tileCtx, tileType } from "../tiles/registry";
-import { play } from "../sound";
 import { Clock } from "./Clock";
 import { openTile } from "./Details";
 
-export function BoardView({ board, theme, readOnly, starter }: { board: Board; theme: Theme; readOnly: boolean; starter: boolean }) {
+export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean; starter: boolean; canEdit: boolean }) {
+  const { board, theme, readOnly, starter } = props;
+  const isEditing = editing.value;
   const [viewId, setViewId] = useState(board.views[0]?.id);
   const [shownId, setShownId] = useState(viewId);
   const [switching, setSwitching] = useState(false);
@@ -25,8 +34,12 @@ export function BoardView({ board, theme, readOnly, starter }: { board: Board; t
     if (id === viewId) return;
     play("tab");
     setViewId(id);
+    selected.value = null;
     clearTimeout(timer.current);
-    if (!theme.switchCoverMs) return setShownId(id);
+    if (!theme.switchCoverMs || editing.value) {
+      setSwitching(false);
+      return setShownId(id);
+    }
     setSwitching(true);
     timer.current = setTimeout(() => {
       setShownId(id);
@@ -34,37 +47,157 @@ export function BoardView({ board, theme, readOnly, starter }: { board: Board; t
     }, theme.switchCoverMs);
   };
 
+  // Navigation tiles ask for a view through the app.
+  const request = viewRequest.value;
+  useEffect(() => {
+    if (request && board.views.some(v => v.id === request.id)) go(request.id);
+  }, [request]);
+
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
-  useFitHeight(sectionsRef, view?.id);
+  useFitHeight(sectionsRef, `${view?.id}/${isEditing}`);
   return (
-    <div class={"board" + (starter ? " is-starter" : "")} style={{ "--cols": board.columns }}>
+    <div class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "")} style={{ "--cols": board.columns }}>
       <header class="board-head">
-        <div class="board-title">
-          <span class="sq" />
-          {board.name}
-        </div>
-        {board.views.length > 1 && (
+        {isEditing ? (
+          <button class="board-title ed-board-title" onClick={() => openPanel({ kind: "boards" })}>
+            <span class="sq" />
+            {board.name}
+          </button>
+        ) : (
+          <div class="board-title">
+            <span class="sq" />
+            {board.name}
+          </div>
+        )}
+        {(board.views.length > 1 || isEditing) && (
           <nav class="board-views">
             {board.views.map(v => (
               <button key={v.id} class={"board-view" + (v.id === viewId ? " is-active" : "")} onClick={() => go(v.id)}>
                 {v.name}
               </button>
             ))}
+            {isEditing && (
+              <button class="board-view ed-add-view" onClick={() => go(addView())}>
+                + {t("editor.view_add")}
+              </button>
+            )}
           </nav>
         )}
-        <Clock />
+        {isEditing ? (
+          <EditBar />
+        ) : (
+          <>
+            {props.canEdit && (
+              <button
+                class="board-edit"
+                title={t("editor.edit")}
+                aria-label={t("editor.edit")}
+                onClick={() => {
+                  openTile.value = null;
+                  play("select");
+                  beginEdit();
+                }}
+              />
+            )}
+            <Clock />
+          </>
+        )}
       </header>
-      <div class="board-sections" key={view?.id} ref={sectionsRef}>
+      {isEditing && view && <ViewTools board={board} viewId={view.id} />}
+      <div
+        class="board-sections"
+        key={view?.id}
+        ref={sectionsRef}
+        onPointerDown={e => isEditing && e.target === e.currentTarget && (selected.value = null)}
+      >
         {view?.sections.map((s, i) => (
-          <SectionView key={s.id} view={view.id} section={s} index={i} readOnly={readOnly} />
+          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} readOnly={readOnly} editing={isEditing} />
         ))}
+        {isEditing && view && (
+          <button class="ed-add-section" onClick={() => addSection(view.id)}>
+            + {t("editor.section_add")}
+          </button>
+        )}
       </div>
       <div class={"transit" + (switching ? " is-running" : "")} aria-hidden="true">
         {Array.from({ length: 8 }, (_, i) => (
           <i key={i} style={{ "--i": i }} />
         ))}
       </div>
+      {drag.value && (
+        <div class="ed-ghost" style={{ left: `${drag.value.x}px`, top: `${drag.value.y}px` }}>
+          {drag.value.name}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditBar() {
+  return (
+    <div class="ed-bar">
+      {saveError.value && <span class="ed-error">{t("editor.save_failed", { msg: saveError.value })}</span>}
+      <button class="ed-btn ed-icon" title={t("editor.undo")} aria-label={t("editor.undo")} disabled={!canUndo.value} onClick={undo}>
+        ↶
+      </button>
+      <button class="ed-btn ed-icon" title={t("editor.redo")} aria-label={t("editor.redo")} disabled={!canRedo.value} onClick={redo}>
+        ↷
+      </button>
+      <button class="ed-btn" onClick={() => openPanel({ kind: "settings" })}>
+        {t("editor.settings")}
+      </button>
+      <button
+        class="ed-btn"
+        onClick={() => {
+          play("back");
+          selected.value = null;
+          cancelEdit();
+        }}
+      >
+        {t("editor.cancel")}
+      </button>
+      <button
+        class="ed-btn ed-primary"
+        disabled={saving.value}
+        onClick={() => {
+          play("confirm");
+          selected.value = null;
+          saveEdit();
+        }}
+      >
+        {saving.value ? t("editor.saving") : t("editor.done")}
+      </button>
+    </div>
+  );
+}
+
+function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
+  const index = board.views.findIndex(v => v.id === viewId);
+  const v = board.views[index];
+  return (
+    <div class="ed-viewbar">
+      <span class="details-label">{t("editor.view_name")}</span>
+      <button
+        class="ed-btn"
+        onClick={async () => {
+          const name = await askText(t("editor.view_name"), v.name);
+          if (name) renameView(v.id, name);
+        }}
+      >
+        {v.name}
+      </button>
+      <button class="ed-btn ed-icon" title={t("editor.move_left")} disabled={index === 0} onClick={() => moveView(v.id, -1)}>
+        ‹
+      </button>
+      <button class="ed-btn ed-icon" title={t("editor.move_right")} disabled={index === board.views.length - 1} onClick={() => moveView(v.id, 1)}>
+        ›
+      </button>
+      {board.views.length > 1 && (
+        <button class="ed-btn ed-danger" onClick={() => deleteView(v.id)}>
+          {t("editor.delete")}
+        </button>
+      )}
     </div>
   );
 }
@@ -93,39 +226,168 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown) {
   }, [viewKey]);
 }
 
-function SectionView({ view, section, index, readOnly }: { view: string; section: Section; index: number; readOnly: boolean }) {
+function SectionView(props: { view: string; section: Section; index: number; count: number; readOnly: boolean; editing: boolean }) {
+  const { view, section, index, editing } = props;
+  const over = drag.value?.over;
+  const dropEnd = over?.section === section.id && over.before === null;
   return (
-    <section class="section" style={{ gridColumn: `span ${section.span}`, "--n": index }}>
-      {section.title && (
-        <div class="section-head">
-          <span>{section.title}</span>
+    <section class={"section" + (dropEnd ? " is-drop-end" : "")} data-section={section.id} style={{ gridColumn: `span ${section.span}`, "--n": index }}>
+      {editing ? (
+        <div class="section-head ed-section-head">
+          <button
+            class="ed-section-title"
+            onClick={async () => {
+              const title = await askText(t("editor.section_title"), section.title ?? "");
+              if (title !== null) updateSection(view, section.id, s => (s.title = title || undefined));
+            }}
+          >
+            {section.title || t("editor.untitled")}
+          </button>
+          <span class="ed-tools">
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = s.span - 1))}>
+              ◂
+            </button>
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span >= 6} onClick={() => updateSection(view, section.id, (s, b) => (s.span = Math.min(b.columns, s.span + 1)))}>
+              ▸
+            </button>
+            <button class="ed-btn ed-icon" title={t("editor.move_up")} disabled={index === 0} onClick={() => moveSection(view, section.id, -1)}>
+              ▴
+            </button>
+            <button class="ed-btn ed-icon" title={t("editor.move_down")} disabled={index === props.count - 1} onClick={() => moveSection(view, section.id, 1)}>
+              ▾
+            </button>
+            <button class="ed-btn ed-icon ed-danger" title={t("editor.delete")} onClick={() => deleteSection(view, section.id)}>
+              ×
+            </button>
+          </span>
         </div>
+      ) : (
+        section.title && (
+          <div class="section-head">
+            <span>{section.title}</span>
+          </div>
+        )
       )}
       <div class="section-tiles" style={{ "--tile-cols": TILE_COLUMNS }}>
         {section.tiles.map((tile, i) => (
-          <TileSlot key={tile.id} view={view} section={section.id} tile={tile} index={i} readOnly={readOnly} />
+          <TileSlot key={tile.id} view={view} section={section.id} tile={tile} next={section.tiles[i + 1]?.id ?? null} index={i} readOnly={props.readOnly} editing={editing} />
         ))}
+        {editing && (
+          <button class="ed-add-tile" onClick={() => openPanel({ kind: "tile", view, section: section.id })} aria-label={t("editor.tile_add")}>
+            +
+          </button>
+        )}
       </div>
     </section>
   );
 }
 
-function TileSlot(props: { view: string; section: string; tile: Tile; index: number; readOnly: boolean }) {
-  const { view, section, tile, index, readOnly } = props;
+/** A tile being dragged in the editor and where it would land. */
+const drag = signal<{ path: TilePath; x: number; y: number; name: string; over: { section: string; before: string | null } | null } | null>(null);
+
+function dropTarget(x: number, y: number): { section: string; before: string | null } | null {
+  const el = document.elementFromPoint(x, y);
+  const slot = el?.closest<HTMLElement>(".tile-slot[data-tile]");
+  if (slot) {
+    const r = slot.getBoundingClientRect();
+    const after = x > r.left + r.width / 2;
+    return { section: slot.dataset.section!, before: after ? slot.dataset.next || null : slot.dataset.tile! };
+  }
+  const sec = el?.closest<HTMLElement>(".section[data-section]");
+  return sec ? { section: sec.dataset.section!, before: null } : null;
+}
+
+function TileSlot(props: { view: string; section: string; tile: Tile; next: string | null; index: number; readOnly: boolean; editing: boolean }) {
+  const { view, section, tile, index, readOnly, editing } = props;
   const { Component } = tileType(tile.type);
   const ent = tile.entity ? entity(tile.entity).value : undefined;
+  const path: TilePath = { view, section, tile: tile.id };
+  const sel = selected.value;
+  const isSelected = editing && sel?.view === view && sel.section === section && sel.tile === tile.id;
+  const d = drag.value;
+  const isDragged = d?.path.tile === tile.id && d.path.section === section;
+  const isDrop = d && !isDragged && d.over?.section === section && d.over.before === tile.id;
+  const press = useRef<{ x: number; y: number; id: number } | null>(null);
+
+  const onDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    press.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  };
+  const onMove = (e: PointerEvent) => {
+    const p = press.current;
+    if (!p || p.id !== e.pointerId) return;
+    if (!drag.value && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+    const name = (e.currentTarget as HTMLElement).parentElement?.querySelector(".tile-name")?.textContent ?? "";
+    drag.value = { path, x: e.clientX, y: e.clientY, name, over: dropTarget(e.clientX, e.clientY) };
+  };
+  const onUp = (e: PointerEvent) => {
+    const p = press.current;
+    if (!p || p.id !== e.pointerId) return;
+    press.current = null;
+    const dd = drag.value;
+    drag.value = null;
+    if (dd) {
+      if (dd.over) {
+        play("select");
+        moveTile(path, dd.over.section, dd.over.before);
+      }
+      return;
+    }
+    play("cursor");
+    selected.value = isSelected ? null : path;
+  };
+  const onCancel = () => {
+    press.current = null;
+    drag.value = null;
+  };
+
   return (
-    <div class="tile-slot" style={{ gridColumn: `span ${tile.size.w}`, gridRow: `span ${tile.size.h}`, "--n": index }}>
+    <div
+      class={"tile-slot" + (isSelected ? " is-selected" : "") + (isDragged ? " is-dragging" : "") + (isDrop ? " is-drop" : "")}
+      data-tile={tile.id}
+      data-section={section}
+      data-next={props.next ?? ""}
+      style={{ gridColumn: `span ${tile.size.w}`, gridRow: `span ${tile.size.h}`, "--n": index }}
+    >
       {/* Keyed by what it controls: a tile pointed at another entity starts fresh (history, drags, holds). */}
       <Component
         key={`${tile.type}:${tile.entity}`}
         tile={tile}
         ent={ent}
-        ctx={tileCtx(tile, readOnly, () => {
-          play("open");
-          openTile.value = { view, section, tile: tile.id, type: tile.type, entity: tile.entity };
-        })}
+        ctx={tileCtx(
+          tile,
+          readOnly || editing,
+          () => {
+            play("open");
+            openTile.value = { view, section, tile: tile.id, type: tile.type, entity: tile.entity };
+          },
+          navigate,
+        )}
       />
+      {editing && (
+        <div class="ed-tile" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onLostPointerCapture={onCancel}>
+          {isSelected && (
+            <div class="ed-tile-tools" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
+              <button class="ed-btn" onClick={() => openPanel({ kind: "tile", view, section, tile: tile.id })}>
+                {t("editor.change")}
+              </button>
+              <button class="ed-btn ed-icon" title={t("editor.width")} disabled={tile.size.w <= 1} onClick={() => resizeTile(path, -1, 0)}>
+                ◂
+              </button>
+              <button class="ed-btn ed-icon" title={t("editor.width")} disabled={tile.size.w >= TILE_COLUMNS} onClick={() => resizeTile(path, 1, 0)}>
+                ▸
+              </button>
+              <button class="ed-btn ed-icon" title={t("editor.height")} disabled={tile.size.h <= 1} onClick={() => resizeTile(path, 0, -1)}>
+                ▴
+              </button>
+              <button class="ed-btn ed-icon" title={t("editor.height")} disabled={tile.size.h >= 4} onClick={() => resizeTile(path, 0, 1)}>
+                ▾
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

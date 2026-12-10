@@ -33,9 +33,36 @@ export interface Board {
   views: View[];
 }
 
+/** Look and feel, shared by every PC and monitor of this HA user (edited in the wallpaper's settings panel). */
+export interface Settings {
+  theme: string;
+  variant: "auto" | "light" | "dark";
+  effects: boolean;
+  boot: boolean;
+  sounds: boolean;
+  /** 0-100 */
+  volume: number;
+}
+
 export interface Config {
   version: number;
+  settings: Settings;
   boards: Board[];
+}
+
+export const DEFAULT_SETTINGS: Settings = { theme: "archive", variant: "auto", effects: true, boot: true, sounds: true, volume: 50 };
+
+export function normalizeSettings(input: unknown): Settings {
+  const s = obj(input);
+  const d = DEFAULT_SETTINGS;
+  return {
+    theme: str(s.theme, d.theme),
+    variant: s.variant === "light" || s.variant === "dark" ? s.variant : "auto",
+    effects: typeof s.effects === "boolean" ? s.effects : d.effects,
+    boot: typeof s.boot === "boolean" ? s.boot : d.boot,
+    sounds: typeof s.sounds === "boolean" ? s.sounds : d.sounds,
+    volume: clampInt(s.volume, 0, 100, d.volume),
+  };
 }
 
 export const TILE_COLUMNS = 4;
@@ -52,7 +79,7 @@ export function newId(): string {
 }
 
 export function emptyConfig(): Config {
-  return { version: CONFIG_VERSION, boards: [] };
+  return { version: CONFIG_VERSION, settings: { ...DEFAULT_SETTINGS }, boards: [] };
 }
 
 const clampInt = (v: unknown, min: number, max: number, def: number) => {
@@ -128,7 +155,7 @@ export function normalizeConfig(input: unknown): Config {
       }),
     } satisfies Board;
   });
-  return { version: CONFIG_VERSION, boards };
+  return { version: CONFIG_VERSION, settings: normalizeSettings(raw.settings), boards };
 }
 
 /** The board for this monitor: by name or id (case-insensitive), else the first one. */

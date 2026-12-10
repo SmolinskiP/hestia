@@ -76,3 +76,113 @@ p { margin: 0 0 0.8em; }
 
 .notice { top: 20vh; width: min(42rem, var(--board-w)); }
 .status-line { bottom: 3vh; display: flex; align-items: center; }
+
+/* ---------- editor and keyboard ----------
+   Shared by every theme. They look right in any theme through these tokens, which each theme sets:
+   --ui-fg (text), --ui-fg-2 (secondary text), --ui-line (hairlines), --ui-bg (panel fill),
+   --ui-hl (text on --ui-fg), --ui-accent (warnings, primary marks), --ui-radius (corner radius),
+   --ui-solid (opaque fill for controls floating over tiles).
+   Themes may restyle any of these classes further. */
+
+.board-edit { position: relative; width: 2.2rem; height: 2.2rem; flex: none; opacity: 0.35; transition: opacity 0.2s; }
+.board-edit:hover { opacity: 1; }
+.board-edit::before { content: ""; position: absolute; left: 50%; top: 50%; width: 0.95rem; height: 0.22rem; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); box-shadow: 0.5rem 0 0 -0.02rem currentColor; }
+.board-edit::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 22%; height: 1px; background: currentColor; }
+
+.ed-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.1rem; padding: 0 0.8rem;
+  border: 1px solid var(--ui-line); border-radius: var(--ui-radius, 0); background: var(--ui-bg); color: var(--ui-fg);
+  font-size: 0.78rem; white-space: nowrap; transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.ed-btn:not(:disabled):hover { border-color: var(--ui-fg); }
+.ed-btn:disabled { opacity: 0.35; cursor: default; }
+.ed-icon { width: 2.1rem; padding: 0; font-size: 1rem; }
+.ed-primary { background: var(--ui-fg); color: var(--ui-hl); border-color: var(--ui-fg); }
+.ed-danger { color: var(--ui-accent); }
+.ed-spacer { flex: 1; }
+.ed-error { color: var(--ui-accent); font-size: 0.75rem; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ed-bar { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+.ed-board-title { text-align: left; }
+.ed-add-view { opacity: 0.7; }
+.ed-viewbar { display: flex; align-items: center; gap: 0.4rem; margin: -0.6rem 0 1.2rem; flex: none; }
+.ed-viewbar .details-label { margin-right: 0.4rem; }
+
+.ed-section-head { gap: 0.5rem; }
+.ed-section-title { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-tools { display: flex; gap: 0.25rem; flex: none; }
+.ed-tools .ed-icon { width: 1.7rem; min-height: 1.7rem; font-size: 0.85rem; }
+
+.ed-add-tile, .ed-add-section {
+  border: 1px dashed var(--ui-line); border-radius: var(--ui-radius, 0); color: var(--ui-fg-2); min-height: 4.2rem; font-size: 1.4rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+.ed-add-tile { grid-column: span 1; }
+.ed-add-section { align-self: start; font-size: 0.85rem; min-height: 3rem; }
+.ed-add-tile:hover, .ed-add-section:hover { border-color: var(--ui-fg); color: var(--ui-fg); }
+
+.is-editing .tile { pointer-events: none; }
+.ed-tile { position: absolute; inset: 0; z-index: 3; cursor: grab; touch-action: none; border-radius: var(--ui-radius, 0); }
+.ed-tile:hover { outline: 1px dashed var(--ui-fg-2); outline-offset: 2px; }
+.tile-slot.is-selected .ed-tile { outline: 2px solid var(--ui-fg); outline-offset: 2px; }
+.tile-slot.is-dragging { opacity: 0.3; }
+.tile-slot.is-drop::before { content: ""; position: absolute; left: -0.45rem; top: 0; bottom: 0; width: 3px; background: var(--ui-accent); z-index: 4; }
+.section.is-drop-end .section-tiles { outline: 2px dashed var(--ui-accent); outline-offset: 0.3rem; }
+.ed-tile-tools { position: absolute; left: 0; top: calc(100% + 0.35rem); z-index: 6; display: flex; gap: 0.25rem; cursor: default; }
+.ed-tile-tools .ed-btn { min-height: 1.9rem; background: var(--ui-solid, var(--ui-bg)); box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.18); }
+.ed-tile-tools .ed-icon { width: 1.9rem; }
+.ed-ghost {
+  position: fixed; z-index: 30; pointer-events: none; transform: translate(0.8rem, 0.8rem); padding: 0.4rem 0.8rem;
+  background: var(--ui-fg); color: var(--ui-hl); border-radius: var(--ui-radius, 0); font-size: 0.8rem; white-space: nowrap;
+}
+
+.details--editor { width: min(36rem, 94%); }
+.details--picker { height: 100%; }
+.details--picker .details-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ed-foot { display: flex; align-items: center; gap: 0.5rem; flex: none; padding: 0.9rem 1.4rem; border-top: 1px solid var(--ui-line); }
+.details--editor .details-body > .ed-row { flex-direction: row; }
+.ed-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.4rem; }
+.ed-row > .details-label { flex: none; }
+.ed-row-value { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; min-width: 0; flex-wrap: wrap; }
+.ed-row-value .details-chips { justify-content: flex-end; }
+.ed-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; }
+.ed-stepper { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ed-stepper-value { min-width: 1.4rem; text-align: center; }
+.ed-sub { font-size: 0.7rem; color: var(--ui-fg-2); }
+.ed-targets { display: flex; flex-direction: column; gap: 0.6rem; }
+.ed-target-group { display: flex; flex-direction: column; gap: 0.35rem; }
+
+.ed-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.ed-type { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.9rem 1rem; text-align: left; border: 1px solid var(--ui-line); border-radius: var(--ui-radius, 0); }
+.ed-type:hover, .ed-type.is-active { border-color: var(--ui-fg); }
+.ed-type-name { font-size: 0.95rem; }
+.ed-type-desc { font-size: 0.72rem; color: var(--ui-fg-2); }
+
+.ed-picker { display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; flex: 1; }
+.ed-picker-tools { display: flex; gap: 0.4rem; }
+.ed-search { flex: 1; justify-content: flex-start; }
+.ed-list { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1; }
+.ed-item { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.55rem 0.4rem; text-align: left; border-bottom: 1px solid var(--ui-line); }
+.ed-item:hover, .ed-item.is-active { background: var(--ui-line); }
+.ed-item-name { font-size: 0.88rem; }
+.ed-item-sub { font-size: 0.68rem; color: var(--ui-fg-2); }
+.ed-board { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.ed-board.is-active .ed-item-name { font-weight: 600; }
+.ed-board-tools { display: flex; align-items: center; gap: 0.35rem; }
+
+.kb-scrim { z-index: 8; align-items: flex-end; }
+.details--keyboard { width: min(46rem, 100%); }
+.kb-field { min-height: 2.6rem; padding: 0.55rem 0.8rem; border: 1px solid var(--ui-line); border-radius: var(--ui-radius, 0); font-size: 1.05rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kb-caret { display: inline-block; width: 0.08em; height: 1.1em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; animation: kb-blink 1s steps(1) infinite; }
+@keyframes kb-blink { 50% { opacity: 0; } }
+.kb { display: flex; flex-direction: column; gap: 0.35rem; }
+.kb-row { display: flex; gap: 0.35rem; justify-content: center; }
+.kb-key { flex: 1 1 0; max-width: 3.6rem; min-height: 2.7rem; border: 1px solid var(--ui-line); border-radius: var(--ui-radius, 0); background: var(--ui-bg); font-size: 1rem; text-transform: none; letter-spacing: 0; }
+.kb-key:active, .kb-key.is-active { background: var(--ui-fg); color: var(--ui-hl); }
+.kb-key:disabled { opacity: 0.35; }
+.kb-wide { max-width: 5rem; flex-grow: 1.4; }
+.kb-space { max-width: none; flex-grow: 5; font-size: 0.8rem; }
+.kb-ok { background: var(--ui-fg); color: var(--ui-hl); }
+
+.tile-arrow { position: relative; height: 1.4rem; }
+.tile-arrow::after { content: ""; position: absolute; left: 0.2rem; top: 50%; width: 0.8rem; height: 0.8rem; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: translateY(-50%) rotate(45deg); }

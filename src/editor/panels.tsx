@@ -1,0 +1,425 @@
+import { signal } from "@preact/signals";
+import type { ComponentChildren } from "preact";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { config } from "../app";
+import type { Tile } from "../config/model";
+import { targets } from "../config/targets";
+import { domainOf, type HassEntity } from "../ha/entities";
+import { areas, connection, devices, entity, entityRegistry } from "../ha/store";
+import { t, type MsgKey } from "../i18n";
+import { play } from "../sound";
+import { themes } from "../themes";
+import { tileType, tileTypes } from "../tiles/registry";
+import { Slider } from "../ui/Slider";
+import { Keyboard, askText } from "./Keyboard";
+import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, setColumns, updateTile } from "./ops";
+import { change, draft, editBoardId, editedBoard } from "./state";
+
+export type PanelState = { kind: "tile"; view: string; section: string; tile?: string } | { kind: "settings" } | { kind: "boards" };
+export const panel = signal<PanelState | null>(null);
+
+const closePanel = () => {
+  play("close");
+  panel.value = null;
+};
+
+export function openPanel(p: PanelState) {
+  play("open");
+  panel.value = p;
+}
+
+/** The editor's windows (over the board column) and the keyboard above them. */
+export function EditorLayer() {
+  const p = panel.value;
+  return (
+    <>
+      {p?.kind === "tile" && <TileEditor key={`${p.view}/${p.section}/${p.tile ?? "new"}`} view={p.view} section={p.section} tileId={p.tile} />}
+      {p?.kind === "settings" && <SettingsPanel />}
+      {p?.kind === "boards" && <BoardsPanel />}
+      <Keyboard />
+    </>
+  );
+}
+
+function Panel(props: { title: string; class?: string; children: ComponentChildren; foot?: ComponentChildren }) {
+  return (
+    <div class="details-scrim" onPointerDown={e => e.target === e.currentTarget && closePanel()}>
+      <div class={`details details--editor ${props.class ?? ""}`}>
+        <div class="details-head">
+          <span class="sq" />
+          <span class="details-title">{props.title}</span>
+          <button class="details-close" onClick={closePanel} aria-label={t("details.close")} />
+        </div>
+        <div class="details-body">{props.children}</div>
+        {props.foot && <div class="ed-foot">{props.foot}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Row(props: { label: string; children: ComponentChildren }) {
+  return (
+    <div class="ed-row">
+      <span class="details-label">{props.label}</span>
+      <div class="ed-row-value">{props.children}</div>
+    </div>
+  );
+}
+
+function Chips<T extends string | boolean>(props: { value: T; options: { value: T; label: string }[]; onPick: (v: T) => void }) {
+  return (
+    <div class="details-chips">
+      {props.options.map(o => (
+        <button key={String(o.value)} class={"chip" + (o.value === props.value ? " is-active" : "")} onClick={() => props.onPick(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Stepper(props: { value: number | string; onMinus: () => void; onPlus: () => void }) {
+  return (
+    <span class="ed-stepper">
+      <button class="ed-btn ed-icon" onClick={props.onMinus}>
+        −
+      </button>
+      <span class="ed-stepper-value">{props.value}</span>
+      <button class="ed-btn ed-icon" onClick={props.onPlus}>
+        +
+      </button>
+    </span>
+  );
+}
+
+// ---------- tile editor ----------
+
+function TileEditor({ view, section, tileId }: { view: string; section: string; tileId?: string }) {
+  const existing = tileId ? editedBoard.value?.views.find(v => v.id === view)?.sections.find(s => s.id === section)?.tiles.find(x => x.id === tileId) : undefined;
+  const [work, setWork] = useState<Tile | null>(existing ? structuredClone(existing) : null);
+  const [step, setStep] = useState<"type" | "entity" | "options">(existing ? "options" : "type");
+
+  const pickType = (type: string) => {
+    const tt = tileType(type);
+    const next: Tile = work ? { ...structuredClone(work), type } : newTile(type);
+    if (tt.needsEntity === false || (next.entity && tt.domains && !tt.domains.includes(domainOf(next.entity)))) next.entity = undefined;
+    setWork(next);
+    setStep(tt.needsEntity === false || next.entity ? "options" : "entity");
+  };
+
+  if (step === "type" || !work) {
+    return (
+      <Panel title={t("editor.pick_type")}>
+        <div class="ed-types">
+          {[...tileTypes.values()].map(tt => (
+            <button key={tt.type} class={"ed-type" + (work?.type === tt.type ? " is-active" : "")} onClick={() => pickType(tt.type)}>
+              <span class="ed-type-name">{t(tt.label)}</span>
+              <span class="ed-type-desc">{t(tt.description)}</span>
+            </button>
+          ))}
+        </div>
+      </Panel>
+    );
+  }
+
+  const type = tileType(work.type);
+  if (step === "entity") {
+    return (
+      <Panel title={t("editor.pick_entity")} class="details--picker">
+        <EntityPicker
+          domains={type.domains}
+          current={work.entity}
+          onPick={id => {
+            setWork({ ...work, entity: id });
+            setStep("options");
+          }}
+        />
+      </Panel>
+    );
+  }
+
+  const set = (fn: (tile: Tile) => void) => {
+    const next = structuredClone(work);
+    fn(next);
+    setWork(next);
+  };
+  const name = typeof work.options.name === "string" ? work.options.name : "";
+  const ok = (type.needsEntity === false || !!work.entity) && !(type.options ?? []).some(o => o.kind === "target" && !work.options[o.key]);
+  const commit = () => {
+    if (existing) updateTile({ view, section, tile: existing.id }, tile => Object.assign(tile, work));
+    else addTile(view, section, work);
+    closePanel();
+  };
+  return (
+    <Panel
+      title={existing ? t("editor.tile_edit") : t("editor.tile_add")}
+      foot={
+        <>
+          {existing && (
+            <button
+              class="ed-btn ed-danger"
+              onClick={() => {
+                deleteTile({ view, section, tile: existing.id });
+                closePanel();
+              }}
+            >
+              {t("editor.delete")}
+            </button>
+          )}
+          <span class="ed-spacer" />
+          <button class="ed-btn" onClick={closePanel}>
+            {t("editor.cancel")}
+          </button>
+          <button class="ed-btn ed-primary" disabled={!ok} onClick={commit}>
+            {existing ? t("editor.ok") : t("editor.add")}
+          </button>
+        </>
+      }
+    >
+      <Row label={t("editor.type")}>
+        <span>{t(type.label)}</span>
+        <button class="ed-btn" onClick={() => setStep("type")}>
+          {t("editor.change")}
+        </button>
+      </Row>
+      {type.needsEntity !== false && (
+        <Row label={t("editor.entity")}>
+          <span class="ed-ellipsis">{work.entity ? entityLabel(work.entity) : "—"}</span>
+          <button class="ed-btn" onClick={() => setStep("entity")}>
+            {t("editor.change")}
+          </button>
+        </Row>
+      )}
+      <Row label={t("editor.tile_name")}>
+        <span class="ed-ellipsis">{name || t("editor.name_auto")}</span>
+        <button
+          class="ed-btn"
+          onClick={async () => {
+            const v = await askText(t("editor.tile_name"), name);
+            if (v !== null) set(tile => (v ? (tile.options.name = v) : delete tile.options.name));
+          }}
+        >
+          {t("editor.change")}
+        </button>
+      </Row>
+      <Row label={t("editor.size")}>
+        <Stepper value={`${work.size.w}`} onMinus={() => set(x => (x.size.w = Math.max(1, x.size.w - 1)))} onPlus={() => set(x => (x.size.w = Math.min(4, x.size.w + 1)))} />
+        <span class="ed-times">×</span>
+        <Stepper value={`${work.size.h}`} onMinus={() => set(x => (x.size.h = Math.max(1, x.size.h - 1)))} onPlus={() => set(x => (x.size.h = Math.min(4, x.size.h + 1)))} />
+      </Row>
+      {(type.options ?? []).map(o => {
+        const value = work.options[o.key] ?? o.default;
+        const setOpt = (v: unknown) => set(x => (x.options[o.key] = v));
+        if (o.kind === "bool")
+          return (
+            <Row key={o.key} label={t(o.label)}>
+              <Chips value={value === true} options={[{ value: true, label: t("editor.on") }, { value: false, label: t("editor.off") }]} onPick={setOpt} />
+            </Row>
+          );
+        if (o.kind === "choice")
+          return (
+            <Row key={o.key} label={t(o.label)}>
+              <Chips value={String(value ?? "")} options={(o.choices ?? []).map(c => ({ value: c.value, label: t(c.label) }))} onPick={setOpt} />
+            </Row>
+          );
+        const all = targets(draft.value?.boards ?? [], editedBoard.value);
+        return (
+          <div key={o.key} class="ed-targets">
+            <span class="details-label">{t(o.label)}</span>
+            {[false, true].map(isBoard => {
+              const group = all.filter(x => x.board === isBoard);
+              if (!group.length) return null;
+              return (
+                <div key={String(isBoard)} class="ed-target-group">
+                  <span class="ed-sub">{t(isBoard ? "editor.target_boards" : "editor.target_views")}</span>
+                  <Chips value={String(value ?? "")} options={group.map(g => ({ value: g.value, label: g.label }))} onPick={setOpt} />
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </Panel>
+  );
+}
+
+// ---------- entity picker ----------
+
+const allStates = signal<HassEntity[] | null>(null);
+
+function areaOf(id: string): string | undefined {
+  const reg = entityRegistry.value.find(e => e.ei === id);
+  return reg?.ai ?? devices.value.find(d => d.id === reg?.di)?.area_id ?? undefined;
+}
+
+const LIST_MAX = 60;
+
+function entityLabel(id: string): string {
+  const e = allStates.value?.find(x => x.entity_id === id) ?? entity(id).value;
+  return e?.attributes.friendly_name ? `${e.attributes.friendly_name} (${id})` : id;
+}
+
+function EntityPicker(props: { domains: string[] | null; current?: string; onPick: (id: string) => void }) {
+  const [query, setQuery] = useState("");
+  const [area, setArea] = useState<string>("");
+
+  useEffect(() => {
+    const conn = connection();
+    if (!conn) return;
+    allStates.value = null;
+    conn
+      .call<HassEntity[]>({ type: "get_states" })
+      .then(s => (allStates.value = s))
+      .catch(() => (allStates.value = []));
+  }, []);
+
+  const hidden = useMemo(() => new Set(entityRegistry.value.filter(e => e.hb).map(e => e.ei)), [entityRegistry.value]);
+  const states = allStates.value;
+  const candidates = useMemo(
+    () =>
+      (states ?? [])
+        .filter(e => !hidden.has(e.entity_id) && (!props.domains || props.domains.includes(domainOf(e.entity_id))))
+        .map(e => ({ id: e.entity_id, name: String(e.attributes.friendly_name ?? e.entity_id), area: areaOf(e.entity_id) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [states, hidden, props.domains],
+  );
+  const usedAreas = areas.value.filter(a => candidates.some(c => c.area === a.area_id));
+  const q = query.toLowerCase();
+  const list = candidates.filter(c => (!area || c.area === area) && (!q || c.name.toLowerCase().includes(q) || c.id.includes(q)));
+  const areaName = (id?: string) => areas.value.find(a => a.area_id === id)?.name ?? "";
+
+  return (
+    <div class="ed-picker">
+      <div class="ed-picker-tools">
+        <button
+          class="ed-btn ed-search"
+          onClick={async () => {
+            const v = await askText(t("editor.search"), query);
+            if (v !== null) setQuery(v);
+          }}
+        >
+          {query || t("editor.search")}
+        </button>
+        {query && (
+          <button class="ed-btn ed-icon" onClick={() => setQuery("")}>
+            ×
+          </button>
+        )}
+      </div>
+      {usedAreas.length > 0 && <Chips value={area} options={[{ value: "", label: t("editor.all") }, ...usedAreas.map(a => ({ value: a.area_id, label: a.name }))]} onPick={setArea} />}
+      {states === null ? (
+        <p class="details-note">{t("editor.loading")}</p>
+      ) : (
+        <div class="ed-list">
+          {list.slice(0, LIST_MAX).map(c => (
+            <button key={c.id} class={"ed-item" + (c.id === props.current ? " is-active" : "")} onClick={() => props.onPick(c.id)}>
+              <span class="ed-item-name">{c.name}</span>
+              <span class="ed-item-sub">
+                {areaName(c.area)} {c.id}
+              </span>
+            </button>
+          ))}
+          {!list.length && <p class="details-note">{t("editor.no_match")}</p>}
+          {list.length > LIST_MAX && <p class="details-note">{t("editor.more", { n: list.length - LIST_MAX })}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- settings ----------
+
+function SettingsPanel() {
+  const s = draft.value?.settings;
+  if (!s) return null;
+  const set = (patch: Partial<typeof s>) => change(c => Object.assign(c.settings, patch));
+  const onOff = (v: boolean, key: "effects" | "boot" | "sounds") => (
+    <Chips value={v} options={[{ value: true, label: t("editor.on") }, { value: false, label: t("editor.off") }]} onPick={x => set({ [key]: x })} />
+  );
+  const variant = (k: MsgKey) => t(k);
+  return (
+    <Panel title={t("settings.title")}>
+      <Row label={t("settings.theme")}>
+        <Chips value={s.theme} options={Object.values(themes).map(th => ({ value: th.id, label: th.label }))} onPick={theme => set({ theme })} />
+      </Row>
+      <Row label={t("settings.variant")}>
+        <Chips
+          value={s.variant}
+          options={[
+            { value: "auto" as const, label: variant("settings.variant.auto") },
+            { value: "light" as const, label: variant("settings.variant.light") },
+            { value: "dark" as const, label: variant("settings.variant.dark") },
+          ]}
+          onPick={v => set({ variant: v })}
+        />
+      </Row>
+      <Row label={t("settings.effects")}>{onOff(s.effects, "effects")}</Row>
+      <Row label={t("settings.boot")}>{onOff(s.boot, "boot")}</Row>
+      <Row label={t("settings.sounds")}>{onOff(s.sounds, "sounds")}</Row>
+      {s.sounds && <Slider label={t("settings.volume")} value={s.volume} min={0} max={100} format={v => `${v}%`} onChange={v => set({ volume: v })} />}
+      <p class="details-note">{t("settings.note")}</p>
+    </Panel>
+  );
+}
+
+// ---------- boards ----------
+
+function BoardsPanel() {
+  const boards = draft.value?.boards ?? [];
+  const current = editedBoard.value;
+  return (
+    <Panel
+      title={t("editor.boards")}
+      foot={
+        <>
+          <span class="ed-spacer" />
+          <button
+            class="ed-btn ed-primary"
+            onClick={async () => {
+              const name = await askText(t("editor.board_name"), t("editor.board_new"));
+              if (name) addBoard(name);
+            }}
+          >
+            + {t("editor.board_new")}
+          </button>
+        </>
+      }
+    >
+      <div class="ed-list ed-boards">
+        {boards.map(b => (
+          <div key={b.id} class={"ed-item ed-board" + (b.id === editBoardId.value ? " is-active" : "")}>
+            <span class="ed-item-name">{b.name}</span>
+            <span class="ed-board-tools">
+              {b.id === editBoardId.value ? (
+                <span class="ed-sub">{t("editor.current")}</span>
+              ) : (
+                <button class="ed-btn" onClick={() => (editBoardId.value = b.id)}>
+                  {t("editor.board_open")}
+                </button>
+              )}
+              <button
+                class="ed-btn"
+                onClick={async () => {
+                  const name = await askText(t("editor.board_name"), b.name);
+                  if (name) renameBoard(b.id, name);
+                }}
+              >
+                {t("editor.rename")}
+              </button>
+              {boards.length > 1 && (
+                <button class="ed-btn ed-danger" onClick={() => deleteBoard(b.id)}>
+                  {t("editor.delete")}
+                </button>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+      {current && (
+        <Row label={t("editor.columns")}>
+          <Stepper value={current.columns} onMinus={() => setColumns(-1)} onPlus={() => setColumns(1)} />
+        </Row>
+      )}
+    </Panel>
+  );
+}

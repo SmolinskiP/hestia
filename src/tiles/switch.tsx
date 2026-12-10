@@ -32,7 +32,8 @@ function SwitchDetails({ ent, ctx }: TileProps) {
 
 export const switchTile: TileType = {
   type: "switch",
-  label: "Switch",
+  label: "tile.type.switch",
+  description: "tile.desc.switch",
   // Sirens, locks and alarms wait for a tile with a confirmation step.
   domains: ["switch", "input_boolean", "fan", "automation"],
   defaultSize: { w: 2, h: 1 },

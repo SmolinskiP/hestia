@@ -11,12 +11,9 @@ export function Backdrop({ theme, effects }: { theme: Theme; effects: boolean })
 
   return (
     <div class={"backdrop" + (effects ? " fx" : "")} ref={ref} aria-hidden="true">
-      <div class="bd-grid" />
-      <div class="bd-band" />
-      <div class="bd-glitch" />
-      <div class="bd-grain" />
-      <div class="bd-lines" />
-      <div class="bd-vignette" />
+      {theme.backdrop.map(c => (
+        <div key={c} class={c} />
+      ))}
     </div>
   );
 }

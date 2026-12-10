@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardEntities, normalizeConfig, pickBoard } from "../src/config/model";
+import { boardEntities, normalizeConfig, pickBoard, DEFAULT_SETTINGS } from "../src/config/model";
 
 describe("normalizeConfig", () => {
   it("fills defaults and clamps values", () => {
@@ -34,8 +34,12 @@ describe("normalizeConfig", () => {
   });
 
   it("survives garbage", () => {
-    expect(normalizeConfig(null)).toEqual({ version: 1, boards: [] });
-    expect(normalizeConfig({ boards: "x" })).toEqual({ version: 1, boards: [] });
+    expect(normalizeConfig(null)).toEqual({ version: 1, settings: DEFAULT_SETTINGS, boards: [] });
+    expect(normalizeConfig({ boards: "x", settings: { theme: 3, volume: 900, variant: "dark" } })).toEqual({
+      version: 1,
+      settings: { ...DEFAULT_SETTINGS, volume: 100, variant: "dark" },
+      boards: [],
+    });
   });
 
   it("picks a board by name and lists its entities", () => {

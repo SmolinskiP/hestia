@@ -53,9 +53,12 @@ export function TileFrame(props: {
   onClick?: () => void;
   class?: string;
   style?: Record<string, string>;
+  /** Shown instead of the entity's name (tiles without an entity). */
+  name?: string;
   children: ComponentChildren;
 }) {
   const { tile, ent, ctx } = props;
+  const bound = !!tile.entity;
   // The hold timer reads the latest ctx, and dies with the tile.
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
@@ -65,7 +68,7 @@ export function TileFrame(props: {
   };
   // Hold opens details; a plain click runs the tile's action (or opens details if it has none).
   const onPointerDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !bound) return;
     cancelHold();
     const h = { x: e.clientX, y: e.clientY, fired: false, timer: setTimeout(() => {
       h.fired = true;
@@ -81,13 +84,14 @@ export function TileFrame(props: {
   const onClick = () => {
     cancelHold();
     if (hold.current?.fired) return;
-    (props.onClick ?? ctx.openDetails)();
+    if (props.onClick) props.onClick();
+    else if (bound) ctx.openDetails();
   };
   const cls = [
     "tile",
     `tile--${tile.type}`,
     props.on === true ? "is-on" : props.on === false ? "is-off" : "",
-    isUnavailable(ent) ? "is-unavailable" : "",
+    bound && isUnavailable(ent) ? "is-unavailable" : "",
     "is-clickable",
     props.class ?? "",
   ].join(" ");
@@ -105,9 +109,9 @@ export function TileFrame(props: {
       {/* Keyed on the last change so themes can animate every state change. */}
       <div class="tile-pulse" key={ent?.last_changed} />
       <div class="tile-marker" />
-      <div class="tile-name">{entityName(tile, ent)}</div>
+      <div class="tile-name">{props.name ?? entityName(tile, ent)}</div>
       {props.children}
-      <button
+      {bound && <button
         class="tile-more"
         aria-label="details"
         onPointerDown={e => e.stopPropagation()}
@@ -115,7 +119,7 @@ export function TileFrame(props: {
           e.stopPropagation();
           ctx.openDetails();
         }}
-      />
+      />}
     </div>
   );
 }

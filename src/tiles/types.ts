@@ -9,6 +9,18 @@ export interface TileCtx {
   act(service: string, data?: Record<string, unknown>): Promise<unknown>;
   /** Opens the tile's details window. */
   openDetails(): void;
+  /** Navigation tiles: "view:<id>" or "board:<id>". */
+  navigate(target: string): void;
+}
+
+/** One field of a tile type's options, shown in the tile editor. The tile name is common to all types. */
+export interface OptionField {
+  key: string;
+  label: MsgKey;
+  kind: "bool" | "choice" | "target";
+  default?: unknown;
+  /** For "choice". */
+  choices?: { value: string; label: MsgKey }[];
 }
 
 export interface TileProps {
@@ -19,7 +31,11 @@ export interface TileProps {
 
 export interface TileType {
   type: string;
-  label: MsgKey | string;
+  label: MsgKey;
+  description: MsgKey;
+  /** False for tiles that do not show an entity (navigation). */
+  needsEntity?: boolean;
+  options?: OptionField[];
   /** Domains this tile is meant for; null = any. */
   domains: string[] | null;
   defaultSize: { w: number; h: number };

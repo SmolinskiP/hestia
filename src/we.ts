@@ -4,13 +4,9 @@ export interface WallpaperProps {
   haurl: string;
   hatoken: string;
   readonly: boolean;
+  /** Hides the edit button on this PC (the board can still be edited elsewhere). */
+  lockedit: boolean;
   board: string;
-  theme: string;
-  variant: "auto" | "light" | "dark";
-  effects: boolean;
-  boot: boolean;
-  sounds: boolean;
-  soundvolume: number;
   soundfolder: string;
   anchor: "left" | "center" | "right";
   width: number;
@@ -22,13 +18,8 @@ const defaults: WallpaperProps = {
   haurl: "",
   hatoken: "",
   readonly: false,
+  lockedit: false,
   board: "",
-  theme: "archive",
-  variant: "auto",
-  effects: true,
-  boot: true,
-  sounds: true,
-  soundvolume: 50,
   soundfolder: "",
   anchor: "right",
   width: 55,

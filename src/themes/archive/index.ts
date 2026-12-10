@@ -58,6 +58,7 @@ export const archive: Theme = {
   label: "Archive",
   typeCps: 60,
   switchCoverMs: 360,
+  backdrop: ["bd-grid", "bd-band", "bd-glitch", "bd-grain", "bd-lines", "bd-vignette"],
   bootTitle: "HOME ASSISTANT // WALLPAPER",
   sounds: archiveSounds,
   ambient,

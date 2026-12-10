@@ -136,7 +136,8 @@ function LightDetails({ ent, ctx }: TileProps) {
 
 export const lightTile: TileType = {
   type: "light",
-  label: "Light",
+  label: "tile.type.light",
+  description: "tile.desc.light",
   domains: ["light"],
   defaultSize: { w: 2, h: 1 },
   services: ["toggle", "turn_on", "turn_off"],

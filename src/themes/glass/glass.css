@@ -1,0 +1,224 @@
+/* Glass: frosted panels over a soft colour field. Only CSS; structure comes from base.css. */
+
+body.theme-glass {
+  --fg-rgb: 22, 24, 33;
+  --glass: rgba(255, 255, 255, 0.52);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-line: rgba(255, 255, 255, 0.65);
+  --shadow: 0 0.6rem 2.2rem rgba(30, 40, 80, 0.14);
+  --on-bg: rgba(255, 255, 255, 0.95);
+  --on-fg: #16181f;
+  --accent: #0a84ff;
+  --warn: #ff453a;
+  --blob-a: #8ec5ff;
+  --blob-b: #ffb3d1;
+  --blob-c: #b8f2d8;
+  --field: #e9edf6;
+  --ease: cubic-bezier(0.25, 0.9, 0.3, 1);
+
+  --fg: rgb(var(--fg-rgb));
+  --fg-2: rgba(var(--fg-rgb), 0.55);
+  --fg-3: rgba(var(--fg-rgb), 0.12);
+
+  --ui-fg: var(--fg);
+  --ui-fg-2: var(--fg-2);
+  --ui-line: var(--fg-3);
+  --ui-bg: var(--glass-strong);
+  --ui-hl: #fff;
+  --ui-accent: var(--warn);
+  --ui-radius: 0.8rem;
+  --ui-solid: var(--glass-strong);
+
+  background: var(--field);
+  color: var(--fg);
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.theme-glass.variant-dark {
+  --fg-rgb: 242, 244, 250;
+  --glass: rgba(30, 32, 44, 0.48);
+  --glass-strong: rgba(36, 38, 52, 0.82);
+  --glass-line: rgba(255, 255, 255, 0.1);
+  --shadow: 0 0.6rem 2.4rem rgba(0, 0, 0, 0.4);
+  --on-bg: rgba(255, 255, 255, 0.92);
+  --on-fg: #16181f;
+  --blob-a: #2b5cff;
+  --blob-b: #a3216b;
+  --blob-c: #0f7a5a;
+  --field: #0c0e16;
+  --ui-hl: #16181f;
+}
+
+/* ---------- backdrop ---------- */
+
+.theme-glass .bd-field { inset: 0; background: var(--field); }
+.theme-glass .bd-blob-a,
+.theme-glass .bd-blob-b,
+.theme-glass .bd-blob-c { width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(8vmax); opacity: 0.75; }
+.theme-glass .bd-blob-a { left: -15vmax; top: -20vmax; background: var(--blob-a); }
+.theme-glass .bd-blob-b { right: -18vmax; top: 10vh; background: var(--blob-b); }
+.theme-glass .bd-blob-c { left: 25vw; bottom: -30vmax; background: var(--blob-c); }
+.theme-glass .backdrop.fx .bd-blob-a { animation: gl-drift 38s ease-in-out infinite alternate; }
+.theme-glass .backdrop.fx .bd-blob-b { animation: gl-drift 46s ease-in-out infinite alternate-reverse; }
+.theme-glass .backdrop.fx .bd-blob-c { animation: gl-drift 52s ease-in-out infinite alternate; }
+.theme-glass .bd-veil { inset: 0; background: radial-gradient(ellipse at 70% 40%, transparent 30%, rgba(var(--fg-rgb), 0.04) 100%); }
+@keyframes gl-drift { to { transform: translate(6vw, 4vh) scale(1.08); } }
+
+/* ---------- board ---------- */
+
+.theme-glass .board-head { gap: 1.2rem; margin-bottom: 1.4rem; }
+.theme-glass .board-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
+.theme-glass .board-title .sq { display: none; }
+.theme-glass .board-views { gap: 0.2rem; padding: 0.25rem; border-radius: 999px; background: var(--glass); backdrop-filter: blur(24px) saturate(1.6); box-shadow: var(--shadow); }
+.theme-glass .board-view { height: 2rem; padding: 0 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 500; color: var(--fg-2); transition: background 0.25s, color 0.25s; }
+.theme-glass .board-view.is-active { background: var(--on-bg); color: var(--on-fg); box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.12); }
+
+.theme-glass .clock { line-height: 1; }
+.theme-glass .clock-time { font-size: 2.6rem; font-weight: 300; letter-spacing: -0.02em; }
+.theme-glass .clock-date { margin-top: 0.3rem; font-size: 0.8rem; color: var(--fg-2); }
+
+.theme-glass .board-sections { gap: 1.2rem; }
+.theme-glass .section {
+  border-radius: 1.6rem;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(28px) saturate(1.7);
+  box-shadow: var(--shadow);
+  animation: gl-rise 0.6s var(--ease) both;
+  animation-delay: calc(var(--n, 0) * 60ms);
+}
+.theme-glass .section-head { padding: 1rem 1.2rem 0; font-size: 1rem; font-weight: 600; }
+.theme-glass .section-tiles { gap: 0.6rem; padding: 0.9rem; grid-auto-rows: 4.6rem; }
+@keyframes gl-rise { from { opacity: 0; transform: translateY(0.8rem) scale(0.98); } }
+
+/* ---------- tiles ---------- */
+
+.theme-glass .tile {
+  padding: 0.75rem 0.95rem;
+  border-radius: 1.1rem;
+  background: rgba(var(--fg-rgb), 0.06);
+  transition: background 0.25s, color 0.25s, transform 0.2s var(--ease);
+}
+.theme-glass .tile.is-clickable:hover { background: rgba(var(--fg-rgb), 0.1); }
+.theme-glass .tile.is-clickable:active { transform: scale(0.97); }
+.theme-glass .tile-marker { display: none; }
+.theme-glass .tile-name { font-size: 0.8rem; font-weight: 500; color: var(--fg-2); }
+.theme-glass .tile-state { font-size: 1.15rem; font-weight: 600; }
+.theme-glass .tile-value { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.01em; }
+.theme-glass .tile-unit { margin-left: 0.25em; font-size: 0.8rem; font-weight: 400; color: var(--fg-2); }
+.theme-glass .tile.is-on { background: var(--on-bg); color: var(--on-fg); box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.1); }
+.theme-glass .tile.is-on .tile-name, .theme-glass .tile.is-on .tile-unit { color: rgba(22, 24, 31, 0.55); }
+.theme-glass .tile.is-on::before { content: ""; position: absolute; right: 0.9rem; top: 0.85rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--tile-color, #ffcc00); box-shadow: 0 0 0.8rem var(--tile-color, #ffcc00); }
+.theme-glass .tile.is-unavailable { opacity: 0.4; }
+
+.theme-glass .tile-bar { height: 0.45rem; border-radius: 999px; background: rgba(22, 24, 31, 0.12); overflow: visible; }
+.theme-glass .tile-bar-fill { top: 0; bottom: 0; border-radius: 999px; background: var(--tile-color, #ffcc00); transition: width 0.25s var(--ease); }
+.theme-glass .tile-bar.is-dragging .tile-bar-fill { transition: none; }
+
+.theme-glass .tile-toggle { right: 0.9rem; top: 50%; width: 2.6rem; height: 1.55rem; margin-top: -0.78rem; border-radius: 999px; background: rgba(var(--fg-rgb), 0.18); transition: background 0.25s; }
+.theme-glass .tile-toggle i { position: absolute; left: 0.15rem; top: 0.15rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; box-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.25); transition: transform 0.25s var(--ease); }
+.theme-glass .tile.is-on .tile-toggle { background: #34c759; }
+.theme-glass .tile.is-on .tile-toggle i { transform: translateX(1.05rem); }
+
+.theme-glass .tile-spark { right: 0.8rem; bottom: 0.6rem; width: 45%; height: 45%; }
+.theme-glass .tile-spark path { fill: none; stroke: var(--accent); stroke-width: 1.6; opacity: 0.8; }
+.theme-glass .tile-pulse { border-radius: inherit; animation: gl-pulse 0.5s ease-out 1; }
+@keyframes gl-pulse { from { box-shadow: inset 0 0 0 2px rgba(var(--fg-rgb), 0.18); } }
+
+.theme-glass .tile-more { width: 1.6rem; height: 1.6rem; opacity: 0; transition: opacity 0.2s; }
+.theme-glass .tile-more::before { content: "···"; position: absolute; right: 0.55rem; top: 0.1rem; font-size: 1rem; letter-spacing: 0.05em; }
+.theme-glass .tile:hover .tile-more { opacity: 0.6; }
+.theme-glass .tile.is-on:hover .tile-more { opacity: 0; }
+
+/* ---------- view switch: a soft blur ---------- */
+
+.theme-glass .transit { inset: 0; border-radius: 1.6rem; backdrop-filter: blur(18px); animation: gl-fade 0.34s ease both; }
+@keyframes gl-fade { 0%, 100% { opacity: 0; } 45%, 55% { opacity: 1; } }
+
+/* ---------- boot ---------- */
+
+.theme-glass .boot { background: var(--field); transition: opacity 0.6s ease; }
+.theme-glass .boot.is-leaving { opacity: 0; }
+.theme-glass .boot-bands { display: none; }
+.theme-glass .boot-body { left: 50%; top: 50%; width: min(26rem, 80vw); transform: translate(-50%, -50%); padding: 1.6rem 1.8rem; border-radius: 1.6rem; background: var(--glass); backdrop-filter: blur(28px); box-shadow: var(--shadow); }
+.theme-glass .boot-head { font-size: 1.3rem; font-weight: 600; margin-bottom: 0.8rem; }
+.theme-glass .boot-head .sq, .theme-glass .boot-cursor, .theme-glass .boot-rule { display: none; }
+.theme-glass .boot-row { font-size: 0.95rem; line-height: 2; }
+.theme-glass .boot-dots { margin: 0 0.8rem; }
+.theme-glass .boot-result { color: var(--fg-2); }
+.theme-glass .boot-row.is-wait .boot-result { animation: gl-breathe 1.4s ease-in-out infinite; }
+.theme-glass .boot-row.is-fail .boot-result { color: var(--warn); }
+.theme-glass .boot-row.is-final { margin-top: 0.4rem; font-weight: 600; }
+@keyframes gl-breathe { 50% { opacity: 0.35; } }
+
+/* ---------- notices and status ---------- */
+
+.theme-glass .notice { padding: 1.4rem 1.6rem; border-radius: 1.6rem; background: var(--glass); backdrop-filter: blur(28px); box-shadow: var(--shadow); }
+.theme-glass .notice-head { display: flex; align-items: center; margin-bottom: 0.8rem; font-size: 1.2rem; font-weight: 600; }
+.theme-glass .notice-head .sq { display: none; }
+.theme-glass .notice-body { font-size: 0.95rem; line-height: 1.55; color: var(--fg-2); }
+.theme-glass .status-line { padding: 0.4rem 0.9rem; border-radius: 999px; background: var(--glass); backdrop-filter: blur(20px); font-size: 0.8rem; color: var(--fg-2); }
+.theme-glass .status-line .sq { border-radius: 50%; }
+.theme-glass .status-disconnected { color: var(--warn); }
+
+/* ---------- details window ---------- */
+
+.theme-glass .details-scrim { background: rgba(var(--fg-rgb), 0.08); backdrop-filter: blur(6px); animation: gl-in 0.2s ease both; }
+.theme-glass .details { border-radius: 1.8rem; background: var(--glass-strong); border: 1px solid var(--glass-line); backdrop-filter: blur(36px) saturate(1.8); box-shadow: 0 1.2rem 3.5rem rgba(0, 0, 0, 0.22); overflow: hidden; animation: gl-pop 0.35s var(--ease) both; }
+@keyframes gl-in { from { opacity: 0; } }
+@keyframes gl-pop { from { opacity: 0; transform: scale(0.94); } }
+.theme-glass .details-head { gap: 0.4rem; padding: 1.1rem 1rem 0.2rem 1.4rem; font-size: 1.15rem; font-weight: 600; }
+.theme-glass .details-head .sq { display: none; }
+.theme-glass .details-state { font-size: 0.85rem; font-weight: 400; color: var(--fg-2); }
+.theme-glass .details-close { position: relative; width: 2rem; height: 2rem; margin-left: 0.6rem; border-radius: 50%; background: rgba(var(--fg-rgb), 0.08); }
+.theme-glass .details-close::before,
+.theme-glass .details-close::after { content: ""; position: absolute; left: 32%; right: 32%; top: 50%; height: 2px; border-radius: 1px; background: var(--fg-2); transform: rotate(45deg); }
+.theme-glass .details-close::after { transform: rotate(-45deg); }
+.theme-glass .details-body { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 1.4rem 1.4rem; }
+.theme-glass .details-body > div { display: flex; flex-direction: column; gap: 1rem; }
+.theme-glass .details-label, .theme-glass .slider-label { font-size: 0.8rem; font-weight: 500; color: var(--fg-2); }
+.theme-glass .details-note { font-size: 0.8rem; color: var(--fg-2); }
+
+.theme-glass .details-power { gap: 0.8rem; height: 3rem; padding: 0 1.1rem; border-radius: 1rem; background: rgba(var(--fg-rgb), 0.07); font-size: 0.95rem; font-weight: 600; transition: background 0.2s, color 0.2s; }
+.theme-glass .details-power i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid currentColor; }
+.theme-glass .details-power.is-on { background: var(--on-bg); color: var(--on-fg); box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.1); }
+.theme-glass .details-power.is-on i { background: #ffcc00; border-color: #ffcc00; box-shadow: 0 0 0.8rem #ffcc00; }
+
+.theme-glass .slider { display: flex; flex-direction: column; gap: 0.5rem; }
+.theme-glass .slider-value { font-size: 0.85rem; color: var(--fg-2); }
+.theme-glass .slider-track { height: 2.4rem; border-radius: 0.9rem; background: var(--track, rgba(var(--fg-rgb), 0.1)); overflow: hidden; }
+.theme-glass .slider-fill { top: 0; bottom: 0; background: var(--on-bg); transition: width 0.2s var(--ease); }
+.theme-glass .slider-track[style] .slider-fill { display: none; }
+.theme-glass .slider-thumb { top: 0.35rem; bottom: 0.35rem; width: 0.35rem; margin-left: -0.6rem; border-radius: 999px; background: rgba(22, 24, 31, 0.35); transition: left 0.2s var(--ease); }
+.theme-glass .slider-track[style] .slider-thumb { width: 0.5rem; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2); }
+.theme-glass .slider.is-dragging .slider-fill, .theme-glass .slider.is-dragging .slider-thumb { transition: none; }
+
+.theme-glass .details-chips { gap: 0.4rem; flex-direction: row !important; }
+.theme-glass .details-chips .details-label { width: 100%; }
+.theme-glass .chip { padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(var(--fg-rgb), 0.07); font-size: 0.82rem; }
+.theme-glass .chip.is-active { background: var(--fg); color: var(--ui-hl); }
+.theme-glass .details-row { padding: 0.5rem 0; border-bottom: 1px solid var(--fg-3); font-size: 0.9rem; }
+.theme-glass .details-row span:first-child { color: var(--fg-2); }
+.theme-glass .details-list { gap: 0 !important; }
+.theme-glass .details-big { font-size: 3rem; font-weight: 300; letter-spacing: -0.02em; }
+.theme-glass .details-big .tile-unit { font-size: 1.1rem; }
+.theme-glass .details-chart { gap: 0.5rem !important; }
+.theme-glass .details-chart svg { height: 9rem; }
+.theme-glass .details-chart path { fill: none; stroke: var(--accent); stroke-width: 2; }
+
+/* ---------- editor ---------- */
+
+.theme-glass .ed-btn { border-color: transparent; background: rgba(var(--fg-rgb), 0.08); font-weight: 500; }
+.theme-glass .ed-btn:not(:disabled):hover { border-color: transparent; background: rgba(var(--fg-rgb), 0.14); }
+.theme-glass .ed-primary { background: var(--accent); color: #fff; }
+.theme-glass .ed-primary:not(:disabled):hover { background: var(--accent); filter: brightness(1.08); }
+.theme-glass .ed-icon { border-radius: 50%; }
+.theme-glass .ed-section-title { font-size: 1rem; font-weight: 600; }
+.theme-glass .ed-add-tile, .theme-glass .ed-add-section { border-radius: 1.1rem; }
+.theme-glass .ed-add-section { border-radius: 1.6rem; }
+.theme-glass .tile-slot.is-selected .ed-tile { outline-color: var(--accent); border-radius: 1.1rem; }
+.theme-glass .ed-ghost { background: var(--accent); color: #fff; }
+.theme-glass .kb-key { border: 0; background: var(--on-bg); color: var(--on-fg); box-shadow: 0 0.1rem 0 rgba(0, 0, 0, 0.15); }
+.theme-glass .kb-key:active, .theme-glass .kb-key.is-active, .theme-glass .kb-ok { background: var(--accent); color: #fff; }
+.theme-glass .ed-foot { border-top-color: var(--fg-3); }

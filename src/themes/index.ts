@@ -1,5 +1,6 @@
 import type { SoundPack } from "../sound";
 import { archive } from "./archive";
+import { glass } from "./glass";
 
 /**
  * A theme is CSS scoped under `body.theme-<id>` plus this object. Tiles and layout never know
@@ -12,6 +13,8 @@ export interface Theme {
   typeCps: number;
   /** How long a view switch keeps the old view covered before swapping, in ms (0 = instant). */
   switchCoverMs: number;
+  /** Class names of the backdrop layers, back to front; the theme's CSS draws them. */
+  backdrop: string[];
   /** Heading of the start-up sequence. */
   bootTitle: string;
   /** Interface sounds; a theme without its own pack uses Archive's. */
@@ -20,7 +23,7 @@ export interface Theme {
   ambient?(backdrop: HTMLElement): () => void;
 }
 
-export const themes: Record<string, Theme> = { archive };
+export const themes: Record<string, Theme> = { archive, glass };
 
 export function getTheme(id: string): Theme {
   return themes[id] ?? archive;

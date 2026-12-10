@@ -1,4 +1,4 @@
-import type { Config } from "../config/model";
+import { DEFAULT_SETTINGS, type Config } from "../config/model";
 import type { ConnStatus, Connection, Unsubscribe } from "./connection";
 import { domainOf, type HassEntity } from "./entities";
 
@@ -37,6 +37,9 @@ export class DemoConnection implements Connection {
   private entitySubs = new Set<{ ids: string[] | null; cb: (e: any) => void }>();
   private statusCbs = new Set<(s: ConnStatus) => void>();
   private timer: ReturnType<typeof setInterval> | undefined;
+  /** Demo boards edited in the wallpaper live here until it restarts. */
+  private userData: unknown;
+  private userDataSubs = new Set<(e: { value: unknown }) => void>();
 
   constructor(private readonly language: string) {
     const now = Date.now() / 1000;
@@ -61,6 +64,12 @@ export class DemoConnection implements Connection {
   }
 
   subscribe<E>(msg: Record<string, unknown>, onEvent: (e: E) => void): Unsubscribe {
+    if (msg.type === "frontend/subscribe_user_data") {
+      const cb = onEvent as (e: { value: unknown }) => void;
+      this.userDataSubs.add(cb);
+      queueMicrotask(() => cb({ value: this.userValue() }));
+      return () => this.userDataSubs.delete(cb);
+    }
     if (msg.type !== "subscribe_entities") return () => {};
     const sub = { ids: (msg.entity_ids as string[] | undefined) ?? null, cb: onEvent as (e: any) => void };
     this.entitySubs.add(sub);
@@ -77,7 +86,11 @@ export class DemoConnection implements Connection {
     const lang = AREAS.living[this.language] ? this.language : "en";
     switch (msg.type) {
       case "frontend/get_user_data":
-        return { value: demoConfig(lang) } as T;
+        return { value: this.userValue() } as T;
+      case "frontend/set_user_data":
+        this.userData = structuredClone(msg.value);
+        for (const cb of this.userDataSubs) queueMicrotask(() => cb({ value: this.userData }));
+        return null as T;
       case "config/area_registry/list":
         return Object.entries(AREAS).map(([area_id, n]) => ({ area_id, name: n[lang] })) as T;
       case "config/device_registry/list":
@@ -101,6 +114,11 @@ export class DemoConnection implements Connection {
       default:
         return null as T;
     }
+  }
+
+  private userValue() {
+    if (this.userData === undefined) this.userData = demoConfig(AREAS.living[this.language] ? this.language : "en");
+    return this.userData;
   }
 
   private emit(id: string, plus: Record<string, unknown>) {
@@ -170,10 +188,13 @@ function hsToRgb(h: number, s: number): number[] {
 }
 
 function demoConfig(lang: string): Config {
-  const tile = (type: string, entity: string) => ({ id: entity, type, entity, size: { w: 2, h: 1 }, options: {} });
+  const pl = lang === "pl";
+  const tile = (type: string, entity: string) => ({ id: entity, type, entity, size: { w: 2, h: 1 }, options: {} as Record<string, unknown> });
+  const link = (id: string, target: string) => ({ id, type: "nav", size: { w: 2, h: 1 }, options: { target } as Record<string, unknown> });
   const section = (area: string, tiles: ReturnType<typeof tile>[]) => ({ id: area, title: AREAS[area][lang], span: 1, tiles });
   return {
     version: 1,
+    settings: { ...DEFAULT_SETTINGS },
     boards: [
       {
         id: "demo",
@@ -182,11 +203,25 @@ function demoConfig(lang: string): Config {
         views: [
           {
             id: "home",
-            name: lang === "pl" ? "Dom" : "Home",
+            name: pl ? "Dom" : "Home",
             sections: [
               section("living", [tile("light", "light.living_ceiling"), tile("light", "light.living_lamp"), tile("switch", "switch.tv"), tile("sensor", "sensor.living_temperature"), tile("sensor", "sensor.living_humidity")]),
               section("kitchen", [tile("light", "light.kitchen"), tile("switch", "switch.coffee"), tile("sensor", "sensor.kitchen_temperature")]),
               section("office", [tile("light", "light.office_desk"), tile("switch", "input_boolean.focus"), tile("sensor", "sensor.office_power"), tile("sensor", "sensor.office_co2")]),
+              { id: "more", title: pl ? "Więcej" : "More", span: 1, tiles: [link("to-climate", "view:climate")] },
+            ],
+          },
+          {
+            id: "climate",
+            name: pl ? "Klimat" : "Climate",
+            sections: [
+              {
+                id: "climate-all",
+                title: pl ? "Czujniki" : "Sensors",
+                span: 2,
+                tiles: ["sensor.living_temperature", "sensor.living_humidity", "sensor.kitchen_temperature", "sensor.office_co2"].map(e => ({ ...tile("sensor", e), id: `c-${e}` })),
+              },
+              { id: "back", span: 1, tiles: [link("to-home", "view:home")] },
             ],
           },
         ],

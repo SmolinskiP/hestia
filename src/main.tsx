@@ -1,6 +1,9 @@
 import { effect } from "@preact/signals";
 import { render } from "preact";
-import { start } from "./app";
+import { config, start } from "./app";
+import { boardEntities } from "./config/model";
+import { cancelEdit, rememberSettings, settings, shownBoard } from "./editor/state";
+import { watchEntities } from "./ha/store";
 import { lang, resolveLanguage } from "./i18n";
 import { configureSound, fileUrl, setSoundFiles } from "./sound";
 import { archive } from "./themes/archive";
@@ -14,19 +17,28 @@ listenToWallpaperEngine();
 // Theme, light/dark and size live on the root elements so theme CSS can key off them.
 let variantTimer: ReturnType<typeof setInterval> | undefined;
 effect(() => {
-  const p = props.value;
+  const s = settings.value;
   const apply = () => {
-    document.body.className = `theme-${p.theme} variant-${isDarkNow(p.variant) ? "dark" : "light"}` + (p.effects ? "" : " no-fx");
+    document.body.className = `theme-${getTheme(s.theme).id} variant-${isDarkNow(s.variant) ? "dark" : "light"}` + (s.effects ? "" : " no-fx");
   };
   apply();
   clearInterval(variantTimer);
-  if (p.variant === "auto") variantTimer = setInterval(apply, 60000);
-  document.documentElement.style.setProperty("--scale", String(p.scale / 100));
+  if (s.variant === "auto") variantTimer = setInterval(apply, 60000);
+});
+effect(() => document.documentElement.style.setProperty("--scale", String(props.value.scale / 100)));
+effect(() => {
+  const s = config.value?.settings;
+  if (s) rememberSettings(s);
+});
+// Only the entities of the board on screen (the draft's while editing) are subscribed.
+effect(() => {
+  const b = shownBoard.value;
+  watchEntities(b ? boardEntities(b) : []);
 });
 
 effect(() => {
-  const p = props.value;
-  configureSound({ on: p.sounds, volume: p.soundvolume / 100, pack: getTheme(p.theme).sounds ?? archive.sounds });
+  const s = settings.value;
+  configureSound({ on: s.sounds, volume: s.volume / 100, pack: getTheme(s.theme).sounds ?? archive.sounds });
 });
 effect(() => setSoundFiles(soundFiles.value.map(fileUrl)));
 
@@ -40,6 +52,7 @@ effect(() => {
   const key = JSON.stringify([p.haurl, p.hatoken, p.board, lang.value]);
   if (key === lastKey) return;
   lastKey = key;
+  cancelEdit();
   start({ haurl: p.haurl, hatoken: p.hatoken, board: p.board, language: lang.value });
 });
 

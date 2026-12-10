@@ -98,14 +98,15 @@ function SensorValue({ ent, entityId }: { ent: HassEntity | undefined; entityId:
 }
 
 function SensorTile({ tile, ent, ctx }: TileProps) {
-  const history = useHistory(tile.entity, ent);
+  const graph = tile.options.graph !== false;
+  const history = useHistory(graph ? tile.entity : undefined, ent);
   const path = sparklinePath(history, Date.now() / 1000);
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx}>
       <div class="tile-state tile-value">
         <SensorValue ent={ent} entityId={tile.entity ?? ""} />
       </div>
-      {path && (
+      {graph && path && (
         <svg class="tile-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
           <path d={path} vector-effect="non-scaling-stroke" />
         </svg>
@@ -158,10 +159,12 @@ function SensorDetails({ tile, ent }: TileProps) {
 
 export const sensorTile: TileType = {
   type: "sensor",
-  label: "Sensor",
+  label: "tile.type.sensor",
+  description: "tile.desc.sensor",
   domains: ["sensor", "number", "input_number"],
   defaultSize: { w: 2, h: 1 },
   services: [],
+  options: [{ key: "graph", label: "editor.opt.graph", kind: "bool", default: true }],
   Component: SensorTile,
   Details: SensorDetails,
 };

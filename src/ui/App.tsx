@@ -1,5 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import { board, bootDone, bootSteps, isStarterBoard, mode } from "../app";
+import { bootDone, bootSteps, isStarterBoard, mode } from "../app";
+import { EditorLayer } from "../editor/panels";
+import { editing, settings, shownBoard } from "../editor/state";
 import { status } from "../ha/store";
 import { t } from "../i18n";
 import { getTheme } from "../themes";
@@ -11,26 +13,29 @@ import { DetailsWindow } from "./Details";
 
 export function App() {
   const p = props.value;
-  const theme = getTheme(p.theme);
-  const [bootShown, setBootShown] = useState(p.boot);
+  const s = settings.value;
+  const theme = getTheme(s.theme);
+  const [bootShown, setBootShown] = useState(s.boot);
+  const b = shownBoard.value;
+  const canEdit = !p.readonly && !p.lockedit && status.value === "ready";
 
   // Hide the boot overlay once loading is done (or straight away when disabled).
   useEffect(() => {
-    if (!p.boot) setBootShown(false);
-  }, [p.boot]);
+    if (!s.boot) setBootShown(false);
+  }, [s.boot]);
 
   return (
     <>
-      <Backdrop theme={theme} effects={p.effects} />
+      <Backdrop theme={theme} effects={s.effects} />
       <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)` }}>
         {mode.value === "setup" ? (
           <Notice title={t("setup.title")} lines={[t("setup.body"), t("setup.token")]} />
         ) : status.value === "auth_invalid" ? (
           <Notice title={t("status.auth_invalid")} lines={[t("auth.body")]} />
-        ) : board.value ? (
+        ) : b ? (
           <>
-            <BoardView board={board.value} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value} />
-            <DetailsWindow readOnly={p.readonly} />
+            <BoardView board={b} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value && !editing.value} canEdit={canEdit} />
+            {editing.value ? <EditorLayer /> : <DetailsWindow readOnly={p.readonly} />}
           </>
         ) : null}
         <StatusLine />

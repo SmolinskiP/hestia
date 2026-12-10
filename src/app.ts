@@ -5,7 +5,7 @@ import { loadConfig, watchConfig } from "./config/storage";
 import { HaCallError, HaConnection, type Connection, type Unsubscribe } from "./ha/connection";
 import { DemoConnection } from "./ha/demo";
 import type { HassEntity } from "./ha/entities";
-import { areas, attach, detach, devices, entityCount, entityRegistry, loadMeta, watchEntities } from "./ha/store";
+import { areas, attach, detach, devices, entityCount, entityRegistry, loadMeta } from "./ha/store";
 import { t } from "./i18n";
 
 export type Mode = "setup" | "demo" | "live";
@@ -22,6 +22,11 @@ export const board = signal<Board | null>(null);
 export const isStarterBoard = signal(false);
 export const bootSteps = signal<BootStep[]>([]);
 export const bootDone = signal(false);
+/** Board shown on this monitor; starts as the WE "board" property, changes with navigation tiles and editing. */
+export const currentBoardId = signal("");
+/** A view a navigation tile asked for; BoardView switches to it. */
+export const viewRequest = signal<{ id: string; at: number } | null>(null);
+let wantedBoard = "";
 
 let run = 0;
 let cleanups: Unsubscribe[] = [];
@@ -36,7 +41,33 @@ function step(i: number, patch: Partial<BootStep>) {
 
 function showBoard(b: Board | null) {
   board.value = b;
-  watchEntities(b ? boardEntities(b) : []);
+  if (b) currentBoardId.value = b.id;
+}
+
+/** The saved boards, keeping this monitor on the given board when it still exists. */
+function boardFor(cfg: Config, id: string): Board | undefined {
+  return cfg.boards.find(b => b.id === id) ?? pickBoard(cfg, wantedBoard);
+}
+
+/** After a save from this wallpaper: show the saved state right away (the user-data event follows). */
+export function adoptConfig(cfg: Config, boardId: string) {
+  config.value = cfg;
+  fallbackPending = false;
+  isStarterBoard.value = false;
+  showBoard(boardFor(cfg, boardId) ?? null);
+}
+
+/** Navigation tile: "view:<id>" on this board, or "board:<id>[/<view id>]". */
+export function navigate(target: string) {
+  const [kind, rest = ""] = target.split(":");
+  if (kind === "view") viewRequest.value = { id: rest, at: Date.now() };
+  if (kind === "board" && config.value) {
+    const [id, view] = rest.split("/");
+    const b = config.value.boards.find(x => x.id === id);
+    if (!b) return;
+    showBoard(b);
+    if (view) viewRequest.value = { id: view, at: Date.now() };
+  }
 }
 
 /** (Re)starts everything for the given connection settings. */
@@ -49,6 +80,8 @@ export async function start(opts: { haurl: string; hatoken: string; board: strin
   config.value = null;
   bootDone.value = false;
   fallbackPending = false;
+  wantedBoard = opts.board;
+  currentBoardId.value = "";
 
   if (opts.haurl && !opts.hatoken) {
     mode.value = "setup";
@@ -135,7 +168,7 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number): Promi
     watchConfig(conn, next => {
       if (myRun !== run) return;
       config.value = next;
-      const nb = next ? pickBoard(next, wanted) : null;
+      const nb = next ? boardFor(next, currentBoardId.value) : null;
       if (nb) {
         fallbackPending = false;
         isStarterBoard.value = false;

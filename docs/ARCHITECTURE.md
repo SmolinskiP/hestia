@@ -77,11 +77,16 @@ WE nie przekazuje tapecie klawiatury, więc edycja jest w całości myszką:
 - teksty (np. własna nazwa) z klawiatury ekranowej; domyślnie nazwy z HA;
 - cofnij/ponów; zapis do HA dopiero po „Gotowe”.
 
-**Ustawienia w tapecie** (panel w trybie edycji): motyw i wariant, efekty, boot, układ tablicy
-(kolumny, położenie, szerokość), język, zarządzanie tablicami i kartami. Zapisywane w konfiguracji w HA.
-Właściwości WE zostają tylko dla tego, co wymaga pisania albo jest per monitor: adres HA, token,
-tablica dla tego monitora, „tylko podgląd”, blokada edycji. Wartości z WE mają pierwszeństwo,
-żeby dało się zablokować tapetę na danym komputerze.
+**Ustawienia w tapecie** (panel w trybie edycji): motyw, jasny/ciemny, efekty, boot, dźwięki
+i głośność. Zapisywane w konfiguracji w HA (`settings`), więc każdy komputer i monitor wygląda tak samo;
+ostatnie znane ustawienia są w `localStorage`, żeby boot i motyw były właściwe jeszcze przed odpowiedzią HA.
+We właściwościach WE zostaje to, co jest per komputer/monitor albo trzeba wpisać z klawiatury: adres,
+token, tablica dla monitora, „tylko podgląd”, „ukryj edycję”, położenie, szerokość, skala, język,
+folder dźwięków. Podział zamiast pierwszeństwa: jedna rzecz ma jedno miejsce.
+
+Szkic: edycja działa na kopii całej konfiguracji (cofnij/ponów do 100 kroków); do HA trafia dopiero
+po „Gotowe”, „Anuluj” ją porzuca. Zmiany z innych komputerów nie są wtapiane w otwarty szkic.
+Klawiatura ekranowa (WE nie przekazuje klawiszy) z warstwą znaków diakrytycznych i symboli.
 
 **Karty i nawigacja**: widoki tablicy jako karty (zakładki w nagłówku), kafelek „przejdź do”
 (inna karta lub inna tablica), jak powiązane dashboardy w HA.
@@ -128,6 +133,11 @@ Motyw = zestaw tokenów CSS (kolory, typografia, promienie, cienie, odstępy, kr
 2. **Glass** — w stylu iOS: rozmycie, zaokrąglenia, sprężyste animacje.
 3. **Neon** — cyberpunk.
 Kolejne motywy dokładane jako osobne pliki.
+
+**Kontrakt tokenów**: wspólne elementy (edytor, klawiatura) wyglądają poprawnie w każdym motywie,
+bo używają tokenów, które motyw ustawia: `--ui-fg`, `--ui-fg-2`, `--ui-line`, `--ui-bg`, `--ui-solid`,
+`--ui-hl`, `--ui-accent`, `--ui-radius`. Motyw może je dalej przestylować. Tło to lista warstw
+(`Theme.backdrop`), które rysuje CSS motywu.
 
 **Dźwięki** to część motywu (pakiet „slotów”: hover, tap, open, close, toggle, view, boot, alert).
 Ustawienia: wł./wył., głośność, pakiet (z motywu albo inny), własne pliki — folder wskazany

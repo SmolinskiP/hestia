@@ -15,7 +15,8 @@ function EntityTile({ tile, ent, ctx }: TileProps) {
 
 export const entityTile: TileType = {
   type: "entity",
-  label: "Entity",
+  label: "tile.type.entity",
+  description: "tile.desc.entity",
   domains: null,
   defaultSize: { w: 2, h: 1 },
   services: [],
