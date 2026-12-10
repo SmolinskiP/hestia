@@ -14,7 +14,7 @@ z wymiennymi motywami. Nazwa robocza: `ha-wallpaper`.
 | REST `/api/states` z tokenem | działa (200, 22 ms) |
 | CORS | **WE go nie egzekwuje dla `file://`**: preflight odrzucany przez HA (403 dla `null`) i tak przechodzi |
 | Właściwości WE (`applyUserProperties`) | działają; `-control applyProperties` z linii poleceń **nie** zadziałał (kod 4) |
-| `call_service` | nie testowane na żywo (nie przełączałem urządzeń bez potrzeby) |
+| `call_service` z WE | działa: `light.toggle` → zdarzenie zmiany stanu po 48–63 ms |
 
 Dodatkowo z node (te same komendy WS): `frontend/get_user_data`, rejestry obszarów / pięter /
 urządzeń / encji, `frontend/get_translations`, `lovelace/dashboards/list`, `get_services`,
@@ -134,7 +134,7 @@ więc działają w każdym języku, który ma HA.
 ## 9. Otwarte punkty
 
 - Które komendy WS działają dla nie-admina (rejestry, `lovelace/config`) — test z osobnym użytkownikiem.
-- `call_service` z wnętrza WE — pierwszy test przy kafelku światła.
+
 - Klik/drag w WE: wymaga „pozwól na interakcję myszą”; sprawdzić zachowanie przy ikonach pulpitu.
 - Nazwa produktu na Workshop.
 

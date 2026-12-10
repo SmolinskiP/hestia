@@ -177,7 +177,24 @@ function subscribe() {
   if (cfg.entities.length) payload.entity_ids = cfg.entities;
   send(payload, res => {
     setDiag("subscribe_entities", res.success ? "OK" : "błąd: " + JSON.stringify(res.error), res.success ? "ok" : "bad");
+    if (res.success && window.SPIKE_SELFTEST && !selftestDone) { selftestDone = true; setTimeout(selftest, 3000); }
   });
+}
+
+// Local-only self test: toggle window.SPIKE_SELFTEST twice and time call -> state event.
+let selftestDone = false, waitFor = null;
+function selftest() {
+  const id = window.SPIKE_SELFTEST, before = states.get(id) && states.get(id).s;
+  const round = (n, done) => {
+    const t0 = performance.now();
+    waitFor = { id, cb: s => setDiag(`selftest ${n}`, `${id}: ${s} po ${Math.round(performance.now() - t0)} ms`, "ok") };
+    send({ type: "call_service", domain: id.split(".")[0], service: "toggle", target: { entity_id: id } }, res => {
+      setDiag(`call_service ${n}`, res.success ? `OK (${Math.round(performance.now() - t0)} ms)` : "błąd: " + JSON.stringify(res.error), res.success ? "ok" : "bad");
+      if (done) setTimeout(done, 2500);
+    });
+  };
+  setDiag("selftest", `start, stan przed: ${before}`, "warn");
+  round(1, () => round(2, () => setTimeout(() => setDiag("selftest", `koniec, stan teraz: ${states.get(id).s} (przed: ${before})`, states.get(id).s === before ? "ok" : "bad"), 2500)));
 }
 
 // subscribe_entities sends compressed diffs: a = added (full), c = changed ("+" set, "-" removed attrs), r = removed
@@ -189,6 +206,7 @@ function onEntitiesEvent(ev) {
     if (d["+"]) { if ("s" in d["+"]) cur.s = d["+"].s; if (d["+"].a) Object.assign(cur.a, d["+"].a); }
     if (d["-"] && d["-"].a) for (const k of d["-"].a) delete cur.a[k];
     changed.add(id);
+    if (waitFor && waitFor.id === id && d["+"] && "s" in d["+"]) { waitFor.cb(d["+"].s); waitFor = null; }
   }
   if (ev.r) for (const id of ev.r) states.delete(id);
   setDiag("Ostatni event", new Date().toLocaleTimeString("pl-PL") + (ev.a ? ` (+${Object.keys(ev.a).length})` : ""));
