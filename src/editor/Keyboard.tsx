@@ -11,6 +11,13 @@ interface Ask {
 }
 const ask = signal<Ask | null>(null);
 
+/** Closes the keyboard as cancelled (the edit session ended). */
+export function cancelAsk() {
+  const a = ask.value;
+  ask.value = null;
+  a?.resolve(null);
+}
+
 /** Opens the keyboard; resolves with the text, or null when cancelled. */
 export function askText(label: string, value = ""): Promise<string | null> {
   ask.value?.resolve(null);

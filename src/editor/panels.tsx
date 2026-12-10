@@ -1,4 +1,4 @@
-import { signal } from "@preact/signals";
+import { effect, signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { config } from "../app";
@@ -11,12 +11,19 @@ import { play } from "../sound";
 import { themes } from "../themes";
 import { tileType, tileTypes } from "../tiles/registry";
 import { Slider } from "../ui/Slider";
-import { Keyboard, askText } from "./Keyboard";
+import { Keyboard, askText, cancelAsk } from "./Keyboard";
 import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, setColumns, updateTile } from "./ops";
-import { change, draft, editBoardId, editedBoard } from "./state";
+import { change, draft, editBoardId, editedBoard, editing } from "./state";
 
 export type PanelState = { kind: "tile"; view: string; section: string; tile?: string } | { kind: "settings" } | { kind: "boards" };
 export const panel = signal<PanelState | null>(null);
+
+// When an edit session ends (saved, cancelled, or the connection restarted), no window or keyboard survives it.
+effect(() => {
+  if (editing.value) return;
+  panel.value = null;
+  cancelAsk();
+});
 
 const closePanel = () => {
   play("close");

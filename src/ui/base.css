@@ -16,7 +16,9 @@ p { margin: 0 0 0.8em; }
 .board, .notice, .status-line, .details-scrim { position: absolute; pointer-events: auto; }
 .anchor-right .board, .anchor-right .notice, .anchor-right .status-line, .anchor-right .details-scrim { right: 4vw; }
 .anchor-left .board, .anchor-left .notice, .anchor-left .status-line, .anchor-left .details-scrim { left: 4vw; }
-.anchor-center .board, .anchor-center .notice, .anchor-center .status-line, .anchor-center .details-scrim { left: 50%; transform: translateX(-50%); }
+/* Centred without a transform, so fixed-position children (the drag preview) stay in screen coordinates. */
+.anchor-center .board, .anchor-center .status-line, .anchor-center .details-scrim { left: calc((100vw - var(--board-w)) / 2); }
+.anchor-center .notice { left: 50%; transform: translateX(-50%); }
 /* The whole desktop: the board spans the screen; notices sit in the middle. */
 .anchor-full .board, .anchor-full .details-scrim, .anchor-full .status-line { left: 3vw; }
 .anchor-full .notice { left: 50%; transform: translateX(-50%); }
@@ -107,7 +109,12 @@ p { margin: 0 0 0.8em; }
 .ed-spacer { flex: 1; }
 .ed-error { color: var(--ui-accent); font-size: 0.75rem; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.ed-bar { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+.ed-bar { display: flex; align-items: center; gap: 0.4rem; flex: none; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+/* Narrow boards or many views: the head wraps so Done and Cancel never leave the screen. */
+.board.is-editing .board-head { flex-wrap: wrap; row-gap: 0.7rem; }
+.board.is-editing .board-views { flex-wrap: wrap; min-width: 0; row-gap: 0.4rem; }
+/* The wallpaper never scrolls, but the editor must reach every section. */
+.board.is-editing .board-sections { overflow-y: auto; scrollbar-width: thin; padding: 0.8rem; margin: -0.8rem; }
 .ed-board-title { text-align: left; }
 .ed-add-view { opacity: 0.7; }
 .ed-viewbar { display: flex; align-items: center; gap: 0.4rem; margin: -0.6rem 0 1.2rem; flex: none; }
@@ -129,6 +136,7 @@ p { margin: 0 0 0.8em; }
 .is-editing .tile { pointer-events: none; }
 .ed-tile { position: absolute; inset: 0; z-index: 3; cursor: grab; touch-action: none; border-radius: var(--ui-radius, 0); }
 .ed-tile:hover { outline: 1px dashed var(--ui-fg-2); outline-offset: 2px; }
+.tile-slot.is-selected { z-index: 5; }
 .tile-slot.is-selected .ed-tile { outline: 2px solid var(--ui-fg); outline-offset: 2px; }
 .tile-slot.is-dragging { opacity: 0.3; }
 .tile-slot.is-drop::before { content: ""; position: absolute; left: -0.45rem; top: 0; bottom: 0; width: 3px; background: var(--ui-accent); z-index: 4; }

@@ -1,8 +1,8 @@
 import { effect } from "@preact/signals";
 import { render } from "preact";
-import { config, start } from "./app";
-import { boardEntities } from "./config/model";
-import { cancelEdit, rememberSettings, settings, shownBoard } from "./editor/state";
+import { config, configLoaded, start } from "./app";
+import { boardEntities, DEFAULT_SETTINGS } from "./config/model";
+import { cancelEdit, rememberSettings, setEditLock, settings, shownBoard } from "./editor/state";
 import { watchEntities } from "./ha/store";
 import { lang, resolveLanguage } from "./i18n";
 import { configureSound, fileUrl, setSoundFiles } from "./sound";
@@ -26,9 +26,10 @@ effect(() => {
   if (s.variant === "auto") variantTimer = setInterval(apply, 60000);
 });
 effect(() => document.documentElement.style.setProperty("--scale", String(props.value.scale / 100)));
+// View-only or a hidden edit button on this PC ends an open edit without saving.
+effect(() => setEditLock(props.value.readonly || props.value.lockedit));
 effect(() => {
-  const s = config.value?.settings;
-  if (s) rememberSettings(s);
+  if (configLoaded.value) rememberSettings(config.value?.settings ?? DEFAULT_SETTINGS);
 });
 // Only the entities of the board on screen (the draft's while editing) are subscribed.
 effect(() => {

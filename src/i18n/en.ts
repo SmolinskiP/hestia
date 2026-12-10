@@ -48,6 +48,7 @@ export const en = {
   "editor.undo": "Undo",
   "editor.redo": "Redo",
   "editor.settings": "Settings",
+  "editor.conflict": "Changed on another PC meanwhile. Done again overwrites it, Cancel keeps theirs.",
   "editor.saving": "Saving",
   "editor.save_failed": "Saving failed: {msg}",
   "editor.view_add": "View",

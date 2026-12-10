@@ -116,11 +116,12 @@ export function normalizeConfig(input: unknown): Config {
     const board = obj(b);
     const bid = boardIds[bi];
     const rawViews = arr(board.views);
+    const columns = clampInt(board.columns, 0, 6, 0);
     const viewIds = idsFor(rawViews, `${bid}v`);
     return {
       id: bid,
       name: str(board.name, "Home"),
-      columns: clampInt(board.columns, 0, 6, 0),
+      columns,
       views: rawViews.map((v, vi) => {
         const view = obj(v);
         const vid = viewIds[vi];
@@ -137,7 +138,8 @@ export function normalizeConfig(input: unknown): Config {
             return {
               id: sid,
               title: typeof sec.title === "string" ? sec.title : undefined,
-              span: clampInt(sec.span, 1, 6, 1),
+              // A section never spans more columns than the board has (a wider span would add a phantom column).
+              span: clampInt(sec.span, 1, columns || 6, 1),
               tiles: rawTiles.map((t, ti) => {
                 const tile = obj(t);
                 const size = obj(tile.size);

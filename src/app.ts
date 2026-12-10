@@ -18,6 +18,8 @@ export interface BootStep {
 
 export const mode = signal<Mode>("setup");
 export const config = signal<Config | null>(null);
+/** True once HA answered whether there is a saved configuration (config may still be null: none yet). */
+export const configLoaded = signal(false);
 export const board = signal<Board | null>(null);
 export const isStarterBoard = signal(false);
 export const bootSteps = signal<BootStep[]>([]);
@@ -78,6 +80,7 @@ export async function start(opts: { haurl: string; hatoken: string; board: strin
   detach();
   board.value = null;
   config.value = null;
+  configLoaded.value = false;
   bootDone.value = false;
   fallbackPending = false;
   wantedBoard = opts.board;
@@ -138,6 +141,7 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number): Promi
   }
   if (myRun !== run) return false;
   config.value = cfg;
+  configLoaded.value = true;
 
   let b = cfg ? pickBoard(cfg, wanted) ?? null : null;
   const fromStarter = !b;

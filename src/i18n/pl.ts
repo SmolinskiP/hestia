@@ -50,6 +50,7 @@ export const pl: Messages = {
   "editor.undo": "Cofnij",
   "editor.redo": "Ponów",
   "editor.settings": "Ustawienia",
+  "editor.conflict": "W międzyczasie zmienione na innym komputerze. Ponowne „Gotowe” je nadpisze, „Anuluj” zostawi tamte.",
   "editor.saving": "Zapisywanie",
   "editor.save_failed": "Zapis nie powiódł się: {msg}",
   "editor.view_add": "Karta",

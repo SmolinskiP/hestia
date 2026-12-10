@@ -26,7 +26,7 @@ export interface Theme {
 export const themes: Record<string, Theme> = { archive, glass };
 
 export function getTheme(id: string): Theme {
-  return themes[id] ?? archive;
+  return Object.hasOwn(themes, id) ? themes[id] : archive;
 }
 
 export function isDarkNow(variant: string, now = new Date()): boolean {

@@ -6,7 +6,7 @@ import { TILE_COLUMNS } from "../config/model";
 import { askText } from "../editor/Keyboard";
 import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, updateSection, type TilePath } from "../editor/ops";
 import { openPanel } from "../editor/panels";
-import { beginEdit, canRedo, canUndo, cancelEdit, editing, redo, saveEdit, saveError, saving, undo } from "../editor/state";
+import { beginEdit, canRedo, canUndo, cancelEdit, conflict, editing, redo, saveEdit, saveError, saving, undo } from "../editor/state";
 import { entity } from "../ha/store";
 import { t } from "../i18n";
 import { play } from "../sound";
@@ -55,7 +55,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
 
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
-  useFitHeight(sectionsRef, `${view?.id}/${isEditing}`);
+  useFitHeight(sectionsRef, view?.id, isEditing);
   return (
     <div
       class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "") + (board.columns ? "" : " cols-auto")}
@@ -141,6 +141,7 @@ function EditBar() {
   return (
     <div class="ed-bar">
       {saveError.value && <span class="ed-error">{t("editor.save_failed", { msg: saveError.value })}</span>}
+      {conflict.value && !saveError.value && <span class="ed-error">{t("editor.conflict")}</span>}
       <button class="ed-btn ed-icon" title={t("editor.undo")} aria-label={t("editor.undo")} disabled={!canUndo.value} onClick={undo}>
         ↶
       </button>
@@ -206,10 +207,15 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
 }
 
 /** Shrinks the sections (CSS zoom) when they would not fit the screen height; wallpapers cannot scroll. */
-function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown) {
+function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, editing: boolean) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // The editor scrolls instead, at full size.
+    if (editing) {
+      el.style.zoom = "1";
+      return;
+    }
     const fit = () => {
       el.style.zoom = "1";
       const top = el.getBoundingClientRect().top;
@@ -226,7 +232,7 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown) {
       ro.disconnect();
       window.removeEventListener("resize", fit);
     };
-  }, [viewKey]);
+  }, [viewKey, editing]);
 }
 
 function SectionView(props: { view: string; section: Section; index: number; count: number; readOnly: boolean; editing: boolean }) {
