@@ -77,6 +77,15 @@ WE nie przekazuje tapecie klawiatury, więc edycja jest w całości myszką:
 - teksty (np. własna nazwa) z klawiatury ekranowej; domyślnie nazwy z HA;
 - cofnij/ponów; zapis do HA dopiero po „Gotowe”.
 
+**Ustawienia w tapecie** (panel w trybie edycji): motyw i wariant, efekty, boot, układ tablicy
+(kolumny, położenie, szerokość), język, zarządzanie tablicami i kartami. Zapisywane w konfiguracji w HA.
+Właściwości WE zostają tylko dla tego, co wymaga pisania albo jest per monitor: adres HA, token,
+tablica dla tego monitora, „tylko podgląd”, blokada edycji. Wartości z WE mają pierwszeństwo,
+żeby dało się zablokować tapetę na danym komputerze.
+
+**Karty i nawigacja**: widoki tablicy jako karty (zakładki w nagłówku), kafelek „przejdź do”
+(inna karta lub inna tablica), jak powiązane dashboardy w HA.
+
 Start bez konfiguracji („zrób to zajebiście”), do wyboru w kreatorze:
 1. **Z mojego dashboardu HA** — import wybranego dashboardu Lovelace (`lovelace/config`)
    i mapowanie znanych kart (tile, entities, light, thermostat, media-control, weather…) na nasze kafelki;
@@ -92,7 +101,9 @@ Kafelki renderują semantyczny DOM z klasami/rolami; wygląd w 100% z motywu.
 Pierwsza fala: stan encji (ogólny), światło (on/off, jasność, kolor), przełącznik
 (switch / input_boolean / fan), czujnik (wartość + wykres z `history/stream`), przycisk sceny/skryptu,
 zegar/data, pogoda (`weather/subscribe_forecast`), osoby/obecność.
-Druga fala: media (now playing + sterowanie), klimat, odkurzacz (stan, start/pauza/baza,
+Druga fala: odtwarzacz z Wallpaper Engine (integracja mediów WE: tytuł, wykonawca, okładka,
+postęp, stan; wygląd wzorowany na NOW PLAYING z YoRHa; same przyciski sterowania wymagają
+pomocnika, bo WE pozwala tylko czytać), media z HA (`media_player` ze sterowaniem przez HA), klimat, odkurzacz (stan, start/pauza/baza,
 pokoje, mapa z kamery przez `auth/sign_path`), kamera, tekst z szablonu (`render_template`),
 rolety, zamek/alarm (z potwierdzeniem), kalendarz, lista zadań, energia, wykres wielu encji.
 
@@ -143,8 +154,10 @@ więc działają w każdym języku, który ma HA.
 1. Szkielet: build, klient WS + store, model konfiguracji + zapis w HA, siatka, 4 kafelki
    (stan, światło, przełącznik, czujnik), silnik motywów + motyw 1, EN/PL, właściwości WE, tryb demo.
 2. Edytor: tryb edycji, drag & drop, rozmiary, wybór typu i encji, panel opcji, klawiatura ekranowa,
-   import/eksport.
+   import/eksport; karty i kafelek nawigacji; panel ustawień; szkielet drugiego motywu (Glass),
+   żeby każdy element od razu sprawdzać w dwóch motywach.
 3. Druga fala kafelków.
 4. Motywy 2 i 3, dźwięki per motyw.
 5. Kreator startowy (import z Lovelace, z pokoi).
-6. Workshop: podgląd, opis z sekcją bezpieczeństwa; potem opcjonalny pomocnik.
+6. Workshop: podgląd, opis z sekcją bezpieczeństwa; potem opcjonalny pomocnik
+   (token poza tapetą, przyciski mediów, „Ten PC” ze statystykami jak w YoRHa).
