@@ -4,7 +4,7 @@
     {
       "name": "dist",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5178", "--directory", "dist"],
+      "runtimeArgs": ["-m", "http.server", "5178", "--directory", "dist-dev"],
       "port": 5178
     }
   ]

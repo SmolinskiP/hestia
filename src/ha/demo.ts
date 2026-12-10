@@ -67,7 +67,7 @@ export class DemoConnection implements Connection {
     const a: Record<string, unknown> = {};
     for (const e of this.states.values()) {
       if (sub.ids && !sub.ids.includes(e.entity_id)) continue;
-      a[e.entity_id] = { s: e.state, a: e.attributes, lc: e.last_changed, lu: e.last_updated };
+      a[e.entity_id] = { s: e.state, a: e.attributes, lc: e.last_changed, ...(e.last_updated !== e.last_changed ? { lu: e.last_updated } : {}) };
     }
     queueMicrotask(() => sub.cb({ a }));
     return () => this.entitySubs.delete(sub);
@@ -113,7 +113,7 @@ export class DemoConnection implements Connection {
     const now = Date.now() / 1000;
     const changed = e.state !== state;
     this.states.set(id, { ...e, state, attributes: { ...e.attributes, ...attrs }, last_updated: now, last_changed: changed ? now : e.last_changed });
-    this.emit(id, { s: state, a: attrs, lu: now, ...(changed ? { lc: now } : {}) });
+    this.emit(id, { s: state, a: attrs, ...(changed ? { lc: now } : { lu: now }) });
   }
 
   private service(domain: string, service: string, id: string, data: Record<string, unknown>) {

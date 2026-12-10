@@ -1,76 +1,101 @@
 import { useEffect, useState } from "preact/hooks";
 import { connection, status } from "../ha/store";
-import { displayPrecision, formatNumber, stateLabel, TileFrame } from "./common";
+import type { HassEntity } from "../ha/entities";
+import { t } from "../i18n";
+import { displayPrecision, formatNumber, LastChanged, stateLabel, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
 const HOURS = 24;
+const WINDOW_S = HOURS * 3600;
 type Point = [number, number]; // [epoch seconds, value]
 
 async function fetchHistory(entityId: string): Promise<Point[]> {
   const conn = connection();
   if (!conn) return [];
-  const res = await conn.call<Record<string, { s: string; lu: number }[]>>({
+  const res = await conn.call<Record<string, { s: string; lu?: number; lc?: number }[]>>({
     type: "history/history_during_period",
-    start_time: new Date(Date.now() - HOURS * 3600e3).toISOString(),
+    start_time: new Date(Date.now() - WINDOW_S * 1000).toISOString(),
     entity_ids: [entityId],
     minimal_response: true,
     no_attributes: true,
   });
-  return (res[entityId] ?? []).map(p => [p.lu, parseFloat(p.s)] as Point).filter(p => Number.isFinite(p[1]));
+  return (res[entityId] ?? [])
+    .map(p => [p.lu ?? p.lc ?? 0, parseFloat(p.s)] as Point)
+    .filter(p => Number.isFinite(p[1]));
 }
 
-export function sparklinePath(points: Point[], now: number, w = 100, h = 30): string {
-  const start = now - HOURS * 3600;
-  const pts = points.filter(p => p[0] >= start);
-  if (pts.length < 2) return "";
-  const vals = pts.map(p => p[1]);
-  const min = Math.min(...vals);
-  const span = Math.max(...vals) - min || 1;
-  // Hold the last value until now, so the line ends at the right edge.
-  const all = [...pts, [now, pts[pts.length - 1][1]] as Point];
-  return all
-    .map((p, i) => {
-      const x = ((p[0] - start) / (HOURS * 3600)) * w;
-      const y = h - ((p[1] - min) / span) * h;
-      return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join("");
+function range(points: Point[]): [number, number] {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const p of points) {
+    if (p[1] < min) min = p[1];
+    if (p[1] > max) max = p[1];
+  }
+  return [min, max];
 }
 
-function SensorTile({ tile, ent }: TileProps) {
+const recent = (points: Point[], now: number) => points.filter(p => p[0] >= now - WINDOW_S);
+
+/** Last 24 h of a numeric entity: loaded from the recorder, then extended with live states. */
+function useHistory(entityId: string | undefined, ent: HassEntity | undefined): Point[] {
   const [history, setHistory] = useState<Point[]>([]);
   const ready = status.value === "ready";
 
   useEffect(() => {
-    if (!tile.entity || !ready) return;
+    if (!entityId || !ready) return;
     let alive = true;
-    const load = () => fetchHistory(tile.entity!).then(h => alive && setHistory(h)).catch(() => {});
+    const load = () => fetchHistory(entityId).then(h => alive && setHistory(h)).catch(() => {});
     load();
     const timer = setInterval(load, 30 * 60e3);
     return () => {
       alive = false;
       clearInterval(timer);
     };
-  }, [tile.entity, ready]);
+  }, [entityId, ready]);
 
   const value = ent ? parseFloat(ent.state) : NaN;
   useEffect(() => {
-    if (ent && Number.isFinite(value)) setHistory(h => [...h, [ent.last_updated, value]]);
+    if (ent && Number.isFinite(value)) setHistory(h => recent([...h, [ent.last_updated, value]], ent.last_updated));
   }, [ent?.last_updated]);
 
-  const unit = ent?.attributes.unit_of_measurement ?? "";
+  return history;
+}
+
+export function sparklinePath(points: Point[], now: number, w = 100, h = 30): string {
+  const start = now - WINDOW_S;
+  const pts = points.filter(p => p[0] >= start);
+  if (pts.length < 2) return "";
+  const [min, max] = range(pts);
+  const span = max - min || 1;
+  // Hold the last value until now, so the line ends at the right edge.
+  const all = [...pts, [now, pts[pts.length - 1][1]] as Point];
+  return all
+    .map((p, i) => {
+      const x = ((p[0] - start) / WINDOW_S) * w;
+      const y = h - ((p[1] - min) / span) * h;
+      return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join("");
+}
+
+function SensorValue({ ent, entityId }: { ent: HassEntity | undefined; entityId: string }) {
+  const value = ent ? parseFloat(ent.state) : NaN;
+  if (!Number.isFinite(value)) return <>{stateLabel(ent)}</>;
+  return (
+    <>
+      {formatNumber(value, displayPrecision(entityId))}
+      <span class="tile-unit">{ent?.attributes.unit_of_measurement ?? ""}</span>
+    </>
+  );
+}
+
+function SensorTile({ tile, ent, ctx }: TileProps) {
+  const history = useHistory(tile.entity, ent);
   const path = sparklinePath(history, Date.now() / 1000);
   return (
-    <TileFrame tile={tile} ent={ent}>
+    <TileFrame tile={tile} ent={ent} ctx={ctx}>
       <div class="tile-state tile-value">
-        {Number.isFinite(value) ? (
-          <>
-            {formatNumber(value, displayPrecision(tile.entity ?? ""))}
-            <span class="tile-unit">{unit}</span>
-          </>
-        ) : (
-          stateLabel(ent)
-        )}
+        <SensorValue ent={ent} entityId={tile.entity ?? ""} />
       </div>
       {path && (
         <svg class="tile-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
@@ -81,6 +106,48 @@ function SensorTile({ tile, ent }: TileProps) {
   );
 }
 
+function SensorDetails({ tile, ent }: TileProps) {
+  const history = useHistory(tile.entity, ent);
+  const now = Date.now() / 1000;
+  const pts = recent(history, now);
+  const path = sparklinePath(pts, now, 300, 100);
+  const [min, max] = range(pts);
+  const unit = ent?.attributes.unit_of_measurement ?? "";
+  const dp = displayPrecision(tile.entity ?? "");
+  return (
+    <div class="details-sensor">
+      <div class="details-big">
+        <SensorValue ent={ent} entityId={tile.entity ?? ""} />
+      </div>
+      {path && (
+        <div class="details-chart">
+          <span class="details-label">{t("details.last24")}</span>
+          <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d={path} vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+      )}
+      {pts.length > 0 && (
+        <div class="details-list">
+          <div class="details-row">
+            <span>{t("details.min")}</span>
+            <span>
+              {formatNumber(min, dp)} {unit}
+            </span>
+          </div>
+          <div class="details-row">
+            <span>{t("details.max")}</span>
+            <span>
+              {formatNumber(max, dp)} {unit}
+            </span>
+          </div>
+        </div>
+      )}
+      <LastChanged ts={ent?.last_changed} />
+    </div>
+  );
+}
+
 export const sensorTile: TileType = {
   type: "sensor",
   label: "Sensor",
@@ -88,4 +155,5 @@ export const sensorTile: TileType = {
   defaultSize: { w: 2, h: 1 },
   services: [],
   Component: SensorTile,
+  Details: SensorDetails,
 };

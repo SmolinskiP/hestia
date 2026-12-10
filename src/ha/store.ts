@@ -50,10 +50,14 @@ export function connection(): Connection | null {
   return conn;
 }
 
+/** Set whenever the next entities event is a full snapshot (new subscription or reconnect). */
+let expectSnapshot = true;
+
 export function attach(c: Connection) {
   detach();
   conn = c;
   statusUnsub = c.onStatus(s => {
+    if (s !== "ready") expectSnapshot = true;
     batch(() => {
       status.value = s;
       haVersion.value = c.haVersion;
@@ -68,22 +72,51 @@ export function detach() {
   conn?.stop();
   conn = null;
   entitiesUnsub = statusUnsub = null;
+  watched = "";
+  raw.clear();
+  batch(() => {
+    for (const s of sigs.values()) s.value = undefined;
+    entityCount.value = 0;
+    status.value = "idle";
+  });
 }
+
+let watched = "";
 
 /** Live states for these entities; null = every entity (editor browsing). */
 export function watchEntities(ids: string[] | null) {
   if (!conn) return;
+  const key = ids ? ids.join(",") : "*";
+  if (key === watched) return;
+  watched = key;
   entitiesUnsub?.();
+  entitiesUnsub = null;
   raw.clear();
+  expectSnapshot = true;
+  // HA treats an empty entity_ids list as "everything", so an empty board subscribes to nothing.
+  if (ids && ids.length === 0) {
+    batch(() => {
+      for (const s of sigs.values()) s.value = undefined;
+      entityCount.value = 0;
+    });
+    return;
+  }
   const msg: Record<string, unknown> = { type: "subscribe_entities" };
   if (ids) msg.entity_ids = ids;
   entitiesUnsub = conn.subscribe<EntitiesEvent>(msg, ev => {
+    const snapshot = expectSnapshot && !!ev.a;
+    if (snapshot) {
+      expectSnapshot = false;
+      raw.clear();
+    }
     const touched = applyEntitiesEvent(raw, ev);
     batch(() => {
       for (const id of touched) {
         const s = sigs.get(id);
         if (s) s.value = raw.get(id);
       }
+      // Entities gone while disconnected (removed, renamed) must not keep their old state.
+      if (snapshot) for (const [id, s] of sigs) if (!raw.has(id)) s.value = undefined;
       entityCount.value = raw.size;
     });
   });
@@ -96,6 +129,7 @@ export async function loadMeta(c: Connection, language: string) {
     c.call<Device[]>({ type: "config/device_registry/list" }).catch(() => []),
     c.call<{ entities: EntityRegEntry[] }>({ type: "config/entity_registry/list_for_display" }).catch(() => ({ entities: [] })),
   ]);
+  if (conn !== c) return;
   batch(() => {
     areas.value = a;
     floors.value = f;
@@ -109,7 +143,7 @@ export async function loadStrings(c: Connection, language: string) {
   const res = await c
     .call<{ resources: Record<string, string> }>({ type: "frontend/get_translations", language, category: "entity_component" })
     .catch(() => ({ resources: {} }));
-  haStrings.value = res.resources;
+  if (conn === c) haStrings.value = res.resources;
 }
 
 export function callService(domain: string, service: string, entityId: string, data: Record<string, unknown> = {}) {

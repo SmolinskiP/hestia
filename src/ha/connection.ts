@@ -35,8 +35,12 @@ interface Pending {
 type SocketFactory = (url: string) => WebSocket;
 
 export function websocketUrl(haUrl: string): string {
-  return haUrl.trim().replace(/\/+$/, "").replace(/^http/i, "ws") + "/api/websocket";
+  let url = haUrl.trim().replace(/\/+$/, "");
+  if (!/^(https?|wss?):\/\//i.test(url)) url = "http://" + url;
+  return url.replace(/^http/i, "ws") + "/api/websocket";
 }
+
+const PONG_TIMEOUT_MS = 10000;
 
 export class HaConnection implements Connection {
   haVersion = "";
@@ -122,6 +126,7 @@ export class HaConnection implements Connection {
     try {
       ws = this.socket(websocketUrl(this.url));
     } catch {
+      this.setStatus("disconnected");
       this.scheduleRetry();
       return;
     }
@@ -159,6 +164,18 @@ export class HaConnection implements Connection {
     this.retryMs = Math.min(this.retryMs * 2, 30000);
   }
 
+  /** A half-open socket (sleep, network change) never answers: treat a missing pong as a drop. */
+  private ping() {
+    const ws = this.ws;
+    const timeout = setTimeout(() => {
+      if (this.ws !== ws || !ws) return;
+      this.drop();
+      this.setStatus("disconnected");
+      this.scheduleRetry();
+    }, PONG_TIMEOUT_MS);
+    this.call({ type: "ping" }).then(() => clearTimeout(timeout), () => clearTimeout(timeout));
+  }
+
   private onMessage(msg: any) {
     switch (msg.type) {
       case "auth_required":
@@ -168,9 +185,9 @@ export class HaConnection implements Connection {
       case "auth_ok":
         this.haVersion = msg.ha_version;
         this.retryMs = 1000;
-        this.setStatus("ready");
         for (const s of this.subs) this.sendSub(s);
-        this.pingTimer = setInterval(() => this.call({ type: "ping" }).catch(() => {}), 30000);
+        this.setStatus("ready");
+        this.pingTimer = setInterval(() => this.ping(), 30000);
         return;
       case "auth_invalid":
         // Never retry a rejected token: Home Assistant counts every attempt as a failed login.

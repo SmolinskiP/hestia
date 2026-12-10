@@ -17,6 +17,16 @@ describe("normalizeConfig", () => {
     expect("junk" in c).toBe(false);
   });
 
+  it("derives stable ids and rejects malformed entity ids", () => {
+    const input = { boards: [{ views: [{ sections: [{ tiles: [{ entity: "switch.tv,switch.gate" }, { entity: "light.ok" }] }] }] }] };
+    const a = normalizeConfig(input);
+    expect(a).toEqual(normalizeConfig(input));
+    const [bad, ok] = a.boards[0].views[0].sections[0].tiles;
+    expect(bad.entity).toBeUndefined();
+    expect(ok.entity).toBe("light.ok");
+    expect(ok.id).toBe("b0v0s0t1");
+  });
+
   it("survives garbage", () => {
     expect(normalizeConfig(null)).toEqual({ version: 1, boards: [] });
     expect(normalizeConfig({ boards: "x" })).toEqual({ version: 1, boards: [] });

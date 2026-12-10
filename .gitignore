@@ -2,3 +2,4 @@ token.local.js
 *.local.*
 node_modules/
 dist/
+dist-dev/

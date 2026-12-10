@@ -5,6 +5,7 @@ import { entity } from "../ha/store";
 import type { Theme } from "../themes";
 import { tileCtx, tileType } from "../tiles/registry";
 import { Clock } from "./Clock";
+import { DetailsWindow, openTile } from "./Details";
 
 export function BoardView({ board, theme, readOnly, starter }: { board: Board; theme: Theme; readOnly: boolean; starter: boolean }) {
   const [viewId, setViewId] = useState(board.views[0]?.id);
@@ -13,6 +14,7 @@ export function BoardView({ board, theme, readOnly, starter }: { board: Board; t
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
+    openTile.value = null;
     if (!board.views.some(v => v.id === viewId)) {
       setViewId(board.views[0]?.id);
       setShownId(board.views[0]?.id);
@@ -57,6 +59,7 @@ export function BoardView({ board, theme, readOnly, starter }: { board: Board; t
           <SectionView key={s.id} section={s} index={i} readOnly={readOnly} />
         ))}
       </div>
+      <DetailsWindow readOnly={readOnly} />
       <div class={"transit" + (switching ? " is-running" : "")} aria-hidden="true">
         {Array.from({ length: 8 }, (_, i) => (
           <i key={i} style={{ "--i": i }} />
@@ -112,7 +115,7 @@ function TileSlot({ tile, index, readOnly }: { tile: Tile; index: number; readOn
   const ent = tile.entity ? entity(tile.entity).value : undefined;
   return (
     <div class="tile-slot" style={{ gridColumn: `span ${tile.size.w}`, gridRow: `span ${tile.size.h}`, "--n": index }}>
-      <Component tile={tile} ent={ent} ctx={tileCtx(tile, readOnly)} />
+      <Component tile={tile} ent={ent} ctx={tileCtx(tile, readOnly, () => (openTile.value = tile))} />
     </div>
   );
 }

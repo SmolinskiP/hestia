@@ -2,7 +2,7 @@ import { signal } from "@preact/signals";
 import { boardEntities, pickBoard, type Board, type Config } from "./config/model";
 import { buildStarterBoard } from "./config/starter";
 import { loadConfig, watchConfig } from "./config/storage";
-import { HaConnection, type Connection, type Unsubscribe } from "./ha/connection";
+import { HaCallError, HaConnection, type Connection, type Unsubscribe } from "./ha/connection";
 import { DemoConnection } from "./ha/demo";
 import type { HassEntity } from "./ha/entities";
 import { areas, attach, detach, devices, entityCount, entityRegistry, loadMeta, watchEntities } from "./ha/store";
@@ -63,42 +63,51 @@ export async function start(opts: { haurl: string; hatoken: string; board: strin
   ];
 
   const conn: Connection = demo ? new DemoConnection(opts.language) : new HaConnection(opts.haurl, opts.hatoken);
-  let firstReady = true;
+  let boardLoaded = false;
   cleanups.push(
     conn.onStatus(async s => {
       if (myRun !== run) return;
       if (s === "auth_invalid") step(0, { state: "fail", result: t("boot.fail") });
       if (s !== "ready") return;
-      if (firstReady) step(0, { state: "ok", result: demo ? "OK" : `HA ${conn.haVersion}` });
+      if (!boardLoaded) step(0, { state: "ok", result: demo ? "OK" : `HA ${conn.haVersion}` });
       await loadMeta(conn, opts.language);
-      if (myRun !== run) return;
-      if (firstReady) {
-        firstReady = false;
-        await loadBoard(conn, opts.board, myRun);
-      }
+      if (myRun !== run || boardLoaded) return;
+      // A drop during loading leaves boardLoaded false, so the next "ready" tries again.
+      boardLoaded = await loadBoard(conn, opts.board, myRun);
     }),
   );
+  // Unreachable HA (wrong address, HA down): stop waiting in the boot screen; the status line keeps retrying.
+  const unreachable = setTimeout(() => {
+    if (myRun !== run || bootSteps.value[0]?.state !== "wait") return;
+    step(0, { state: "fail", result: t("boot.unreachable") });
+    bootDone.value = true;
+  }, 8000);
+  cleanups.push(() => clearTimeout(unreachable));
   attach(conn);
   cleanups.push(() => detach());
 }
 
-async function loadBoard(conn: Connection, wanted: string, myRun: number) {
+const lostConnection = (e: unknown) => e instanceof HaCallError && (e.error.code === "not_connected" || e.error.code === "disconnected");
+
+/** Returns false when the connection dropped meanwhile (try again on the next "ready"). */
+async function loadBoard(conn: Connection, wanted: string, myRun: number): Promise<boolean> {
   let cfg: Config | null = null;
   try {
     cfg = await loadConfig(conn);
   } catch (e) {
+    if (lostConnection(e)) return false;
     console.warn("config load failed", e);
   }
-  if (myRun !== run) return;
+  if (myRun !== run) return false;
   config.value = cfg;
 
   let b = cfg ? pickBoard(cfg, wanted) ?? null : null;
   isStarterBoard.value = !b;
   if (!b) {
-    // No saved configuration yet: a starter board from the user's areas (not saved until edited).
-    const states = await conn.call<HassEntity[]>({ type: "get_states" }).catch(() => []);
-    if (myRun !== run) return;
-    b = buildStarterBoard({ name: t("board.starter"), states, areas: areas.value, devices: devices.value, registry: entityRegistry.value });
+    const starter = await starterBoard(conn);
+    if (starter === null) return false;
+    if (myRun !== run) return false;
+    b = starter;
   }
   showBoard(b);
   step(2, { state: "ok", result: b.name.toUpperCase() });
@@ -124,8 +133,25 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number) {
       if (nb) {
         isStarterBoard.value = false;
         showBoard(nb);
+      } else if (!isStarterBoard.value) {
+        // Saved boards were cleared elsewhere: fall back to the starter board here too.
+        isStarterBoard.value = true;
+        starterBoard(conn).then(sb => sb && myRun === run && isStarterBoard.value && showBoard(sb));
       }
     }),
   );
+  return true;
+}
+
+/** No saved configuration yet: a starter board from the user's areas (not saved until edited). Null = connection lost. */
+async function starterBoard(conn: Connection): Promise<Board | null> {
+  let states: HassEntity[];
+  try {
+    states = await conn.call<HassEntity[]>({ type: "get_states" });
+  } catch (e) {
+    if (lostConnection(e)) return null;
+    states = [];
+  }
+  return buildStarterBoard({ name: t("board.starter"), states, areas: areas.value, devices: devices.value, registry: entityRegistry.value });
 }
 

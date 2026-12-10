@@ -7,6 +7,8 @@ export interface TileCtx {
   readOnly: boolean;
   /** Calls a service on the tile's own entity; only services the tile type declares are allowed. */
   act(service: string, data?: Record<string, unknown>): Promise<unknown>;
+  /** Opens the tile's details window. */
+  openDetails(): void;
 }
 
 export interface TileProps {
@@ -24,4 +26,6 @@ export interface TileType {
   /** The only services the wallpaper may call for this tile. */
   services: string[];
   Component: ComponentType<TileProps>;
+  /** Content of the details window; a generic view is used when absent. */
+  Details?: ComponentType<TileProps>;
 }

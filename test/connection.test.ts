@@ -37,6 +37,7 @@ describe("HaConnection", () => {
   it("builds the websocket url", () => {
     expect(websocketUrl("https://ha.example.com/")).toBe("wss://ha.example.com/api/websocket");
     expect(websocketUrl(" http://10.0.0.2:8123 ")).toBe("ws://10.0.0.2:8123/api/websocket");
+    expect(websocketUrl("homeassistant.local:8123")).toBe("ws://homeassistant.local:8123/api/websocket");
   });
 
   it("authenticates, calls and resubscribes after a reconnect", async () => {

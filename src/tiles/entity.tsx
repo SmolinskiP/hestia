@@ -1,10 +1,10 @@
 import { stateLabel, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
-function EntityTile({ tile, ent }: TileProps) {
+function EntityTile({ tile, ent, ctx }: TileProps) {
   const unit = ent?.attributes.unit_of_measurement;
   return (
-    <TileFrame tile={tile} ent={ent} on={ent?.state === "on" ? true : ent?.state === "off" ? false : undefined}>
+    <TileFrame tile={tile} ent={ent} ctx={ctx} on={ent?.state === "on" ? true : ent?.state === "off" ? false : undefined}>
       <div class="tile-state">
         {stateLabel(ent)}
         {unit && <span class="tile-unit">{unit}</span>}

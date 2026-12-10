@@ -1,4 +1,7 @@
+import { computed } from "@preact/signals";
 import type { ComponentChildren } from "preact";
+import { useRef } from "preact/hooks";
+import type { TileCtx } from "./types";
 import { domainOf, isUnavailable, type HassEntity } from "../ha/entities";
 import { entityRegistry, haStrings } from "../ha/store";
 import { lang, t } from "../i18n";
@@ -24,9 +27,14 @@ export function stateLabel(ent: HassEntity | undefined): string {
   );
 }
 
+const precisions = computed(() => {
+  const m = new Map<string, number>();
+  for (const e of entityRegistry.value as (typeof entityRegistry.value[number] & { dp?: number })[]) if (e.dp !== undefined) m.set(e.ei, e.dp);
+  return m;
+});
+
 export function displayPrecision(entityId: string): number | undefined {
-  const r = entityRegistry.value.find(e => e.ei === entityId) as { dp?: number } | undefined;
-  return r?.dp;
+  return precisions.value.get(entityId);
 }
 
 export function formatNumber(value: number, precision?: number): string {
@@ -35,22 +43,48 @@ export function formatNumber(value: number, precision?: number): string {
   return new Intl.NumberFormat(lang.value, opts).format(value);
 }
 
+const HOLD_MS = 450;
+
 export function TileFrame(props: {
   tile: Tile;
   ent: HassEntity | undefined;
+  ctx: TileCtx;
   on?: boolean;
   onClick?: () => void;
   class?: string;
   style?: Record<string, string>;
   children: ComponentChildren;
 }) {
-  const { tile, ent } = props;
+  const { tile, ent, ctx } = props;
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean } | null>(null);
+  const cancelHold = () => {
+    if (hold.current) clearTimeout(hold.current.timer);
+  };
+  // Hold opens details; a plain click runs the tile's action (or opens details if it has none).
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    cancelHold();
+    const h = { x: e.clientX, y: e.clientY, fired: false, timer: setTimeout(() => {
+      h.fired = true;
+      ctx.openDetails();
+    }, HOLD_MS) };
+    hold.current = h;
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    const h = hold.current;
+    if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) cancelHold();
+  };
+  const onClick = () => {
+    cancelHold();
+    if (hold.current?.fired) return;
+    (props.onClick ?? ctx.openDetails)();
+  };
   const cls = [
     "tile",
     `tile--${tile.type}`,
     props.on === true ? "is-on" : props.on === false ? "is-off" : "",
     isUnavailable(ent) ? "is-unavailable" : "",
-    props.onClick ? "is-clickable" : "",
+    "is-clickable",
     props.class ?? "",
   ].join(" ");
   return (
@@ -58,13 +92,38 @@ export function TileFrame(props: {
       class={cls}
       style={props.style}
       data-entity={tile.entity}
-      onClick={props.onClick}
+      onClick={onClick}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={cancelHold}
+      onPointerLeave={cancelHold}
     >
       {/* Keyed on the last change so themes can animate every state change. */}
       <div class="tile-pulse" key={ent?.last_changed} />
       <div class="tile-marker" />
       <div class="tile-name">{entityName(tile, ent)}</div>
       {props.children}
+      <button
+        class="tile-more"
+        aria-label="details"
+        onPointerDown={e => e.stopPropagation()}
+        onClick={e => {
+          e.stopPropagation();
+          ctx.openDetails();
+        }}
+      />
+    </div>
+  );
+}
+
+export function LastChanged({ ts }: { ts: number | undefined }) {
+  if (!ts) return null;
+  const d = new Date(ts * 1000);
+  const fmt = new Intl.DateTimeFormat(lang.value, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  return (
+    <div class="details-row">
+      <span>{t("details.changed")}</span>
+      <span>{fmt}</span>
     </div>
   );
 }

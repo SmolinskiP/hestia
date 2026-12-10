@@ -40,6 +40,13 @@ export interface Config {
 
 export const TILE_COLUMNS = 4;
 
+const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+/** A single, well-formed entity id (HA would also accept comma-separated lists in a target). */
+export function isEntityId(v: unknown): v is string {
+  return typeof v === "string" && ENTITY_ID.test(v);
+}
+
 export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
@@ -62,31 +69,35 @@ const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && 
  */
 export function normalizeConfig(input: unknown): Config {
   const raw = obj(input);
-  const boards = arr(raw.boards).map(b => {
+  // Missing ids are derived from the position, so every normalisation of the same data gives the same ids.
+  const boards = arr(raw.boards).map((b, bi) => {
     const board = obj(b);
+    const bid = str(board.id) || `b${bi}`;
     return {
-      id: str(board.id) || newId(),
+      id: bid,
       name: str(board.name, "Home"),
       columns: clampInt(board.columns, 1, 6, 2),
-      views: arr(board.views).map(v => {
+      views: arr(board.views).map((v, vi) => {
         const view = obj(v);
+        const vid = str(view.id) || `${bid}v${vi}`;
         return {
-          id: str(view.id) || newId(),
+          id: vid,
           name: str(view.name, "Main"),
-          sections: arr(view.sections).map(s => {
+          sections: arr(view.sections).map((s, si) => {
             const sec = obj(s);
+            const sid = str(sec.id) || `${vid}s${si}`;
             return {
-              id: str(sec.id) || newId(),
+              id: sid,
               title: typeof sec.title === "string" ? sec.title : undefined,
               span: clampInt(sec.span, 1, 6, 1),
-              tiles: arr(sec.tiles).map(t => {
+              tiles: arr(sec.tiles).map((t, ti) => {
                 const tile = obj(t);
                 const size = obj(tile.size);
                 return {
-                  id: str(tile.id) || newId(),
+                  id: str(tile.id) || `${sid}t${ti}`,
                   type: str(tile.type, "entity"),
                   size: { w: clampInt(size.w, 1, TILE_COLUMNS, 2), h: clampInt(size.h, 1, 4, 1) },
-                  entity: typeof tile.entity === "string" ? tile.entity : undefined,
+                  entity: isEntityId(tile.entity) ? tile.entity : undefined,
                   options: obj(tile.options),
                 } satisfies Tile;
               }),

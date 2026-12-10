@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { board, bootDone, bootSteps, isStarterBoard, mode } from "../app";
 import { status } from "../ha/store";
 import { t } from "../i18n";
@@ -21,7 +21,7 @@ export function App() {
   return (
     <>
       <Backdrop theme={theme} effects={p.effects} />
-      <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": `${p.width}vw` }}>
+      <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)` }}>
         {mode.value === "setup" ? (
           <Notice title={t("setup.title")} lines={[t("setup.body"), t("setup.token")]} />
         ) : status.value === "auth_invalid" ? (
@@ -55,12 +55,11 @@ function Notice(props: { title: string; lines: string[] }) {
 function StatusLine() {
   const s = status.value;
   const m = mode.value;
-  const ref = useRef<HTMLDivElement>(null);
   const text =
     m === "demo" ? t("status.demo") : s === "connecting" ? t("status.connecting") : s === "disconnected" ? t("status.disconnected") : "";
   if (!text) return null;
   return (
-    <div class={`status-line status-${m === "demo" ? "demo" : s}`} ref={ref}>
+    <div class={`status-line status-${m === "demo" ? "demo" : s}`}>
       <span class="sq" />
       {text}
     </div>

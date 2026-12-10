@@ -6,16 +6,16 @@ describe("applyEntitiesEvent", () => {
     const map = new Map<string, HassEntity>();
     applyEntitiesEvent(map, {
       a: {
-        "light.desk": { s: "off", a: { friendly_name: "Desk", brightness: null }, lu: 100 },
+        "light.desk": { s: "off", a: { friendly_name: "Desk", brightness: null }, lc: 100 },
         "sensor.t": { s: "21.5", a: { unit_of_measurement: "°C" }, lc: 50, lu: 90 },
       },
     });
     expect(map.get("light.desk")).toMatchObject({ state: "off", last_changed: 100, last_updated: 100 });
-    expect(map.get("sensor.t")!.last_changed).toBe(50);
+    expect(map.get("sensor.t")).toMatchObject({ last_changed: 50, last_updated: 90 });
 
     const before = map.get("light.desk");
     const touched = applyEntitiesEvent(map, {
-      c: { "light.desk": { "+": { s: "on", a: { brightness: 128 }, lu: 120 } } },
+      c: { "light.desk": { "+": { s: "on", a: { brightness: 128 }, lc: 120 } } },
     });
     expect(touched).toEqual(["light.desk"]);
     const after = map.get("light.desk")!;
@@ -25,7 +25,7 @@ describe("applyEntitiesEvent", () => {
     expect(before!.state).toBe("off");
 
     applyEntitiesEvent(map, { c: { "light.desk": { "+": { a: { brightness: 200 }, lu: 130 } } } });
-    expect(map.get("light.desk")!.last_changed).toBe(120);
+    expect(map.get("light.desk")).toMatchObject({ last_changed: 120, last_updated: 130 });
 
     applyEntitiesEvent(map, { c: { "light.desk": { "-": { a: ["brightness"] } } } });
     expect(map.get("light.desk")!.attributes).toEqual({ friendly_name: "Desk" });

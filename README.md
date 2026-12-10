@@ -10,7 +10,8 @@ npm install
 npm test            # unit tests
 npm run typecheck
 npm run build       # release build into dist/
-npm run we          # dev build, copy into Wallpaper Engine, open on a monitor
+npm run we          # dev build into dist-dev/, copy to myprojects/ha-wallpaper-dev, open on a monitor
+npm run we -- --release   # release build into myprojects/ha-wallpaper (wiped first, no dev files)
 ```
 
 `npm run we` reads `we.local.json` (not committed):

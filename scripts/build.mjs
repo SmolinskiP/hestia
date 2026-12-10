@@ -1,9 +1,10 @@
 import * as esbuild from "esbuild";
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const watch = process.argv.includes("--watch");
 const dev = watch || process.argv.includes("--dev");
-const out = "dist";
+// Dev and release builds never share a folder, so a dev page (which loads dev.local.js) cannot be published by mistake.
+const out = dev ? "dist-dev" : "dist";
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -16,6 +17,7 @@ function copyStatic() {
   cpSync("static/project.json", `${out}/project.json`);
   cpSync("LICENSE", `${out}/LICENSE`);
   cpSync("THIRD_PARTY_NOTICES.md", `${out}/THIRD_PARTY_NOTICES.md`);
+  if (dev && existsSync("dev.local.js")) cpSync("dev.local.js", `${out}/dev.local.js`);
 }
 
 const options = {
