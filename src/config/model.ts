@@ -142,8 +142,8 @@ export function normalizeConfig(input: unknown): Config {
             return {
               id: sid,
               title: typeof sec.title === "string" ? sec.title : undefined,
-              // A section never spans more columns than the board has (a wider span would add a phantom column).
-              span: clampInt(sec.span, 1, columns || 8, 1),
+              // Kept as set; the board clamps it to the columns that exist when it lays out.
+              span: clampInt(sec.span, 1, 8, 1),
               tiles: rawTiles.map((t, ti) => {
                 const tile = obj(t);
                 const size = obj(tile.size);

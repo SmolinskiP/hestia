@@ -85,14 +85,14 @@ function Chips<T extends string | boolean>(props: { value: T; options: { value: 
   );
 }
 
-function Stepper(props: { value: number | string; onMinus: () => void; onPlus: () => void }) {
+function Stepper(props: { value: number | string; onMinus: () => void; onPlus: () => void; minusOff?: boolean; plusOff?: boolean }) {
   return (
     <span class="ed-stepper">
-      <button class="ed-btn ed-icon" onClick={props.onMinus}>
+      <button class="ed-btn ed-icon" disabled={props.minusOff} onClick={props.onMinus}>
         −
       </button>
       <span class="ed-stepper-value">{props.value}</span>
-      <button class="ed-btn ed-icon" onClick={props.onPlus}>
+      <button class="ed-btn ed-icon" disabled={props.plusOff} onClick={props.onPlus}>
         +
       </button>
     </span>
@@ -104,6 +104,7 @@ function Stepper(props: { value: number | string; onMinus: () => void; onPlus: (
 function TileEditor({ view, section, tileId }: { view: string; section: string; tileId?: string }) {
   const existing = tileId ? editedBoard.value?.views.find(v => v.id === view)?.sections.find(s => s.id === section)?.tiles.find(x => x.id === tileId) : undefined;
   const [work, setWork] = useState<Tile | null>(existing ? structuredClone(existing) : null);
+  const maxW = editedBoard.value?.tileColumns ?? 4;
   const [step, setStep] = useState<"type" | "entity" | "options">(existing ? "options" : "type");
 
   const pickType = (type: string) => {
@@ -210,9 +211,21 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
         </button>
       </Row>
       <Row label={t("editor.size")}>
-        <Stepper value={`${work.size.w}`} onMinus={() => set(x => (x.size.w = Math.max(1, x.size.w - 1)))} onPlus={() => set(x => (x.size.w = Math.min(editedBoard.value?.tileColumns ?? 4, x.size.w + 1)))} />
+        <Stepper
+          value={`${work.size.w}`}
+          minusOff={work.size.w <= 1}
+          plusOff={work.size.w >= maxW}
+          onMinus={() => set(x => (x.size.w = Math.max(1, Math.min(x.size.w, maxW) - 1)))}
+          onPlus={() => set(x => (x.size.w = Math.min(maxW, x.size.w + 1)))}
+        />
         <span class="ed-times">×</span>
-        <Stepper value={`${work.size.h}`} onMinus={() => set(x => (x.size.h = Math.max(1, x.size.h - 1)))} onPlus={() => set(x => (x.size.h = Math.min(4, x.size.h + 1)))} />
+        <Stepper
+          value={`${work.size.h}`}
+          minusOff={work.size.h <= 1}
+          plusOff={work.size.h >= 4}
+          onMinus={() => set(x => (x.size.h = Math.max(1, x.size.h - 1)))}
+          onPlus={() => set(x => (x.size.h = Math.min(4, x.size.h + 1)))}
+        />
       </Row>
       {(type.options ?? []).map(o => {
         const value = work.options[o.key] ?? o.default;

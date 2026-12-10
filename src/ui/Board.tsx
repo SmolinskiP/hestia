@@ -55,6 +55,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, view?.id, isEditing);
+  const tracks = useTracks(sectionsRef, board.columns);
   return (
     <div
       class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "") + (board.columns ? "" : " cols-auto")}
@@ -114,7 +115,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
         onPointerDown={e => isEditing && e.target === e.currentTarget && (selected.value = null)}
       >
         {view?.sections.map((s, i) => (
-          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
+          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} maxSpan={tracks} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
         ))}
         {isEditing && view && (
           <button class="ed-add-section" onClick={() => addSection(view.id)}>
@@ -139,8 +140,8 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
 function EditBar() {
   return (
     <div class="ed-bar">
+      {conflict.value && !saving.value && <span class="ed-warn">{t("editor.conflict")}</span>}
       {saveError.value && <span class="ed-error">{t("editor.save_failed", { msg: saveError.value })}</span>}
-      {conflict.value && !saveError.value && <span class="ed-error">{t("editor.conflict")}</span>}
       <button class="ed-btn ed-icon" title={t("editor.undo")} aria-label={t("editor.undo")} disabled={!canUndo.value} onClick={undo}>
         ↶
       </button>
@@ -223,6 +224,27 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
 }
 
 /** Shrinks the sections (CSS zoom) when they would not fit the screen height; wallpapers cannot scroll. */
+/** How many section columns the board really has: the set number, or as many as Auto fits. */
+function useTracks(ref: { current: HTMLElement | null }, columns: number): number {
+  const [auto, setAuto] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (columns || !el) return;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+      const w = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight);
+      if (!(w > 0)) return;
+      setAuto(Math.max(1, Math.floor((w + gap) / (Math.min(22 * rem, w) + gap))));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [columns]);
+  return columns || auto;
+}
+
 function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, editing: boolean) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -251,12 +273,13 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
   }, [viewKey, editing]);
 }
 
-function SectionView(props: { view: string; section: Section; index: number; count: number; tileCols: number; readOnly: boolean; editing: boolean }) {
+function SectionView(props: { view: string; section: Section; index: number; count: number; maxSpan: number; tileCols: number; readOnly: boolean; editing: boolean }) {
+  const span = Math.min(props.section.span, props.maxSpan);
   const { view, section, index, editing } = props;
   const over = drag.value?.over;
   const dropEnd = over?.section === section.id && over.before === null;
   return (
-    <section class={"section" + (dropEnd ? " is-drop-end" : "")} data-section={section.id} style={{ gridColumn: `span ${section.span}`, "--n": index }}>
+    <section class={"section" + (dropEnd ? " is-drop-end" : "")} data-section={section.id} style={{ gridColumn: `span ${span}`, "--n": index }}>
       {editing ? (
         <div class="section-head ed-section-head">
           <button
@@ -269,10 +292,10 @@ function SectionView(props: { view: string; section: Section; index: number; cou
             {section.title || t("editor.untitled")}
           </button>
           <span class="ed-tools">
-            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = s.span - 1))}>
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = Math.max(1, Math.min(s.span, props.maxSpan) - 1)))}>
               ◂
             </button>
-            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span >= 6} onClick={() => updateSection(view, section.id, (s, b) => (s.span = Math.min(b.columns || 4, s.span + 1)))}>
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span >= props.maxSpan} onClick={() => updateSection(view, section.id, s => (s.span = Math.max(s.span, Math.min(props.maxSpan, s.span + 1))))}>
               ▸
             </button>
             <button class="ed-btn ed-icon" title={t("editor.move_up")} disabled={index === 0} onClick={() => moveSection(view, section.id, -1)}>

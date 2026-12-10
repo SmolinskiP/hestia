@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { config } from "../src/app";
 import { normalizeConfig } from "../src/config/model";
 import { targetLabel, targets } from "../src/config/targets";
-import { addView, deleteView, moveTile } from "../src/editor/ops";
+import { addView, deleteView, moveTile, setColumns } from "../src/editor/ops";
 import { beginEdit, canUndo, cancelEdit, draft, editedBoard, undo } from "../src/editor/state";
 
 const cfg = () =>
@@ -42,6 +42,16 @@ describe("editor", () => {
     expect(editedBoard.value!.views.map(v => v.id)).toEqual([id]);
     expect(config.value!.boards[0].views[0].id).toBe("v1");
     expect(draft.value).not.toBe(config.value);
+  });
+
+  it("keeps section spans when the column count goes down and back", () => {
+    config.value = normalizeConfig({ boards: [{ id: "a", columns: 4, views: [{ id: "v1", sections: [{ id: "s1", span: 3 }] }] }] });
+    cancelEdit();
+    beginEdit();
+    setColumns(-3);
+    setColumns(-1);
+    expect(editedBoard.value!.columns).toBe(0);
+    expect(editedBoard.value!.views[0].sections[0].span).toBe(3);
   });
 
   it("lists navigation targets", () => {

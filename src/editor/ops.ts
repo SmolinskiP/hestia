@@ -2,7 +2,7 @@ import { signal } from "@preact/signals";
 import { MAX_TILE_COLUMNS, newId, type Board, type Section, type Tile, type View } from "../config/model";
 import { t } from "../i18n";
 import { tileType } from "../tiles/registry";
-import { change, changeBoard, editBoardId } from "./state";
+import { change, changeBoard, draft, editBoardId } from "./state";
 
 /** Where something sits on the edited board. */
 export interface TilePath {
@@ -29,7 +29,8 @@ function moveIn<T>(list: T[], index: number, by: number) {
 export function addBoard(name: string) {
   const id = newId();
   change(c => c.boards.push({ id, name, columns: 0, tileColumns: 4, views: [{ id: newId(), name: t("editor.view_new"), sections: [] }] }));
-  editBoardId.value = id;
+  // The draft is frozen while saving; only switch to the board if it was really added.
+  if (draft.value?.boards.some(b => b.id === id)) editBoardId.value = id;
 }
 
 export function renameBoard(id: string, name: string) {

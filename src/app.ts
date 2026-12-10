@@ -133,15 +133,18 @@ const lostConnection = (e: unknown) => e instanceof HaCallError && (e.error.code
 /** Returns false when the connection dropped meanwhile (try again on the next "ready"). */
 async function loadBoard(conn: Connection, wanted: string, myRun: number): Promise<boolean> {
   let cfg: Config | null = null;
+  let answered = false;
   try {
     cfg = await loadConfig(conn);
+    answered = true;
   } catch (e) {
     if (lostConnection(e)) return false;
     console.warn("config load failed", e);
   }
   if (myRun !== run) return false;
   config.value = cfg;
-  configLoaded.value = true;
+  // A failed load proves nothing about the account, so the cached settings stay in use.
+  configLoaded.value = answered;
 
   let b = cfg ? pickBoard(cfg, wanted) ?? null : null;
   const fromStarter = !b;

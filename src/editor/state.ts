@@ -131,6 +131,7 @@ export async function saveEdit() {
   // Someone saved from another PC or monitor while this draft was open: say so once, then overwrite.
   if (!conflict.value && JSON.stringify(config.value) !== base) {
     conflict.value = true;
+    saveError.value = "";
     return;
   }
   saving.value = true;

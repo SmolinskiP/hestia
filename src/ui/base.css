@@ -107,6 +107,7 @@ p { margin: 0 0 0.8em; }
 .ed-primary { background: var(--ui-fg); color: var(--ui-hl); border-color: var(--ui-fg); }
 .ed-danger { color: var(--ui-accent); }
 .ed-spacer { flex: 1; }
+.ed-warn { flex-basis: 100%; order: 10; color: var(--ui-accent); font-size: 0.75rem; line-height: 1.4; text-align: right; white-space: normal; }
 .ed-error { color: var(--ui-accent); font-size: 0.75rem; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .ed-bar { display: flex; align-items: center; gap: 0.4rem; flex: none; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
