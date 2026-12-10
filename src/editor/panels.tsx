@@ -212,7 +212,7 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
       </Row>
       <Row label={t("editor.size")}>
         <Stepper
-          value={`${work.size.w}`}
+          value={`${Math.min(work.size.w, maxW)}`}
           minusOff={work.size.w <= 1}
           plusOff={work.size.w >= maxW}
           onMinus={() => set(x => (x.size.w = Math.max(1, Math.min(x.size.w, maxW) - 1)))}

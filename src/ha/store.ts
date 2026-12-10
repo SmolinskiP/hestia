@@ -25,6 +25,14 @@ export const entityRegistry = signal<EntityRegEntry[]>([]);
 export const entityCount = signal(0);
 /** HA's own UI strings for states, e.g. "component.light.entity_component._.state.on". */
 export const haStrings = signal<Record<string, string>>({});
+/** http(s) address of HA ("" in demo mode), for pictures HA serves by path. */
+export const haBase = signal("");
+
+/** A picture path from HA (entity_picture) as a full URL; absolute and data: URLs pass through. */
+export function haUrl(path: string): string {
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  return haBase.value + (path.startsWith("/") ? path : "/" + path);
+}
 
 const raw = new Map<string, HassEntity>();
 const sigs = new Map<string, Signal<HassEntity | undefined>>();

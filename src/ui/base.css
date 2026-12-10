@@ -110,7 +110,7 @@ p { margin: 0 0 0.8em; }
 .ed-warn { flex-basis: 100%; order: 10; color: var(--ui-accent); font-size: 0.75rem; line-height: 1.4; text-align: right; white-space: normal; }
 .ed-error { color: var(--ui-accent); font-size: 0.75rem; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.ed-bar { display: flex; align-items: center; gap: 0.4rem; flex: none; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.ed-bar { display: flex; align-items: center; gap: 0.4rem; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 /* Narrow boards or many views: the head wraps so Done and Cancel never leave the screen. */
 .board.is-editing .board-head { flex-wrap: wrap; row-gap: 0.7rem; }
 .board.is-editing .board-views { flex-wrap: wrap; min-width: 0; row-gap: 0.4rem; }

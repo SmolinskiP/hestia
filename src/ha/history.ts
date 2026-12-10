@@ -1,0 +1,145 @@
+// Numeric history for sparklines and charts: the recorder's history for short windows, its hourly
+// statistics for long ones (falling back to history for entities without statistics), then live states.
+import { useEffect, useState } from "preact/hooks";
+import { connection, entity, status } from "./store";
+
+/** [epoch seconds, value] */
+export type Point = [number, number];
+export type Series = Record<string, Point[]>;
+
+/** Windows longer than this use hourly statistics instead of every state change. */
+const STATS_FROM_S = 26 * 3600;
+
+async function fromHistory(ids: string[], seconds: number): Promise<Series> {
+  const conn = connection();
+  if (!conn) return {};
+  const res = await conn.call<Record<string, { s: string; lu?: number; lc?: number }[]>>({
+    type: "history/history_during_period",
+    start_time: new Date(Date.now() - seconds * 1000).toISOString(),
+    entity_ids: ids,
+    minimal_response: true,
+    no_attributes: true,
+  });
+  const out: Series = {};
+  for (const id of ids) {
+    out[id] = (res?.[id] ?? []).map(p => [p.lu ?? p.lc ?? 0, parseFloat(p.s)] as Point).filter(p => Number.isFinite(p[1]));
+  }
+  return out;
+}
+
+async function fromStatistics(ids: string[], seconds: number): Promise<Series> {
+  const conn = connection();
+  if (!conn) return {};
+  const res = await conn.call<Record<string, { start: number; mean?: number | null; state?: number | null }[]>>({
+    type: "recorder/statistics_during_period",
+    start_time: new Date(Date.now() - seconds * 1000).toISOString(),
+    statistic_ids: ids,
+    period: "hour",
+    types: ["mean", "state"],
+  });
+  const out: Series = {};
+  for (const id of ids) {
+    out[id] = (res?.[id] ?? [])
+      .map(p => [p.start > 1e11 ? p.start / 1000 : p.start, p.mean ?? p.state ?? NaN] as Point)
+      .filter(p => Number.isFinite(p[1]));
+  }
+  return out;
+}
+
+export async function fetchSeries(ids: string[], seconds: number): Promise<Series> {
+  if (seconds <= STATS_FROM_S) return fromHistory(ids, seconds);
+  const stats = await fromStatistics(ids, seconds).catch(() => ({}) as Series);
+  const missing = ids.filter(id => !stats[id]?.length);
+  if (!missing.length) return stats;
+  return { ...stats, ...(await fromHistory(missing, seconds)) };
+}
+
+export function recent(points: Point[], now: number, seconds: number): Point[] {
+  return points.filter(p => p[0] >= now - seconds);
+}
+
+export function range(points: Point[]): [number, number] {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const p of points) {
+    if (p[1] < min) min = p[1];
+    if (p[1] > max) max = p[1];
+  }
+  return [min, max];
+}
+
+/** SVG path of `points` over the window ending now, scaled to [min, max] (defaults to their own range). */
+export function linePath(points: Point[], now: number, seconds: number, w: number, h: number, scale?: [number, number]): string {
+  const start = now - seconds;
+  const pts = points.filter(p => p[0] >= start);
+  if (pts.length < 2) return "";
+  const [min, max] = scale ?? range(pts);
+  const span = max - min || 1;
+  // Hold the last value until now, so the line ends at the right edge.
+  const all = [...pts, [now, pts[pts.length - 1][1]] as Point];
+  return all
+    .map((p, i) => {
+      const x = ((p[0] - start) / seconds) * w;
+      const y = h - ((p[1] - min) / span) * h;
+      return `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join("");
+}
+
+/**
+ * The last `seconds` of numeric entities: loaded from the recorder (again every 30 min), then extended
+ * with live states as they arrive.
+ */
+export function useSeries(ids: string[], seconds: number): Series {
+  const [series, setSeries] = useState<Series>({});
+  const ready = status.value === "ready";
+  const key = ids.join(",");
+
+  useEffect(() => {
+    if (!ids.length || !ready) return;
+    let alive = true;
+    const load = () =>
+      fetchSeries(ids, seconds)
+        .then(loaded => {
+          if (!alive) return;
+          // Keep live samples newer than the recorder's answer.
+          setSeries(prev => {
+            const out: Series = {};
+            for (const id of ids) {
+              const h = loaded[id] ?? [];
+              const last = h.length ? h[h.length - 1][0] : 0;
+              out[id] = [...h, ...(prev[id] ?? []).filter(p => p[0] > last)];
+            }
+            return out;
+          });
+        })
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 30 * 60e3);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [key, seconds, ready]);
+
+  const stamps = ids.map(id => entity(id).value?.last_updated ?? 0).join(",");
+  useEffect(() => {
+    const now = Date.now() / 1000;
+    setSeries(prev => {
+      let changed = false;
+      const out: Series = { ...prev };
+      for (const id of ids) {
+        const e = entity(id).value;
+        const v = e ? parseFloat(e.state) : NaN;
+        if (!e || !Number.isFinite(v)) continue;
+        const list = prev[id] ?? [];
+        if (list.length && list[list.length - 1][0] >= e.last_updated) continue;
+        out[id] = recent([...list, [e.last_updated, v]], now, seconds);
+        changed = true;
+      }
+      return changed ? out : prev;
+    });
+  }, [stamps]);
+
+  return series;
+}

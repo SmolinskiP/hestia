@@ -34,6 +34,13 @@ interface Pending {
 
 type SocketFactory = (url: string) => WebSocket;
 
+/** The HA address as http(s)://host[:port], for images and camera pictures. */
+export function httpBase(haUrl: string): string {
+  let url = haUrl.trim().replace(/\/+$/, "");
+  if (!/^(https?|wss?):\/\//i.test(url)) url = "http://" + url;
+  return url.replace(/^ws/i, "http");
+}
+
 export function websocketUrl(haUrl: string): string {
   let url = haUrl.trim().replace(/\/+$/, "");
   if (!/^(https?|wss?):\/\//i.test(url)) url = "http://" + url;

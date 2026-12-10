@@ -55,7 +55,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, view?.id, isEditing);
-  const tracks = useTracks(sectionsRef, board.columns);
+  const tracks = useTracks(sectionsRef, board.columns, view?.id);
   return (
     <div
       class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "") + (board.columns ? "" : " cols-auto")}
@@ -225,7 +225,7 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
 
 /** Shrinks the sections (CSS zoom) when they would not fit the screen height; wallpapers cannot scroll. */
 /** How many section columns the board really has: the set number, or as many as Auto fits. */
-function useTracks(ref: { current: HTMLElement | null }, columns: number): number {
+function useTracks(ref: { current: HTMLElement | null }, columns: number, viewKey: unknown): number {
   const [auto, setAuto] = useState(1);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -241,8 +241,9 @@ function useTracks(ref: { current: HTMLElement | null }, columns: number): numbe
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [columns]);
-  return columns || auto;
+  }, [columns, viewKey]);
+  // A section spans at most 8 columns (the model's limit), even where Auto fits more.
+  return Math.min(columns || auto, 8);
 }
 
 function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, editing: boolean) {

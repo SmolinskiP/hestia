@@ -2,10 +2,10 @@ import { signal } from "@preact/signals";
 import { boardEntities, pickBoard, type Board, type Config } from "./config/model";
 import { buildStarterBoard } from "./config/starter";
 import { loadConfig, watchConfig } from "./config/storage";
-import { HaCallError, HaConnection, type Connection, type Unsubscribe } from "./ha/connection";
+import { HaCallError, HaConnection, httpBase, type Connection, type Unsubscribe } from "./ha/connection";
 import { DemoConnection } from "./ha/demo";
 import type { HassEntity } from "./ha/entities";
-import { areas, attach, detach, devices, entityCount, entityRegistry, loadMeta } from "./ha/store";
+import { areas, attach, detach, devices, entityCount, entityRegistry, haBase, loadMeta } from "./ha/store";
 import { t } from "./i18n";
 
 export type Mode = "setup" | "demo" | "live";
@@ -101,6 +101,7 @@ export async function start(opts: { haurl: string; hatoken: string; board: strin
     { label: t("boot.board"), state: "wait" },
   ];
 
+  haBase.value = demo ? "" : httpBase(opts.haurl);
   const conn: Connection = demo ? new DemoConnection(opts.language) : new HaConnection(opts.haurl, opts.hatoken);
   let boardLoaded = false;
   cleanups.push(
@@ -175,6 +176,7 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number): Promi
     watchConfig(conn, next => {
       if (myRun !== run) return;
       config.value = next;
+      configLoaded.value = true;
       const nb = next ? boardFor(next, currentBoardId.value) : null;
       if (nb) {
         fallbackPending = false;
