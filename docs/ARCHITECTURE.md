@@ -121,9 +121,15 @@ Motyw = zestaw tokenów CSS (kolory, typografia, promienie, cienie, odstępy, kr
    Bahnschrift (font systemowy), cienkie linie, kwadratowe znaczniki, siatka, scanlines, ziarno,
    glitch (`doGlitch`), belki przejść, odsłanianie, sekwencja startowa z nowymi tekstami,
    syntetyzowane dźwięki z `sfx.js`. Bez nazw, postaci, filtrów „nier”, tekstów i dźwięków z gry.
+   Dźwięki: silnik WebAudio z `sfx.js` (MIT) — tylko syntetyzowane, oryginalne dźwięki z YoRHa
+   (kursor, otwarcie/zamknięcie okna, przełączenie, zmiana karty, boot). Bez dźwięków z gry.
 2. **Glass** — w stylu iOS: rozmycie, zaokrąglenia, sprężyste animacje.
 3. **Neon** — cyberpunk.
 Kolejne motywy dokładane jako osobne pliki.
+
+**Dźwięki** to część motywu (pakiet „slotów”: hover, tap, open, close, toggle, view, boot, alert).
+Ustawienia: wł./wył., głośność, pakiet (z motywu albo inny), własne pliki — folder wskazany
+właściwością WE typu `directory`, pliki nazwane jak slot (`tap.ogg`), wzorem YoRHa.
 
 ## 7. Języki
 
