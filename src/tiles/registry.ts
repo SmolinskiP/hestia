@@ -1,7 +1,7 @@
 import { play } from "../sound";
 import { isEntityId, type Tile } from "../config/model";
-import { domainOf } from "../ha/entities";
-import { callService } from "../ha/store";
+import { domainOf, type HassEntity } from "../ha/entities";
+import { callService, entity } from "../ha/store";
 import { buttonTile } from "./button";
 import { chartTile } from "./chart";
 import { entityTile } from "./entity";
@@ -18,8 +18,9 @@ import type { TileCtx, TileType } from "./types";
 
 export const tileTypes = new Map<string, TileType>([lightTile, switchTile, sensorTile, entityTile, buttonTile, gaugeTile, rowsTile, chartTile, imageTile, mediaTile, textTile, navTile].map(t => [t.type, t]));
 
-export function allowedServices(type: TileType, domain: string): string[] {
-  return Array.isArray(type.services) ? type.services : (type.services[domain] ?? []);
+export function allowedServices(type: TileType, domain: string, ent?: HassEntity): string[] {
+  const all = Array.isArray(type.services) ? type.services : (type.services[domain] ?? []);
+  return type.servicesFor ? type.servicesFor(ent, all) : all;
 }
 
 export function tileType(type: string): TileType {
@@ -42,7 +43,7 @@ export function tileCtx(tile: Tile, readOnly: boolean, openDetails: () => void =
       if (!isEntityId(id)) return Promise.reject(new Error(`not allowed: ${service}`));
       const domain = domainOf(id);
       if (type.domains && !type.domains.includes(domain)) return Promise.reject(new Error(`not allowed: ${domain}`));
-      if (!allowedServices(type, domain).includes(service)) return Promise.reject(new Error(`not allowed: ${service}`));
+      if (!allowedServices(type, domain, entity(id).value).includes(service)) return Promise.reject(new Error(`not allowed: ${service}`));
       play("select");
       return callService(domain, service, id, data).catch(e => {
         play("error");

@@ -12,6 +12,7 @@ import { themes } from "../themes";
 import { actionLabel, attrLabel, HIDDEN_ATTRS } from "../tiles/common";
 import { allowedServices, tileType, tileTypes } from "../tiles/registry";
 import type { TileType } from "../tiles/types";
+import { bootReplay } from "../ui/Boot";
 import { Slider } from "../ui/Slider";
 import { Keyboard, askText, cancelAsk } from "./Keyboard";
 import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateTile } from "./ops";
@@ -339,7 +340,7 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
               </Row>
             );
           case "attrs": {
-            const list = Array.isArray(value) ? (value as string[]) : [];
+            const list = Array.isArray(value) ? (value as unknown[]).filter((k): k is string => typeof k === "string") : [];
             const keys = [...new Set([...list, ...attrKeys(false)])];
             return (
               <div key={o.key} class="ed-targets">
@@ -356,7 +357,7 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
             );
           }
           case "action": {
-            const services = work.entity ? allowedServices(type, domainOf(work.entity)) : [];
+            const services = work.entity ? allowedServices(type, domainOf(work.entity), ent) : [];
             const current = typeof work.options[o.key] === "string" && services.includes(work.options[o.key] as string) ? (work.options[o.key] as string) : services[0];
             return (
               <Row key={o.key} label={label}>
@@ -520,7 +521,12 @@ function SettingsPanel() {
         />
       </Row>
       <Row label={t("settings.effects")}>{onOff(s.effects, "effects")}</Row>
-      <Row label={t("settings.boot")}>{onOff(s.boot, "boot")}</Row>
+      <Row label={t("settings.boot")}>
+        {onOff(s.boot, "boot")}
+        <button class="ed-btn" onClick={() => bootReplay.value++}>
+          {t("settings.boot_show")}
+        </button>
+      </Row>
       <Row label={t("settings.sounds")}>{onOff(s.sounds, "sounds")}</Row>
       {s.sounds && <Slider label={t("settings.volume")} value={s.volume} min={0} max={100} format={v => `${v}%`} onChange={v => set({ volume: v })} />}
       <p class="details-note">{t("settings.note")}</p>

@@ -226,7 +226,6 @@ body.theme-glass.variant-dark {
 /* ---------- building-block tiles ---------- */
 
 .theme-glass .tile-gauge .tile-bar-fill { background: var(--accent); }
-.theme-glass .tile-gauge.is-segmented .tile-bar-fill { -webkit-mask: none; mask: none; }
 .theme-glass .tile-gauge-value { font-weight: 600; }
 .theme-glass .tile--text.is-heading .tile-text { font-weight: 600; letter-spacing: -0.01em; }
 .theme-glass .tile.tile--button .tile-name { font-weight: 600; }

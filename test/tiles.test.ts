@@ -17,7 +17,8 @@ vi.mock("../src/ha/store", () => ({
 
 const { tileCtx } = await import("../src/tiles/registry");
 const { sparklinePath } = await import("../src/tiles/sensor");
-const { gaugeFraction } = await import("../src/tiles/gauge");
+const { gaugeFraction, gaugeUnit } = await import("../src/tiles/gauge");
+const { numericState } = await import("../src/tiles/common");
 const { boardEntities, normalizeConfig } = await import("../src/config/model");
 
 const tile = (type: string, entity: string) => ({ id: "x", type, entity, size: { w: 2, h: 1 }, options: {} });
@@ -41,7 +42,8 @@ describe("sparklinePath", () => {
     const now = 86400;
     const d = sparklinePath([[0, 10], [43200, 20]], now);
     expect(d).toBe("M0.0,30.0L50.0,0.0L100.0,0.0");
-    expect(sparklinePath([[0, 1]], now)).toBe("");
+    expect(sparklinePath([], now)).toBe("");
+    expect(sparklinePath([[now - 10, 1]], now)).toMatch(/^M[\d.]+,[\d.]+L100\.0,/);
   });
 });
 
@@ -63,11 +65,33 @@ describe("gauge", () => {
     expect(gaugeFraction(NaN, 0, 100)).toBe(0);
     expect(gaugeFraction(5, 10, 10)).toBe(0);
   });
+
+  it("shows seconds as hours unless asked for the raw unit", () => {
+    expect(gaugeUnit("s", "auto")).toEqual({ factor: 1 / 3600, unit: "h" });
+    expect(gaugeUnit("s", "raw")).toEqual({ factor: 1, unit: "s" });
+    expect(gaugeUnit("%", undefined)).toEqual({ factor: 1, unit: "%" });
+  });
+
+  it("does not read dates as numbers", () => {
+    expect(numericState("2026-12-10T17:55:33+00:00")).toBeNaN();
+    expect(numericState("21.4")).toBe(21.4);
+    expect(numericState("")).toBeNaN();
+  });
 });
 
 describe("board entities", () => {
   it("includes chart series besides the tile's own entity", () => {
     const c = normalizeConfig({ boards: [{ views: [{ sections: [{ tiles: [{ type: "chart", entity: "sensor.a", options: { entities: ["sensor.b", "bad id", 4] } }] }] }] }] });
     expect(boardEntities(c.boards[0])).toEqual(["sensor.a", "sensor.b"]);
+  });
+});
+
+describe("button feature gating", async () => {
+  const { buttonServices } = await import("../src/tiles/button");
+  const ent = (id: string, attributes: Record<string, unknown>) => ({ entity_id: id, state: "x", attributes, last_changed: 0, last_updated: 0 });
+  it("drops services the entity does not support and refuses gates", () => {
+    expect(buttonServices(ent("media_player.tv", { supported_features: 1 }), ["media_play_pause", "media_next_track"])).toEqual(["media_play_pause"]);
+    expect(buttonServices(ent("cover.gate", { device_class: "gate", supported_features: 3 }), ["open_cover", "close_cover"])).toEqual([]);
+    expect(buttonServices(ent("cover.blind", { device_class: "blind", supported_features: 3 }), ["open_cover", "stop_cover"])).toEqual(["open_cover"]);
   });
 });

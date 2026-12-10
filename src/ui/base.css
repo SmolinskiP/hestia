@@ -226,7 +226,7 @@ body .tile.tile--text { background: none; border-color: transparent; box-shadow:
 
 .tile--rows { justify-content: flex-start; }
 .tile-rows { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin-top: 0.3rem; }
-.tile-rows .details-row { font-size: 0.78rem; }
+.tile .tile-rows .details-row { padding-top: 0.22rem; padding-bottom: 0.22rem; font-size: 0.76rem; }
 .tile-rows .details-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 
 .tile--button { justify-content: center; align-items: center; text-align: center; }

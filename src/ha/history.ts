@@ -22,7 +22,7 @@ async function fromHistory(ids: string[], seconds: number): Promise<Series> {
   });
   const out: Series = {};
   for (const id of ids) {
-    out[id] = (res?.[id] ?? []).map(p => [p.lu ?? p.lc ?? 0, parseFloat(p.s)] as Point).filter(p => Number.isFinite(p[1]));
+    out[id] = (res?.[id] ?? []).map(p => [p.lu ?? p.lc ?? 0, p.s?.trim() ? Number(p.s) : NaN] as Point).filter(p => Number.isFinite(p[1]));
   }
   return out;
 }
@@ -54,8 +54,12 @@ export async function fetchSeries(ids: string[], seconds: number): Promise<Serie
   return { ...stats, ...(await fromHistory(missing, seconds)) };
 }
 
+/** Points inside the window, plus the last one before it moved to the window's start (the value held then). */
 export function recent(points: Point[], now: number, seconds: number): Point[] {
-  return points.filter(p => p[0] >= now - seconds);
+  const start = now - seconds;
+  const inside = points.filter(p => p[0] >= start);
+  const before = points.filter(p => p[0] < start).pop();
+  return before ? [[start, before[1]], ...inside] : inside;
 }
 
 export function range(points: Point[]): [number, number] {
@@ -72,7 +76,10 @@ export function range(points: Point[]): [number, number] {
 export function linePath(points: Point[], now: number, seconds: number, w: number, h: number, scale?: [number, number]): string {
   const start = now - seconds;
   const pts = points.filter(p => p[0] >= start);
-  if (pts.length < 2) return "";
+  // The value at the window's start is the last one before it (the recorder sends it as the opening sample).
+  const before = points.filter(p => p[0] < start).pop();
+  if (before) pts.unshift([start, before[1]]);
+  if (!pts.length) return "";
   const [min, max] = scale ?? range(pts);
   const span = max - min || 1;
   // Hold the last value until now, so the line ends at the right edge.
@@ -130,7 +137,7 @@ export function useSeries(ids: string[], seconds: number): Series {
       const out: Series = { ...prev };
       for (const id of ids) {
         const e = entity(id).value;
-        const v = e ? parseFloat(e.state) : NaN;
+        const v = e && e.state.trim() ? Number(e.state) : NaN;
         if (!e || !Number.isFinite(v)) continue;
         const list = prev[id] ?? [];
         if (list.length && list[list.length - 1][0] >= e.last_updated) continue;

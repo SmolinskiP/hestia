@@ -107,6 +107,7 @@ export const pl: Messages = {
   "settings.variant.dark": "Ciemny",
   "settings.effects": "Efekty motywu",
   "settings.boot": "Sekwencja startowa",
+  "settings.boot_show": "Pokaż",
   "settings.sounds": "Dźwięki",
   "settings.volume": "Głośność",
   "settings.note": "Zapisywane w Home Assistant razem z tablicami, więc każdy komputer i monitor wygląda tak samo. Adres, token i położenie zostają w Wallpaper Engine.",
@@ -198,4 +199,7 @@ export const pl: Messages = {
   "action.media_previous_track": "Poprzedni",
   "action.volume_up": "Głośniej",
   "action.volume_down": "Ciszej",
+  "editor.opt.unit": "Jednostka",
+  "editor.opt.unit_auto": "Czytelna (s → h)",
+  "editor.opt.unit_raw": "Jak w HA",
 };

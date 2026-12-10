@@ -5,10 +5,11 @@ import { t } from "../i18n";
 
 /** Rows of "label  value" from one entity: its state and the attributes picked in the editor. */
 function RowsTile({ tile, ent, ctx }: TileProps) {
-  const picked = Array.isArray(tile.options.attrs) ? (tile.options.attrs as string[]) : [];
+  const set = Array.isArray(tile.options.attrs);
+  const picked = set ? (tile.options.attrs as unknown[]).filter((k): k is string => typeof k === "string") : [];
   const domain = tile.entity ? domainOf(tile.entity) : "";
   // Nothing picked yet: show what the entity has, so the tile is never empty.
-  const keys = picked.length ? picked : Object.keys(ent?.attributes ?? {}).filter(k => !HIDDEN_ATTRS.has(k) && typeof ent?.attributes[k] !== "object").slice(0, 4);
+  const keys = set ? picked : Object.keys(ent?.attributes ?? {}).filter(k => !HIDDEN_ATTRS.has(k) && typeof ent?.attributes[k] !== "object").slice(0, 4);
   const showState = tile.options.state !== false;
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--rows">
@@ -35,7 +36,7 @@ export const rowsTile: TileType = {
   label: "tile.type.rows",
   description: "tile.desc.rows",
   domains: null,
-  defaultSize: { w: 4, h: 2 },
+  defaultSize: { w: 4, h: 3 },
   services: [],
   options: [
     { key: "state", label: "editor.opt.show_state", kind: "bool", default: true },

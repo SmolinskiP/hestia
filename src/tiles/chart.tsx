@@ -2,7 +2,7 @@ import { entity } from "../ha/store";
 import { isEntityId } from "../config/model";
 import { linePath, range, recent, useSeries } from "../ha/history";
 import { t, type MsgKey } from "../i18n";
-import { displayPrecision, entityName, formatNumber, TileFrame } from "./common";
+import { displayPrecision, entityName, formatNumber, numericState, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
 const PERIODS: Record<string, number> = { "1h": 3600, "6h": 6 * 3600, "24h": 24 * 3600, "48h": 48 * 3600, "7d": 7 * 24 * 3600 };
@@ -12,7 +12,7 @@ const H = 100;
 /** History of up to four numeric entities as lines; one scale when they share a unit, else one each. */
 function ChartTile({ tile, ent, ctx }: TileProps) {
   const extra = Array.isArray(tile.options.entities) ? (tile.options.entities as unknown[]).filter(isEntityId) : [];
-  const ids = [tile.entity, ...extra].filter((x): x is string => !!x).slice(0, 4);
+  const ids = [...new Set([tile.entity, ...extra].filter((x): x is string => !!x))].slice(0, 4);
   const period = typeof tile.options.period === "string" && PERIODS[tile.options.period] ? tile.options.period : "24h";
   const seconds = PERIODS[period];
   const series = useSeries(ids, seconds);
@@ -33,8 +33,8 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
       <div class="tile-chart">
         {shared && all.length > 0 && (
           <div class="tile-chart-axis" aria-hidden="true">
-            <span>{formatNumber(gmax, dp)}</span>
-            <span>{formatNumber(gmin, dp)}</span>
+            <span>{formatNumber(gmax + pad, dp)}</span>
+            <span>{formatNumber(gmin - pad, dp)}</span>
           </div>
         )}
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -44,7 +44,7 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
             if (!d) return null;
             return (
               <g key={ids[i]} class={`series series-${i}`}>
-                {fill && i === 0 && <path class="tile-chart-area" d={`${d}L${W},${H}L0,${H}Z`} />}
+                {fill && i === 0 && <path class="tile-chart-area" d={`${d}L${W},${H}L${d.slice(1, d.indexOf(","))},${H}Z`} />}
                 <path class="tile-chart-line" d={d} vector-effect="non-scaling-stroke" />
               </g>
             );
@@ -55,7 +55,7 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
         <div class="tile-chart-legend">
           {ids.map((id, i) => {
             const e = ents[i];
-            const v = e ? parseFloat(e.state) : NaN;
+            const v = numericState(e?.state);
             return (
               <span key={id} class={`series series-${i}`}>
                 <i />

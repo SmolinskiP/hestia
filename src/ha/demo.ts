@@ -296,7 +296,7 @@ function demoConfig(lang: string): Config {
                 title: "Status",
                 span: 1,
                 tiles: [
-                  { id: "robot-rows", type: "rows", entity: "vacuum.robot", size: { w: 4, h: 2 }, options: { attrs: ["status", "battery_level", "fan_speed", "cleaned_area"] } },
+                  { id: "robot-rows", type: "rows", entity: "vacuum.robot", size: { w: 4, h: 3 }, options: { attrs: ["status", "battery_level", "fan_speed", "cleaned_area"] } },
                   { id: "wear-main", type: "gauge", entity: "sensor.robot_main_brush", size: { w: 4, h: 1 }, options: { max: 300, warn: 10 } },
                   { id: "wear-side", type: "gauge", entity: "sensor.robot_side_brush", size: { w: 4, h: 1 }, options: { max: 200, warn: 10 } },
                   { id: "wear-filter", type: "gauge", entity: "sensor.robot_filter", size: { w: 4, h: 1 }, options: { max: 150, warn: 10, name: pl ? "Filtr – wymień" : "Filter – replace" } },

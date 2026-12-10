@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { bootDone, bootSteps, isStarterBoard, mode } from "../app";
+import { bootDone, bootSteps, isStarterBoard, mode, type BootStep } from "../app";
 import { EditorLayer } from "../editor/panels";
 import { editing, settings, shownBoard } from "../editor/state";
 import { status } from "../ha/store";
@@ -8,7 +8,7 @@ import { getTheme } from "../themes";
 import { props } from "../we";
 import { Backdrop } from "./Backdrop";
 import { BoardView } from "./Board";
-import { Boot } from "./Boot";
+import { Boot, bootReplay } from "./Boot";
 import { DetailsWindow } from "./Details";
 
 export function App() {
@@ -23,6 +23,21 @@ export function App() {
   useEffect(() => {
     if (!s.boot) setBootShown(false);
   }, [s.boot]);
+
+  // A replay shows the last start's steps resolving one by one, in the current (possibly unsaved) theme.
+  const [replay, setReplay] = useState<{ steps: BootStep[]; done: boolean } | null>(null);
+  const replayN = bootReplay.value;
+  useEffect(() => {
+    if (!replayN) return;
+    const final = bootSteps.value;
+    setReplay({ steps: final.map(x => ({ ...x, state: "wait" as const })), done: false });
+    setBootShown(true);
+    const timers = final.map((_, i) =>
+      setTimeout(() => setReplay(r => r && { ...r, steps: r.steps.map((x, j) => (j === i ? final[i] : x)) }), 450 + i * 420),
+    );
+    timers.push(setTimeout(() => setReplay(r => r && { ...r, done: true }), 450 + final.length * 420));
+    return () => timers.forEach(clearTimeout);
+  }, [replayN]);
 
   return (
     <>
@@ -40,7 +55,18 @@ export function App() {
         ) : null}
         <StatusLine />
       </div>
-      {bootShown && <Boot theme={theme} steps={bootSteps.value} done={bootDone.value || status.value === "auth_invalid"} onGone={() => setBootShown(false)} />}
+      {bootShown && (
+        <Boot
+          key={replayN}
+          theme={theme}
+          steps={replay ? replay.steps : bootSteps.value}
+          done={replay ? replay.done : bootDone.value || status.value === "auth_invalid"}
+          onGone={() => {
+            setBootShown(false);
+            setReplay(null);
+          }}
+        />
+      )}
     </>
   );
 }

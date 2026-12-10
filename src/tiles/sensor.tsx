@@ -1,7 +1,7 @@
 import type { HassEntity } from "../ha/entities";
 import { linePath, range, recent, useSeries, type Point } from "../ha/history";
 import { t } from "../i18n";
-import { displayPrecision, formatNumber, LastChanged, stateLabel, TileFrame } from "./common";
+import { displayPrecision, formatNumber, LastChanged, numericState, stateLabel, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
 const WINDOW_S = 24 * 3600;
@@ -11,7 +11,7 @@ export function sparklinePath(points: Point[], now: number, w = 100, h = 30): st
 }
 
 function SensorValue({ ent, entityId }: { ent: HassEntity | undefined; entityId: string }) {
-  const value = ent ? parseFloat(ent.state) : NaN;
+  const value = numericState(ent?.state);
   if (!Number.isFinite(value)) return <>{stateLabel(ent)}</>;
   return (
     <>

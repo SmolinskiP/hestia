@@ -1,3 +1,4 @@
+import { signal } from "@preact/signals";
 import { useEffect, useState } from "preact/hooks";
 import type { BootStep } from "../app";
 import { t } from "../i18n";
@@ -6,6 +7,9 @@ import type { Theme } from "../themes";
 import { TypeText } from "./TypeText";
 
 const MIN_SHOW_MS = 1400;
+
+/** Bumped to play the start-up sequence again (settings: "Show"), with the steps of the last real start. */
+export const bootReplay = signal(0);
 
 /** Start-up overlay listing real connection steps; themes style it (Archive: terminal bands). */
 export function Boot({ theme, steps, done, onGone }: { theme: Theme; steps: BootStep[]; done: boolean; onGone: () => void }) {

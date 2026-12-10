@@ -1,11 +1,22 @@
-import { displayPrecision, formatNumber, stateLabel, TileFrame } from "./common";
+import { displayPrecision, formatNumber, numericState, stateLabel, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
 /** The value the tile shows: the entity's state, or one of its numeric attributes. */
 export function gaugeValue(tile: TileProps["tile"], ent: TileProps["ent"]): number {
   const attr = typeof tile.options.attr === "string" ? tile.options.attr : "";
-  const raw = attr ? ent?.attributes[attr] : ent?.state;
-  return typeof raw === "number" ? raw : parseFloat(String(raw ?? ""));
+  return numericState(attr ? ent?.attributes[attr] : ent?.state);
+}
+
+/**
+ * Times in seconds read better in hours (a brush with 456176 s left is 127 h). With "auto" the bar
+ * shows seconds and milliseconds as hours and seconds; min, max and the warning are in the unit shown.
+ */
+export function gaugeUnit(unit: string, mode: unknown): { factor: number; unit: string } {
+  if (mode !== "raw") {
+    if (unit === "s") return { factor: 1 / 3600, unit: "h" };
+    if (unit === "ms") return { factor: 1 / 1000, unit: "s" };
+  }
+  return { factor: 1, unit };
 }
 
 /** Fill fraction 0-1 between min and max; max defaults to the entity's own maximum (number helpers) or 100. */
@@ -17,7 +28,9 @@ export function gaugeFraction(value: number, min: number, max: number): number {
 /** A value on a bar from min to max, like the wear of a vacuum's brush or filter. */
 function GaugeTile({ tile, ent, ctx }: TileProps) {
   const o = tile.options;
-  const value = gaugeValue(tile, ent);
+  const rawUnit = typeof o.attr === "string" && o.attr ? "" : String(ent?.attributes.unit_of_measurement ?? "");
+  const shown = gaugeUnit(rawUnit, o.unit);
+  const value = gaugeValue(tile, ent) * shown.factor;
   const entMax = typeof ent?.attributes.max === "number" ? ent.attributes.max : undefined;
   const entMin = typeof ent?.attributes.min === "number" ? ent.attributes.min : undefined;
   const min = typeof o.min === "number" ? o.min : (entMin ?? 0);
@@ -25,14 +38,14 @@ function GaugeTile({ tile, ent, ctx }: TileProps) {
   const frac = gaugeFraction(value, min, max);
   const warnAt = typeof o.warn === "number" ? o.warn : undefined;
   const warn = warnAt !== undefined && Number.isFinite(value) && (o.warnWhen === "above" ? value >= warnAt : value <= warnAt);
-  const unit = typeof o.attr === "string" && o.attr ? "" : (ent?.attributes.unit_of_measurement ?? "");
+  const unit = shown.unit;
   const segmented = o.style !== "solid";
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class={"tile--gauge" + (warn ? " is-warn" : "")}>
       <div class="tile-gauge-value">
         {Number.isFinite(value) ? (
           <>
-            {formatNumber(value, displayPrecision(tile.entity ?? ""))}
+            {formatNumber(value, shown.factor === 1 ? displayPrecision(tile.entity ?? "") : undefined)}
             <span class="tile-unit">{unit}</span>
           </>
         ) : (
@@ -66,6 +79,16 @@ export const gaugeTile: TileType = {
       choices: [
         { value: "below", label: "editor.opt.below" },
         { value: "above", label: "editor.opt.above" },
+      ],
+    },
+    {
+      key: "unit",
+      label: "editor.opt.unit",
+      kind: "choice",
+      default: "auto",
+      choices: [
+        { value: "auto", label: "editor.opt.unit_auto" },
+        { value: "raw", label: "editor.opt.unit_raw" },
       ],
     },
     {

@@ -13,10 +13,18 @@ export function entityName(tile: Tile, ent: HassEntity | undefined): string {
   return ent?.attributes.friendly_name ?? tile.entity ?? "";
 }
 
+/** A state as a number; dates and other text that merely start with digits are not numbers. */
+export function numericState(state: unknown): number {
+  if (typeof state === "number") return state;
+  if (typeof state !== "string" || state.trim() === "") return NaN;
+  return Number(state);
+}
+
 /** State in the user's language, using Home Assistant's own translations. */
 export function stateLabel(ent: HassEntity | undefined): string {
   if (!ent) return "—";
   if (ent.state === "unavailable") return t("tile.unavailable");
+  if (ent.attributes.device_class === "timestamp" && ent.state !== "unknown") return attrValue(ent.state);
   const d = domainOf(ent.entity_id);
   const strings = haStrings.value;
   const dc = ent.attributes.device_class;

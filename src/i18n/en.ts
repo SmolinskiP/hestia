@@ -105,6 +105,7 @@ export const en = {
   "settings.variant.dark": "Dark",
   "settings.effects": "Theme effects",
   "settings.boot": "Start-up sequence",
+  "settings.boot_show": "Show",
   "settings.sounds": "Sounds",
   "settings.volume": "Volume",
   "settings.note": "Saved in Home Assistant with the boards, so every PC and monitor looks the same. Address, token and position stay in Wallpaper Engine.",
@@ -196,6 +197,9 @@ export const en = {
   "action.media_previous_track": "Previous",
   "action.volume_up": "Volume up",
   "action.volume_down": "Volume down",
+  "editor.opt.unit": "Unit",
+  "editor.opt.unit_auto": "Readable (s → h)",
+  "editor.opt.unit_raw": "As in HA",
 };
 
 export type Messages = typeof en;
