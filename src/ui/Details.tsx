@@ -1,20 +1,28 @@
 import { signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
-import type { Tile } from "../config/model";
+import { board } from "../app";
+import type { Board, Tile } from "../config/model";
 import { entity } from "../ha/store";
 import { t } from "../i18n";
 import { entityName, LastChanged, stateLabel } from "../tiles/common";
 import { tileCtx, tileType } from "../tiles/registry";
 import type { TileProps } from "../tiles/types";
 
-/** The tile whose details window is open. */
-export const openTile = signal<Tile | null>(null);
+/** Id of the tile whose details window is open; resolved against the current board on every render. */
+export const openTile = signal<string | null>(null);
+
+function findTile(b: Board | null, id: string | null): Tile | null {
+  if (!b || !id) return null;
+  for (const v of b.views) for (const s of v.sections) for (const t of s.tiles) if (t.id === id) return t;
+  return null;
+}
 
 const IDLE_CLOSE_MS = 30000;
 
 /** Details window over the board. No keyboard in wallpapers: closes by clicking outside, the close button or after 30 s idle. */
 export function DetailsWindow({ readOnly }: { readOnly: boolean }) {
-  const tile = openTile.value;
+  // A tile removed or replaced by a live config change closes its window instead of keeping old controls.
+  const tile = findTile(board.value, openTile.value);
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
   const close = () => (openTile.value = null);
   const poke = () => {

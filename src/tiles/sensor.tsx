@@ -44,7 +44,15 @@ function useHistory(entityId: string | undefined, ent: HassEntity | undefined): 
   useEffect(() => {
     if (!entityId || !ready) return;
     let alive = true;
-    const load = () => fetchHistory(entityId).then(h => alive && setHistory(h)).catch(() => {});
+    // Keep live samples newer than the recorder's answer.
+    const load = () =>
+      fetchHistory(entityId)
+        .then(h => {
+          if (!alive) return;
+          const last = h.length ? h[h.length - 1][0] : 0;
+          setHistory(prev => [...h, ...prev.filter(p => p[0] > last)]);
+        })
+        .catch(() => {});
     load();
     const timer = setInterval(load, 30 * 60e3);
     return () => {

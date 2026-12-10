@@ -25,6 +25,8 @@ export const bootDone = signal(false);
 
 let run = 0;
 let cleanups: Unsubscribe[] = [];
+/** Saved boards were cleared elsewhere and the starter board could not be built yet. */
+let fallbackPending = false;
 
 function step(i: number, patch: Partial<BootStep>) {
   const next = [...bootSteps.value];
@@ -46,6 +48,7 @@ export async function start(opts: { haurl: string; hatoken: string; board: strin
   board.value = null;
   config.value = null;
   bootDone.value = false;
+  fallbackPending = false;
 
   if (opts.haurl && !opts.hatoken) {
     mode.value = "setup";
@@ -71,7 +74,9 @@ export async function start(opts: { haurl: string; hatoken: string; board: strin
       if (s !== "ready") return;
       if (!boardLoaded) step(0, { state: "ok", result: demo ? "OK" : `HA ${conn.haVersion}` });
       await loadMeta(conn, opts.language);
-      if (myRun !== run || boardLoaded) return;
+      if (myRun !== run) return;
+      if (fallbackPending) fallBackToStarter(conn, myRun);
+      if (boardLoaded) return;
       // A drop during loading leaves boardLoaded false, so the next "ready" tries again.
       boardLoaded = await loadBoard(conn, opts.board, myRun);
     }),
@@ -102,13 +107,14 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number): Promi
   config.value = cfg;
 
   let b = cfg ? pickBoard(cfg, wanted) ?? null : null;
-  isStarterBoard.value = !b;
+  const fromStarter = !b;
   if (!b) {
     const starter = await starterBoard(conn);
     if (starter === null) return false;
     if (myRun !== run) return false;
     b = starter;
   }
+  isStarterBoard.value = fromStarter;
   showBoard(b);
   step(2, { state: "ok", result: b.name.toUpperCase() });
 
@@ -131,16 +137,26 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number): Promi
       config.value = next;
       const nb = next ? pickBoard(next, wanted) : null;
       if (nb) {
+        fallbackPending = false;
         isStarterBoard.value = false;
         showBoard(nb);
       } else if (!isStarterBoard.value) {
         // Saved boards were cleared elsewhere: fall back to the starter board here too.
-        isStarterBoard.value = true;
-        starterBoard(conn).then(sb => sb && myRun === run && isStarterBoard.value && showBoard(sb));
+        fallbackPending = true;
+        fallBackToStarter(conn, myRun);
       }
     }),
   );
   return true;
+}
+
+function fallBackToStarter(conn: Connection, myRun: number) {
+  starterBoard(conn).then(sb => {
+    if (!sb || myRun !== run || !fallbackPending) return;
+    fallbackPending = false;
+    isStarterBoard.value = true;
+    showBoard(sb);
+  });
 }
 
 /** No saved configuration yet: a starter board from the user's areas (not saved until edited). Null = connection lost. */

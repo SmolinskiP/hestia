@@ -13,10 +13,10 @@ p { margin: 0 0 0.8em; }
 .backdrop > * { position: fixed; pointer-events: none; }
 
 .stage { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-.board, .notice, .status-line { position: absolute; pointer-events: auto; }
-.anchor-right .board, .anchor-right .notice, .anchor-right .status-line { right: 4vw; }
-.anchor-left .board, .anchor-left .notice, .anchor-left .status-line { left: 4vw; }
-.anchor-center .board, .anchor-center .notice, .anchor-center .status-line { left: 50%; transform: translateX(-50%); }
+.board, .notice, .status-line, .details-scrim { position: absolute; pointer-events: auto; }
+.anchor-right .board, .anchor-right .notice, .anchor-right .status-line, .anchor-right .details-scrim { right: 4vw; }
+.anchor-left .board, .anchor-left .notice, .anchor-left .status-line, .anchor-left .details-scrim { left: 4vw; }
+.anchor-center .board, .anchor-center .notice, .anchor-center .status-line, .anchor-center .details-scrim { left: 50%; transform: translateX(-50%); }
 
 .board { top: 7vh; width: var(--board-w); max-height: 86vh; display: flex; flex-direction: column; }
 .board-head { display: flex; align-items: center; flex: none; }
@@ -46,11 +46,12 @@ p { margin: 0 0 0.8em; }
 .tile-toggle { position: absolute; }
 .tile-more { position: absolute; right: 0; top: 0; }
 
-.details-scrim { position: absolute; inset: -1rem; z-index: 4; display: flex; align-items: center; justify-content: center; }
+/* Over the board's column but sized to the screen, so tall windows are never cut by a short board. */
+.details-scrim { top: 0; bottom: 0; width: var(--board-w); z-index: 4; display: flex; align-items: center; justify-content: center; padding: 4vh 0; }
 .details { position: relative; width: min(32rem, 92%); max-height: 100%; display: flex; flex-direction: column; }
+.details-body { overflow-y: auto; scrollbar-width: none; }
 .details-head { display: flex; align-items: center; flex: none; }
 .details-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.details-body { overflow: hidden; }
 .details-row { display: flex; justify-content: space-between; gap: 1rem; }
 .details-chips { display: flex; flex-wrap: wrap; align-items: center; }
 .details-chart svg { display: block; width: 100%; }

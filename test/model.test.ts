@@ -27,6 +27,12 @@ describe("normalizeConfig", () => {
     expect(ok.id).toBe("b0v0s0t1");
   });
 
+  it("never generates an id a sibling already uses", () => {
+    const c = normalizeConfig({ boards: [{ name: "A" }, { id: "b0", name: "B" }] });
+    expect(c.boards.map(b => b.id)).toEqual(["b0_1", "b0"]);
+    expect(pickBoard(c, "b0")!.name).toBe("B");
+  });
+
   it("survives garbage", () => {
     expect(normalizeConfig(null)).toEqual({ version: 1, boards: [] });
     expect(normalizeConfig({ boards: "x" })).toEqual({ version: 1, boards: [] });

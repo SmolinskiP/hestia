@@ -18,6 +18,11 @@ export function Slider(props: {
   const { min, max, step = 1 } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
+  const pointer = useRef<number | null>(null);
+  const cancel = () => {
+    pointer.current = null;
+    setDrag(null);
+  };
 
   const at = (x: number) => {
     const r = ref.current!.getBoundingClientRect();
@@ -38,16 +43,20 @@ export function Slider(props: {
         ref={ref}
         style={props.track ? { "--track": props.track } : undefined}
         onPointerDown={e => {
-          if (props.disabled) return;
+          if (props.disabled || e.button !== 0) return;
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          pointer.current = e.pointerId;
           setDrag(at(e.clientX));
         }}
-        onPointerMove={e => drag !== null && setDrag(at(e.clientX))}
+        onPointerMove={e => e.pointerId === pointer.current && setDrag(at(e.clientX))}
         onPointerUp={e => {
-          if (drag === null) return;
+          if (e.pointerId !== pointer.current) return;
+          pointer.current = null;
           props.onChange(at(e.clientX));
           setDrag(null);
         }}
+        onPointerCancel={cancel}
+        onLostPointerCapture={e => e.pointerId === pointer.current && cancel()}
       >
         <div class="slider-fill" style={{ width: `${pct}%` }} />
         <div class="slider-thumb" style={{ left: `${pct}%` }} />

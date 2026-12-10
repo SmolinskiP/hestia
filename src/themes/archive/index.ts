@@ -57,5 +57,6 @@ export const archive: Theme = {
   label: "Archive",
   typeCps: 60,
   switchCoverMs: 360,
+  bootTitle: "HOME ASSISTANT // WALLPAPER",
   ambient,
 };

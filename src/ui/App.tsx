@@ -7,6 +7,7 @@ import { props } from "../we";
 import { Backdrop } from "./Backdrop";
 import { BoardView } from "./Board";
 import { Boot } from "./Boot";
+import { DetailsWindow } from "./Details";
 
 export function App() {
   const p = props.value;
@@ -30,6 +31,7 @@ export function App() {
           <BoardView board={board.value} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value} />
         ) : null}
         <StatusLine />
+        <DetailsWindow readOnly={p.readonly} />
       </div>
       {bootShown && <Boot theme={theme} steps={bootSteps.value} done={bootDone.value || status.value === "auth_invalid"} onGone={() => setBootShown(false)} />}
     </>

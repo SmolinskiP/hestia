@@ -34,7 +34,7 @@ export function Boot({ theme, steps, done, onGone }: { theme: Theme; steps: Boot
       <div class="boot-body">
         <div class="boot-head">
           <span class="sq" />
-          <TypeText text="HOME ASSISTANT // WALLPAPER" cps={theme.typeCps} />
+          <TypeText text={theme.bootTitle} cps={theme.typeCps} />
           <span class="boot-cursor" />
         </div>
         <div class="boot-rule" />

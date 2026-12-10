@@ -63,6 +63,19 @@ const str = (v: unknown, def = "") => (typeof v === "string" ? v : def);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
 
+/** Positional default ids that never collide with ids siblings already have. */
+function idsFor(items: unknown[], prefix: string): string[] {
+  const explicit = items.map(i => str(obj(i).id));
+  const used = new Set(explicit.filter(Boolean));
+  return explicit.map((id, i) => {
+    if (id) return id;
+    let candidate = `${prefix}${i}`;
+    for (let n = 1; used.has(candidate); n++) candidate = `${prefix}${i}_${n}`;
+    used.add(candidate);
+    return candidate;
+  });
+}
+
 /**
  * Turns whatever is stored (older versions, hand-edited or imported JSON) into a valid Config.
  * Unknown fields are dropped; missing ones get defaults.
@@ -70,31 +83,39 @@ const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && 
 export function normalizeConfig(input: unknown): Config {
   const raw = obj(input);
   // Missing ids are derived from the position, so every normalisation of the same data gives the same ids.
-  const boards = arr(raw.boards).map((b, bi) => {
+  const rawBoards = arr(raw.boards);
+  const boardIds = idsFor(rawBoards, "b");
+  const boards = rawBoards.map((b, bi) => {
     const board = obj(b);
-    const bid = str(board.id) || `b${bi}`;
+    const bid = boardIds[bi];
+    const rawViews = arr(board.views);
+    const viewIds = idsFor(rawViews, `${bid}v`);
     return {
       id: bid,
       name: str(board.name, "Home"),
       columns: clampInt(board.columns, 1, 6, 2),
-      views: arr(board.views).map((v, vi) => {
+      views: rawViews.map((v, vi) => {
         const view = obj(v);
-        const vid = str(view.id) || `${bid}v${vi}`;
+        const vid = viewIds[vi];
+        const rawSections = arr(view.sections);
+        const sectionIds = idsFor(rawSections, `${vid}s`);
         return {
           id: vid,
           name: str(view.name, "Main"),
-          sections: arr(view.sections).map((s, si) => {
+          sections: rawSections.map((s, si) => {
             const sec = obj(s);
-            const sid = str(sec.id) || `${vid}s${si}`;
+            const sid = sectionIds[si];
+            const rawTiles = arr(sec.tiles);
+            const tileIds = idsFor(rawTiles, `${sid}t`);
             return {
               id: sid,
               title: typeof sec.title === "string" ? sec.title : undefined,
               span: clampInt(sec.span, 1, 6, 1),
-              tiles: arr(sec.tiles).map((t, ti) => {
+              tiles: rawTiles.map((t, ti) => {
                 const tile = obj(t);
                 const size = obj(tile.size);
                 return {
-                  id: str(tile.id) || `${sid}t${ti}`,
+                  id: tileIds[ti],
                   type: str(tile.type, "entity"),
                   size: { w: clampInt(size.w, 1, TILE_COLUMNS, 2), h: clampInt(size.h, 1, 4, 1) },
                   entity: isEntityId(tile.entity) ? tile.entity : undefined,

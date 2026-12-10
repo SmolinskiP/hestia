@@ -1,6 +1,6 @@
 import { computed } from "@preact/signals";
 import type { ComponentChildren } from "preact";
-import { useRef } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { TileCtx } from "./types";
 import { domainOf, isUnavailable, type HassEntity } from "../ha/entities";
 import { entityRegistry, haStrings } from "../ha/store";
@@ -56,6 +56,9 @@ export function TileFrame(props: {
   children: ComponentChildren;
 }) {
   const { tile, ent, ctx } = props;
+  // The hold timer reads the latest ctx, and dies with the tile.
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
   const hold = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number; fired: boolean } | null>(null);
   const cancelHold = () => {
     if (hold.current) clearTimeout(hold.current.timer);
@@ -66,10 +69,11 @@ export function TileFrame(props: {
     cancelHold();
     const h = { x: e.clientX, y: e.clientY, fired: false, timer: setTimeout(() => {
       h.fired = true;
-      ctx.openDetails();
+      ctxRef.current.openDetails();
     }, HOLD_MS) };
     hold.current = h;
   };
+  useEffect(() => cancelHold, [tile.id, tile.entity]);
   const onPointerMove = (e: PointerEvent) => {
     const h = hold.current;
     if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 8) cancelHold();

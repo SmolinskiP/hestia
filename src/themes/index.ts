@@ -11,6 +11,8 @@ export interface Theme {
   typeCps: number;
   /** How long a view switch keeps the old view covered before swapping, in ms (0 = instant). */
   switchCoverMs: number;
+  /** Heading of the start-up sequence. */
+  bootTitle: string;
   /** Starts ambient effects (glitches, noise) in the backdrop; returns a cleanup. */
   ambient?(backdrop: HTMLElement): () => void;
 }

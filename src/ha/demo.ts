@@ -6,14 +6,14 @@ type Seed = [id: string, state: string, attrs: Record<string, unknown>, area: st
 
 const SEEDS: Seed[] = [
   ["light.living_ceiling", "on", { friendly_name: "Ceiling", brightness: 180, supported_color_modes: ["brightness"] }, "living"],
-  ["light.living_lamp", "off", { friendly_name: "Floor lamp", supported_color_modes: ["hs"], rgb_color: [255, 180, 120] }, "living"],
+  ["light.living_lamp", "off", { friendly_name: "Floor lamp", supported_color_modes: ["hs"], hs_color: [30, 53], rgb_color: [255, 180, 120], effect_list: ["Candle", "Rainbow", "Breathe"] }, "living"],
   ["switch.tv", "on", { friendly_name: "TV" }, "living"],
   ["sensor.living_temperature", "21.4", { friendly_name: "Temperature", unit_of_measurement: "°C", device_class: "temperature" }, "living"],
   ["sensor.living_humidity", "46", { friendly_name: "Humidity", unit_of_measurement: "%", device_class: "humidity" }, "living"],
   ["light.kitchen", "off", { friendly_name: "Kitchen", supported_color_modes: ["onoff"] }, "kitchen"],
   ["switch.coffee", "off", { friendly_name: "Coffee machine" }, "kitchen"],
   ["sensor.kitchen_temperature", "22.8", { friendly_name: "Temperature", unit_of_measurement: "°C", device_class: "temperature" }, "kitchen"],
-  ["light.office_desk", "on", { friendly_name: "Desk lamp", brightness: 120, supported_color_modes: ["color_temp"] }, "office"],
+  ["light.office_desk", "on", { friendly_name: "Desk lamp", brightness: 120, supported_color_modes: ["color_temp"], color_temp_kelvin: 3200, min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 }, "office"],
   ["input_boolean.focus", "off", { friendly_name: "Focus mode" }, "office"],
   ["sensor.office_power", "312", { friendly_name: "PC power", unit_of_measurement: "W", device_class: "power" }, "office"],
   ["sensor.office_co2", "780", { friendly_name: "CO₂", unit_of_measurement: "ppm", device_class: "co2" }, "office"],
@@ -121,7 +121,16 @@ export class DemoConnection implements Connection {
     if (!e || domainOf(id) !== domain) return;
     const on = service === "toggle" ? e.state !== "on" : service === "turn_on";
     const attrs: Record<string, unknown> = {};
-    if (domain === "light" && typeof data.brightness_pct === "number") attrs.brightness = Math.round((data.brightness_pct / 100) * 255);
+    if (domain === "light") {
+      if (typeof data.brightness_pct === "number") attrs.brightness = Math.round((data.brightness_pct / 100) * 255);
+      if (typeof data.color_temp_kelvin === "number") attrs.color_temp_kelvin = data.color_temp_kelvin;
+      if (Array.isArray(data.hs_color)) {
+        const [h, sat] = data.hs_color as number[];
+        attrs.hs_color = [h, sat];
+        attrs.rgb_color = hsToRgb(h, sat);
+      }
+      if (typeof data.effect === "string") attrs.effect = data.effect;
+    }
     setTimeout(() => this.set(id, on ? "on" : "off", attrs), 60);
   }
 
@@ -148,6 +157,16 @@ export class DemoConnection implements Connection {
     }
     return out;
   }
+}
+
+/** HA's hs_color (hue 0-360, saturation 0-100) at full value to RGB. */
+function hsToRgb(h: number, s: number): number[] {
+  const sat = s / 100;
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return Math.round(255 * (1 - sat * Math.max(0, Math.min(k, 4 - k, 1))));
+  };
+  return [f(5), f(3), f(1)];
 }
 
 function demoConfig(lang: string): Config {

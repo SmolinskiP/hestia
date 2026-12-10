@@ -20,7 +20,7 @@ function LightTile({ tile, ent, ctx }: TileProps) {
   };
 
   const onDown = (e: PointerEvent) => {
-    if (!usable) return;
+    if (!usable || e.button !== 0) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setDrag(pctAt(e.clientX));
@@ -86,7 +86,7 @@ function LightDetails({ ent, ctx }: TileProps) {
 
   return (
     <div class="details-light">
-      <button class={"details-power" + (on ? " is-on" : "")} disabled={disabled} onClick={() => run("toggle")}>
+      <button class={"details-power" + (on ? " is-on" : "")} disabled={disabled} onClick={() => run(on ? "turn_off" : "turn_on")}>
         <i />
         {on ? t("details.turn_off") : t("details.turn_on")}
       </button>

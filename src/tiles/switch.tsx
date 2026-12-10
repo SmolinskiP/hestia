@@ -21,7 +21,7 @@ function SwitchDetails({ ent, ctx }: TileProps) {
   const on = ent.state === "on";
   return (
     <div class="details-switch">
-      <button class={"details-power" + (on ? " is-on" : "")} disabled={ctx.readOnly || isUnavailable(ent)} onClick={() => ctx.act("toggle").catch(() => {})}>
+      <button class={"details-power" + (on ? " is-on" : "")} disabled={ctx.readOnly || isUnavailable(ent)} onClick={() => ctx.act(on ? "turn_off" : "turn_on").catch(() => {})}>
         <i />
         {on ? t("details.turn_off") : t("details.turn_on")}
       </button>
