@@ -134,7 +134,10 @@ Motyw = zestaw tokenów CSS (kolory, typografia, promienie, cienie, odstępy, kr
    (prawa Square Enix), ale nazwy plików w folderze dźwięków są takie jak w YoRHa, więc własny folder
    z tamtej tapety działa tu bez zmian.
 2. **Glass** — w stylu iOS: rozmycie, zaokrąglenia, sprężyste animacje.
-3. **Neon** — cyberpunk.
+3. **Hacker** — zielony fosfor, czcionka o stałej szerokości, deszcz spadających znaków na canvasie
+   (dwie warstwy głębi, ok. 30 kl./s, pauza gdy tapeta niewidoczna; wyłączany razem z efektami),
+   terminalowy boot, przejście kart linią skanowania, dźwięki z krótkich piknięć. Wariant jasny: wydruk.
+4. **Cyber** (później) — neon magenta/cyjan.
 Kolejne motywy dokładane jako osobne pliki.
 
 **Kontrakt tokenów**: wspólne elementy (edytor, klawiatura) wyglądają poprawnie w każdym motywie,
@@ -177,7 +180,11 @@ więc działają w każdym języku, który ma HA.
 2. Edytor: tryb edycji, drag & drop, rozmiary, wybór typu i encji, panel opcji, klawiatura ekranowa,
    import/eksport; karty i kafelek nawigacji; panel ustawień; szkielet drugiego motywu (Glass),
    żeby każdy element od razu sprawdzać w dwóch motywach.
-3. Druga fala kafelków.
+3. Druga fala kafelków — ogólne klocki, z których da się złożyć np. widok robota sprzątającego:
+   obraz/kamera (mapa z encji `image`/`camera`), pasek z wartością i limitem (zużycie szczotki, filtra),
+   tekst i wiersze „etykieta: wartość” (także z atrybutów, z szablonem), przycisk wywołujący akcję,
+   wykres (linia/słupki z historii, kilka encji); do tego klimat, media z HA, odtwarzacz z WE, pogoda,
+   kafelek z potwierdzeniem dla zamków, syren i alarmu.
 4. Motywy 2 i 3, dźwięki per motyw.
 5. Kreator startowy (import z Lovelace, z pokoi).
 6. Workshop: podgląd, opis z sekcją bezpieczeństwa; potem opcjonalny pomocnik

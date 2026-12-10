@@ -1,6 +1,7 @@
 import type { SoundPack } from "../sound";
 import { archive } from "./archive";
 import { glass } from "./glass";
+import { hacker } from "./hacker";
 
 /**
  * A theme is CSS scoped under `body.theme-<id>` plus this object. Tiles and layout never know
@@ -23,7 +24,7 @@ export interface Theme {
   ambient?(backdrop: HTMLElement): () => void;
 }
 
-export const themes: Record<string, Theme> = { archive, glass };
+export const themes: Record<string, Theme> = { archive, glass, hacker };
 
 export function getTheme(id: string): Theme {
   return Object.hasOwn(themes, id) ? themes[id] : archive;
