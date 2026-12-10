@@ -1,4 +1,4 @@
-import { signal } from "@preact/signals";
+import { effect, signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import { board } from "../app";
 import type { Board, Tile } from "../config/model";
@@ -8,13 +8,25 @@ import { entityName, LastChanged, stateLabel } from "../tiles/common";
 import { tileCtx, tileType } from "../tiles/registry";
 import type { TileProps } from "../tiles/types";
 
-/** Id of the tile whose details window is open; resolved against the current board on every render. */
-export const openTile = signal<string | null>(null);
+/** The tile whose details window is open, by its place on the board and what it controlled when opened. */
+export interface OpenTile {
+  view: string;
+  section: string;
+  tile: string;
+  type: string;
+  entity?: string;
+}
+export const openTile = signal<OpenTile | null>(null);
 
-function findTile(b: Board | null, id: string | null): Tile | null {
-  if (!b || !id) return null;
-  for (const v of b.views) for (const s of v.sections) for (const t of s.tiles) if (t.id === id) return t;
-  return null;
+// No board on screen (restart, auth notice): nothing stays selected for the next one.
+effect(() => {
+  if (!board.value) openTile.value = null;
+});
+
+/** Resolved against the current board on every render; a tile that moved, vanished or now controls something else is gone. */
+function findTile(b: Board | null, sel: OpenTile | null): Tile | null {
+  const t = b?.views.find(v => v.id === sel?.view)?.sections.find(s => s.id === sel?.section)?.tiles.find(t => t.id === sel?.tile);
+  return t && t.type === sel!.type && t.entity === sel!.entity ? t : null;
 }
 
 const IDLE_CLOSE_MS = 30000;
@@ -30,7 +42,10 @@ export function DetailsWindow({ readOnly }: { readOnly: boolean }) {
     idle.current = setTimeout(close, IDLE_CLOSE_MS);
   };
   useEffect(() => {
-    if (!tile) return;
+    if (!tile) {
+      if (openTile.value) openTile.value = null;
+      return;
+    }
     poke();
     return () => clearTimeout(idle.current);
   }, [tile]);
@@ -42,7 +57,7 @@ export function DetailsWindow({ readOnly }: { readOnly: boolean }) {
   const Body = type.Details ?? GenericDetails;
   return (
     <div class="details-scrim" onPointerDown={e => e.target === e.currentTarget && close()} onPointerMove={poke}>
-      <div class={`details details--${tile.type}`} key={tile.id}>
+      <div class={`details details--${tile.type}`} key={`${openTile.value!.view}/${openTile.value!.section}/${tile.id}/${tile.entity}`}>
         <div class="details-head">
           <span class="sq" />
           <span class="details-title">{entityName(tile, ent)}</span>

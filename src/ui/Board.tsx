@@ -55,7 +55,7 @@ export function BoardView({ board, theme, readOnly, starter }: { board: Board; t
       </header>
       <div class="board-sections" key={view?.id} ref={sectionsRef}>
         {view?.sections.map((s, i) => (
-          <SectionView key={s.id} section={s} index={i} readOnly={readOnly} />
+          <SectionView key={s.id} view={view.id} section={s} index={i} readOnly={readOnly} />
         ))}
       </div>
       <div class={"transit" + (switching ? " is-running" : "")} aria-hidden="true">
@@ -91,7 +91,7 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown) {
   }, [viewKey]);
 }
 
-function SectionView({ section, index, readOnly }: { section: Section; index: number; readOnly: boolean }) {
+function SectionView({ view, section, index, readOnly }: { view: string; section: Section; index: number; readOnly: boolean }) {
   return (
     <section class="section" style={{ gridColumn: `span ${section.span}`, "--n": index }}>
       {section.title && (
@@ -101,19 +101,26 @@ function SectionView({ section, index, readOnly }: { section: Section; index: nu
       )}
       <div class="section-tiles" style={{ "--tile-cols": TILE_COLUMNS }}>
         {section.tiles.map((tile, i) => (
-          <TileSlot key={tile.id} tile={tile} index={i} readOnly={readOnly} />
+          <TileSlot key={tile.id} view={view} section={section.id} tile={tile} index={i} readOnly={readOnly} />
         ))}
       </div>
     </section>
   );
 }
 
-function TileSlot({ tile, index, readOnly }: { tile: Tile; index: number; readOnly: boolean }) {
+function TileSlot(props: { view: string; section: string; tile: Tile; index: number; readOnly: boolean }) {
+  const { view, section, tile, index, readOnly } = props;
   const { Component } = tileType(tile.type);
   const ent = tile.entity ? entity(tile.entity).value : undefined;
   return (
     <div class="tile-slot" style={{ gridColumn: `span ${tile.size.w}`, gridRow: `span ${tile.size.h}`, "--n": index }}>
-      <Component tile={tile} ent={ent} ctx={tileCtx(tile, readOnly, () => (openTile.value = tile.id))} />
+      {/* Keyed by what it controls: a tile pointed at another entity starts fresh (history, drags, holds). */}
+      <Component
+        key={`${tile.type}:${tile.entity}`}
+        tile={tile}
+        ent={ent}
+        ctx={tileCtx(tile, readOnly, () => (openTile.value = { view, section, tile: tile.id, type: tile.type, entity: tile.entity }))}
+      />
     </div>
   );
 }

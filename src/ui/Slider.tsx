@@ -43,7 +43,7 @@ export function Slider(props: {
         ref={ref}
         style={props.track ? { "--track": props.track } : undefined}
         onPointerDown={e => {
-          if (props.disabled || e.button !== 0) return;
+          if (props.disabled || e.button !== 0 || pointer.current !== null) return;
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
           pointer.current = e.pointerId;
           setDrag(at(e.clientX));
@@ -55,7 +55,7 @@ export function Slider(props: {
           props.onChange(at(e.clientX));
           setDrag(null);
         }}
-        onPointerCancel={cancel}
+        onPointerCancel={e => e.pointerId === pointer.current && cancel()}
         onLostPointerCapture={e => e.pointerId === pointer.current && cancel()}
       >
         <div class="slider-fill" style={{ width: `${pct}%` }} />

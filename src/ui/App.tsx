@@ -28,10 +28,12 @@ export function App() {
         ) : status.value === "auth_invalid" ? (
           <Notice title={t("status.auth_invalid")} lines={[t("auth.body")]} />
         ) : board.value ? (
-          <BoardView board={board.value} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value} />
+          <>
+            <BoardView board={board.value} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value} />
+            <DetailsWindow readOnly={p.readonly} />
+          </>
         ) : null}
         <StatusLine />
-        <DetailsWindow readOnly={p.readonly} />
       </div>
       {bootShown && <Boot theme={theme} steps={bootSteps.value} done={bootDone.value || status.value === "auth_invalid"} onGone={() => setBootShown(false)} />}
     </>

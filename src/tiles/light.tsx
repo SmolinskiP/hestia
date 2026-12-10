@@ -12,6 +12,12 @@ function LightTile({ tile, ent, ctx }: TileProps) {
   const rgb: number[] | undefined = ent?.attributes.rgb_color;
   const [drag, setDrag] = useState<number | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const pointer = useRef<number | null>(null);
+  const cancel = (e: PointerEvent) => {
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
+    setDrag(null);
+  };
   const usable = !ctx.readOnly && !isUnavailable(ent);
 
   const pctAt = (x: number) => {
@@ -20,16 +26,18 @@ function LightTile({ tile, ent, ctx }: TileProps) {
   };
 
   const onDown = (e: PointerEvent) => {
-    if (!usable || e.button !== 0) return;
+    if (!usable || e.button !== 0 || pointer.current !== null) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pointer.current = e.pointerId;
     setDrag(pctAt(e.clientX));
   };
   const onMove = (e: PointerEvent) => {
-    if (drag !== null) setDrag(pctAt(e.clientX));
+    if (e.pointerId === pointer.current) setDrag(pctAt(e.clientX));
   };
   const onUp = (e: PointerEvent) => {
-    if (drag === null) return;
+    if (e.pointerId !== pointer.current) return;
+    pointer.current = null;
     e.stopPropagation();
     ctx.act("turn_on", { brightness_pct: pctAt(e.clientX) }).catch(() => {});
     setDrag(null);
@@ -55,8 +63,8 @@ function LightTile({ tile, ent, ctx }: TileProps) {
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={() => setDrag(null)}
-          onLostPointerCapture={() => setDrag(null)}
+          onPointerCancel={cancel}
+          onLostPointerCapture={cancel}
           onClick={e => e.stopPropagation()}
         >
           <div class="tile-bar-fill" style={{ width: `${shown}%` }} />
