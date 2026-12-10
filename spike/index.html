@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>HA Wallpaper Spike</title>
+<style>
+  :root { --bg: #0d1117; --panel: #161b22cc; --fg: #e6edf3; --dim: #8b949e; --ok: #3fb950; --bad: #f85149; --warn: #d29922; --accent: #58a6ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  main { position: absolute; top: 6vh; right: 4vw; width: min(720px, 44vw); display: grid; gap: 14px; }
+  section { background: var(--panel); border: 1px solid #30363d; border-radius: 10px; padding: 14px 18px; }
+  h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 3px 0; vertical-align: top; }
+  td:first-child { color: var(--dim); width: 46%; padding-right: 12px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  #entities .row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 6px; border-radius: 6px; transition: background 1.2s; }
+  #entities .row.flash { background: #58a6ff40; transition: none; }
+  #entities .row.click { cursor: pointer; }
+  #entities .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #entities .state { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent); }
+  #log { font: 12px/1.35 Consolas, monospace; color: var(--dim); max-height: 22vh; overflow: hidden; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2>Transport</h2>
+    <table id="diag"></table>
+  </section>
+  <section>
+    <h2>Encje (<span id="count">0</span>)</h2>
+    <div id="entities"></div>
+  </section>
+  <section>
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script>
+"use strict";
+const cfg = { url: "http://192.168.0.25:8123", token: "", entities: [], allowControl: false };
+const diag = {};
+const states = new Map();
+let ws = null, msgId = 0, reconnectTimer = null, pingTimer = null, backoff = 1000;
+const pending = new Map();
+
+function setDiag(key, value, cls) {
+  diag[key] = { value, cls };
+  const rows = Object.entries(diag).map(([k, d]) =>
+    `<tr><td>${esc(k)}</td><td class="${d.cls || ""}">${esc(String(d.value))}</td></tr>`);
+  document.getElementById("diag").innerHTML = rows.join("");
+}
+function log(msg) {
+  const el = document.getElementById("log");
+  const t = new Date().toLocaleTimeString("pl-PL");
+  el.textContent = `${t}  ${msg}\n` + el.textContent.split("\n").slice(0, 14).join("\n");
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+setDiag("Origin / protocol", `${location.origin} (${location.protocol})`);
+setDiag("Chromium", (navigator.userAgent.match(/Chrome\/[\d.]+/) || ["?"])[0]);
+setDiag("Wallpaper Engine", "nie wykryto (brak applyUserProperties)", "warn");
+
+// ---------- REST / CORS probes (no auth unless token set, so HA never logs a failed login) ----------
+async function probeRest() {
+  const base = cfg.url.replace(/\/+$/, "");
+  try {
+    await fetch(base + "/manifest.json", { mode: "no-cors", cache: "no-store" });
+    setDiag("HTTP do LAN (no-cors)", "OK — sieć lokalna osiągalna", "ok");
+  } catch (e) {
+    setDiag("HTTP do LAN (no-cors)", "BLOKADA: " + e.message, "bad");
+  }
+  try {
+    const r = await fetch(base + "/manifest.json", { cache: "no-store" });
+    setDiag("REST bez nagłówków (CORS)", `OK ${r.status} — odpowiedź czytelna`, "ok");
+  } catch (e) {
+    setDiag("REST bez nagłówków (CORS)", "zablokowane: " + e.message, "bad");
+  }
+  // HA rejects this preflight for Origin "null" (403), so success here means the browser skips CORS for file://
+  try {
+    const r = await fetch(base + "/manifest.json", { headers: { "X-Probe": "1" }, cache: "no-store" });
+    setDiag("CORS egzekwowany?", `NIE — preflight odrzucany przez HA, a fetch przeszedł (${r.status})`, "ok");
+  } catch (e) {
+    setDiag("CORS egzekwowany?", "TAK — preflight zablokował: " + e.message, "bad");
+  }
+  if (!cfg.token) { setDiag("REST /api/states + token", "pominięte (brak tokenu)", "warn"); return; }
+  try {
+    const t0 = performance.now();
+    const r = await fetch(base + "/api/states", { headers: { Authorization: "Bearer " + cfg.token }, cache: "no-store" });
+    const ms = Math.round(performance.now() - t0);
+    if (r.ok) {
+      const list = await r.json();
+      setDiag("REST /api/states + token", `OK ${r.status}, ${list.length} encji, ${ms} ms`, "ok");
+    } else {
+      setDiag("REST /api/states + token", `HTTP ${r.status} (${ms} ms)`, "bad");
+    }
+  } catch (e) {
+    setDiag("REST /api/states + token", "zablokowane (preflight/CORS): " + e.message, "bad");
+  }
+}
+
+// ---------- WebSocket ----------
+function wsUrl() { return cfg.url.replace(/\/+$/, "").replace(/^http/i, "ws") + "/api/websocket"; }
+
+function connect() {
+  clearTimeout(reconnectTimer); clearInterval(pingTimer);
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  pending.clear(); states.clear(); render();
+  const url = wsUrl();
+  setDiag("WebSocket URL", url);
+  setDiag("WebSocket", "łączenie…", "warn");
+  const t0 = performance.now();
+  let sock;
+  try { sock = new WebSocket(url); } catch (e) { setDiag("WebSocket", "wyjątek: " + e.message, "bad"); return; }
+  ws = sock;
+  sock.onopen = () => {
+    setDiag("WebSocket", `otwarty (${Math.round(performance.now() - t0)} ms)`, "ok");
+    log("WS open");
+  };
+  sock.onerror = () => log("WS error (szczegóły niedostępne w przeglądarce)");
+  sock.onclose = ev => {
+    clearInterval(pingTimer);
+    setDiag("WebSocket", `zamknięty, code ${ev.code}${ev.reason ? " " + ev.reason : ""}`, ev.code === 1000 ? "warn" : "bad");
+    log(`WS close ${ev.code}`);
+    if (cfg.token && ws === sock) {
+      reconnectTimer = setTimeout(connect, backoff);
+      backoff = Math.min(backoff * 2, 30000);
+    }
+  };
+  sock.onmessage = ev => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "auth_required") {
+      setDiag("HA", "wersja " + msg.ha_version);
+      setDiag("Transport WS", "DZIAŁA — HA odpowiedział auth_required", "ok");
+      if (!cfg.token) {
+        setDiag("Auth", "brak tokenu — wpisz go we właściwościach tapety", "warn");
+        sock.close(1000, "no token");
+        return;
+      }
+      sock.send(JSON.stringify({ type: "auth", access_token: cfg.token }));
+    } else if (msg.type === "auth_ok") {
+      backoff = 1000;
+      setDiag("Auth", `OK (${Math.round(performance.now() - t0)} ms od startu)`, "ok");
+      log("auth_ok");
+      subscribe();
+      pingTimer = setInterval(ping, 30000);
+      ping();
+    } else if (msg.type === "auth_invalid") {
+      setDiag("Auth", "ODRZUCONY: " + msg.message, "bad");
+      log("auth_invalid — nie łączę ponownie, żeby nie nabijać nieudanych logowań");
+      ws = null; sock.close();
+    } else if (msg.type === "event") {
+      onEntitiesEvent(msg.event);
+    } else if (msg.type === "result" || msg.type === "pong") {
+      const cb = pending.get(msg.id);
+      if (cb) { pending.delete(msg.id); cb(msg); }
+    }
+  };
+}
+
+function send(payload, cb) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const id = ++msgId;
+  if (cb) pending.set(id, cb);
+  ws.send(JSON.stringify({ id, ...payload }));
+  return id;
+}
+
+function ping() {
+  const t0 = performance.now();
+  send({ type: "ping" }, () => setDiag("Ping (WS)", Math.round(performance.now() - t0) + " ms", "ok"));
+}
+
+function subscribe() {
+  const payload = { type: "subscribe_entities" };
+  if (cfg.entities.length) payload.entity_ids = cfg.entities;
+  send(payload, res => {
+    setDiag("subscribe_entities", res.success ? "OK" : "błąd: " + JSON.stringify(res.error), res.success ? "ok" : "bad");
+  });
+}
+
+// subscribe_entities sends compressed diffs: a = added (full), c = changed ("+" set, "-" removed attrs), r = removed
+function onEntitiesEvent(ev) {
+  const changed = new Set();
+  if (ev.a) for (const [id, e] of Object.entries(ev.a)) { states.set(id, { s: e.s, a: e.a || {} }); }
+  if (ev.c) for (const [id, d] of Object.entries(ev.c)) {
+    const cur = states.get(id); if (!cur) continue;
+    if (d["+"]) { if ("s" in d["+"]) cur.s = d["+"].s; if (d["+"].a) Object.assign(cur.a, d["+"].a); }
+    if (d["-"] && d["-"].a) for (const k of d["-"].a) delete cur.a[k];
+    changed.add(id);
+  }
+  if (ev.r) for (const id of ev.r) states.delete(id);
+  setDiag("Ostatni event", new Date().toLocaleTimeString("pl-PL") + (ev.a ? ` (+${Object.keys(ev.a).length})` : ""));
+  if (ev.c) log("zmiana: " + [...changed].map(id => `${id}=${states.get(id).s}`).join(", "));
+  render(changed);
+}
+
+function visibleIds() {
+  if (cfg.entities.length) return cfg.entities.filter(id => states.has(id));
+  return [...states.keys()]
+    .filter(id => /^(light|switch|sensor|binary_sensor|climate)\./.test(id))
+    .sort().slice(0, 20);
+}
+
+function render(changed = new Set()) {
+  document.getElementById("count").textContent = states.size;
+  const box = document.getElementById("entities");
+  box.innerHTML = "";
+  for (const id of visibleIds()) {
+    const e = states.get(id);
+    const row = document.createElement("div");
+    row.className = "row" + (changed.has(id) ? " flash" : "");
+    const unit = e.a.unit_of_measurement ? " " + e.a.unit_of_measurement : "";
+    row.innerHTML = `<span class="name" title="${esc(id)}">${esc(e.a.friendly_name || id)}</span><span class="state">${esc(String(e.s) + unit)}</span>`;
+    if (cfg.allowControl && /^(light|switch)\./.test(id)) {
+      row.classList.add("click");
+      row.onclick = () => toggle(id);
+    }
+    box.appendChild(row);
+    if (changed.has(id)) requestAnimationFrame(() => requestAnimationFrame(() => row.classList.remove("flash")));
+  }
+}
+
+function toggle(id) {
+  const t0 = performance.now();
+  send({ type: "call_service", domain: id.split(".")[0], service: "toggle", target: { entity_id: id } }, res => {
+    const ms = Math.round(performance.now() - t0);
+    setDiag("call_service", res.success ? `OK ${id} (${ms} ms)` : "błąd: " + JSON.stringify(res.error), res.success ? "ok" : "bad");
+  });
+}
+
+// ---------- Wallpaper Engine properties ----------
+let started = false, restartTimer = null;
+function restart() {
+  clearTimeout(restartTimer);
+  restartTimer = setTimeout(() => { started = true; connect(); probeRest(); }, started ? 800 : 0);
+}
+
+window.wallpaperPropertyListener = {
+  applyUserProperties(p) {
+    setDiag("Wallpaper Engine", "OK (applyUserProperties)", "ok");
+    let reconnect = false;
+    if (p.haurl) { cfg.url = p.haurl.value.trim(); reconnect = true; }
+    if (p.hatoken) { cfg.token = p.hatoken.value.trim() || window.SPIKE_TOKEN || ""; reconnect = true; }
+    if (p.entities) {
+      cfg.entities = p.entities.value.split(",").map(s => s.trim()).filter(Boolean);
+      reconnect = true;
+    }
+    if (p.allowcontrol) { cfg.allowControl = !!p.allowcontrol.value; render(); }
+    if (reconnect) { backoff = 1000; restart(); }
+  }
+};
+
+// Outside WE (plain browser) no properties arrive: probe transport with defaults and no token.
+setTimeout(() => { if (!started) restart(); }, 1500);
+
+// Local-only test hook: token.local.js (never committed) may define window.SPIKE_TOKEN.
+const tokenScript = document.createElement("script");
+tokenScript.src = "token.local.js";
+tokenScript.onload = () => {
+  if (!cfg.token && window.SPIKE_TOKEN) { cfg.token = window.SPIKE_TOKEN; restart(); }
+  if (window.SPIKE_TOKEN) setDiag("Token", "rezerwa z token.local.js (test)", "warn");
+};
+document.body.appendChild(tokenScript);
+</script>
+</body>
+</html>
