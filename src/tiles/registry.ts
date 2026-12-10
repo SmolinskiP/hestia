@@ -1,0 +1,33 @@
+import type { Tile } from "../config/model";
+import { domainOf } from "../ha/entities";
+import { callService } from "../ha/store";
+import { entityTile } from "./entity";
+import { lightTile } from "./light";
+import { sensorTile } from "./sensor";
+import { switchTile } from "./switch";
+import type { TileCtx, TileType } from "./types";
+
+export const tileTypes = new Map<string, TileType>([entityTile, lightTile, switchTile, sensorTile].map(t => [t.type, t]));
+
+export function tileType(type: string): TileType {
+  return tileTypes.get(type) ?? entityTile;
+}
+
+/**
+ * The action allowlist: a tile can only call the services its type declares, only on its own
+ * entity, and only for domains the type is meant for. View-only mode blocks everything.
+ */
+export function tileCtx(tile: Tile, readOnly: boolean): TileCtx {
+  const type = tileType(tile.type);
+  return {
+    readOnly,
+    act(service, data) {
+      const id = tile.entity;
+      if (readOnly) return Promise.reject(new Error("read-only"));
+      if (!id || !type.services.includes(service)) return Promise.reject(new Error(`not allowed: ${service}`));
+      const domain = domainOf(id);
+      if (type.domains && !type.domains.includes(domain)) return Promise.reject(new Error(`not allowed: ${domain}`));
+      return callService(domain, service, id, data);
+    },
+  };
+}

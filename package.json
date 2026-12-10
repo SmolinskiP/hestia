@@ -1,0 +1,24 @@
+{
+  "name": "ha-wallpaper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Home Assistant dashboard wallpaper for Wallpaper Engine",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "we": "node scripts/we.mjs"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

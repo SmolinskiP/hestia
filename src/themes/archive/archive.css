@@ -1,0 +1,328 @@
+/* Archive: warm paper terminal. Tokens, grid, scanlines, grain, glitch, transition bars and boot
+   adapted from YoRHa Terminal (MIT, (c) 2026 CalebFrums) - see THIRD_PARTY_NOTICES.md. */
+
+body.theme-archive {
+  --ink-rgb: 78, 75, 66;
+  --paper-rgb: 218, 212, 187;
+  --head-rgb: 186, 181, 160;
+  --accent-rgb: 185, 83, 59;
+  --dust-rgb: 255, 253, 242;
+  --bg: #cdc8b0;
+  --hl-text: #dad4bb;
+  --vignette: rgba(40, 37, 28, 0.32);
+  --shade: rgba(0, 0, 0, 0.035);
+
+  --ink: rgb(var(--ink-rgb));
+  --ink-2: rgba(var(--ink-rgb), 0.62);
+  --ink-3: rgba(var(--ink-rgb), 0.2);
+  --paper: rgba(var(--paper-rgb), 0.78);
+  --head: rgba(var(--head-rgb), 0.9);
+  --drop: rgba(var(--ink-rgb), 0.13);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Bahnschrift Light", "Bahnschrift", "Segoe UI Light", "Segoe UI", sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.theme-archive.variant-dark {
+  --ink-rgb: 218, 212, 187;
+  --paper-rgb: 38, 37, 32;
+  --head-rgb: 56, 54, 46;
+  --accent-rgb: 217, 115, 90;
+  --dust-rgb: 218, 212, 187;
+  --bg: #1d1c18;
+  --hl-text: #24231e;
+  --vignette: rgba(0, 0, 0, 0.55);
+  --shade: rgba(0, 0, 0, 0.12);
+
+  --ink: rgb(var(--ink-rgb));
+  --ink-2: rgba(var(--ink-rgb), 0.62);
+  --ink-3: rgba(var(--ink-rgb), 0.18);
+  --paper: rgba(var(--paper-rgb), 0.8);
+  --head: rgba(var(--head-rgb), 0.9);
+  --drop: rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- backdrop ---------- */
+
+.theme-archive .bd-grid {
+  inset: -2rem;
+  background-image:
+    linear-gradient(rgba(var(--ink-rgb), 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--ink-rgb), 0.075) 1px, transparent 1px),
+    linear-gradient(rgba(var(--ink-rgb), 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--ink-rgb), 0.035) 1px, transparent 1px);
+  background-size: 16rem 16rem, 16rem 16rem, 2rem 2rem, 2rem 2rem;
+}
+.theme-archive .bd-band {
+  left: 0;
+  right: 0;
+  top: -30vh;
+  height: 30vh;
+  background: linear-gradient(to bottom, transparent, rgba(var(--dust-rgb), 0.1), transparent);
+  animation: arc-band 16s linear infinite;
+}
+@keyframes arc-band {
+  0% { transform: translateY(0); }
+  55%, 100% { transform: translateY(165vh); }
+}
+.theme-archive .bd-glitch { inset: 0; z-index: 6; }
+.theme-archive .bd-glitch .slice { position: absolute; left: 0; right: 0; }
+.theme-archive .bd-glitch .slice.inv { backdrop-filter: invert(1) hue-rotate(180deg); }
+.theme-archive .bd-glitch .slice.shift { backdrop-filter: brightness(1.25) contrast(1.4); border-top: 1px solid rgba(var(--accent-rgb), 0.8); }
+body.theme-archive.glitching .stage { animation: arc-jitter 0.28s steps(3) 1; }
+@keyframes arc-jitter {
+  0% { transform: translate(0.5rem, 0) skewX(-2deg); filter: drop-shadow(0.3rem 0 rgba(var(--accent-rgb), 0.55)); }
+  50% { transform: translate(-0.35rem, 0.12rem); filter: drop-shadow(-0.25rem 0 rgba(90, 160, 190, 0.45)); }
+  100% { transform: none; filter: none; }
+}
+.theme-archive .bd-grain { inset: -50%; z-index: 7; opacity: 0.06; animation: arc-grain 0.9s steps(4) infinite; }
+@keyframes arc-grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-4%, 3%); }
+  50% { transform: translate(3%, -5%); }
+  75% { transform: translate(-2%, 4%); }
+  100% { transform: translate(0, 0); }
+}
+.theme-archive .bd-lines { inset: 0; z-index: 7; background: repeating-linear-gradient(to bottom, var(--shade) 0 1px, transparent 1px 3px); }
+.theme-archive .bd-vignette { inset: 0; z-index: 8; background: radial-gradient(ellipse at center, transparent 55%, var(--vignette) 100%); }
+.theme-archive .backdrop:not(.fx) .bd-band,
+.theme-archive .backdrop:not(.fx) .bd-grain,
+.theme-archive .backdrop:not(.fx) .bd-lines,
+.theme-archive .backdrop:not(.fx) .bd-glitch { display: none; }
+
+/* ---------- board ---------- */
+
+.theme-archive .board-head { gap: 1.6rem; margin-bottom: 1.6rem; }
+.theme-archive .board-title {
+  gap: 0.8rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.theme-archive .board-title .sq { margin-right: 0; }
+.theme-archive .board-title::after { content: ""; flex: 1; height: 1px; background: var(--ink-3); }
+
+.theme-archive .board-views { gap: 0.7rem; }
+.theme-archive .board-view {
+  position: relative;
+  height: 2.2rem;
+  padding: 0 1rem 0 1.9rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: var(--paper);
+  box-shadow: 0.25rem 0.25rem 0 var(--drop);
+  transition: background 0.2s, color 0.2s;
+}
+.theme-archive .board-view::before {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-top: -0.225rem;
+  background: currentColor;
+}
+.theme-archive .board-view.is-active { background: var(--ink); color: var(--hl-text); }
+
+.theme-archive .clock { line-height: 1; }
+.theme-archive .clock-time { font-size: 2.6rem; letter-spacing: 0.12em; }
+.theme-archive .clock-date { margin-top: 0.35rem; font-size: 0.72rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-2); }
+
+.theme-archive .board-sections { gap: 1.8rem; }
+
+.theme-archive .section {
+  background: var(--paper);
+  box-shadow: 0.35rem 0.35rem 0 var(--drop);
+  animation: arc-reveal 0.9s var(--ease) both;
+  animation-delay: calc(var(--n, 0) * 90ms);
+}
+.theme-archive .section::before,
+.theme-archive .section::after {
+  content: "";
+  position: absolute;
+  width: 1.4rem;
+  height: 1.4rem;
+  pointer-events: none;
+}
+.theme-archive .section::before { left: -0.6rem; top: -0.6rem; border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); }
+.theme-archive .section::after { right: -0.6rem; bottom: -0.6rem; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.theme-archive .section-head {
+  height: 2.3rem;
+  padding: 0 1.1rem;
+  background: var(--head);
+  font-size: 0.9rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+.theme-archive .section-tiles { gap: 0.6rem; padding: 1rem 1.1rem 1.1rem; grid-auto-rows: 4.3rem; }
+
+@keyframes arc-reveal {
+  from { clip-path: inset(-1rem -1rem 100% -1rem); opacity: 0.3; }
+  60% { opacity: 1; }
+  to { clip-path: inset(-1rem); opacity: 1; }
+}
+
+/* ---------- tiles ---------- */
+
+.theme-archive .tile {
+  padding: 0.65rem 0.9rem 0.6rem 2rem;
+  border: 1px solid var(--ink-3);
+  background: rgba(var(--paper-rgb), 0.35);
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+}
+.theme-archive .tile-marker {
+  position: absolute;
+  left: 0.8rem;
+  top: 0.95rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+}
+.theme-archive .tile.is-on .tile-marker { background: var(--tile-color, currentColor); outline: 1px solid currentColor; }
+.theme-archive .tile-name { font-size: 0.74rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-2); }
+.theme-archive .tile-state { font-size: 1.2rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.theme-archive .tile-value { font-size: 1.55rem; letter-spacing: 0.08em; text-transform: none; }
+.theme-archive .tile-unit { margin-left: 0.35em; font-size: 0.75rem; letter-spacing: 0.16em; color: var(--ink-2); }
+
+.theme-archive .tile.is-clickable:hover { border-color: var(--ink); transform: translateX(0.2rem); }
+.theme-archive .tile.is-on {
+  background: var(--ink);
+  color: var(--hl-text);
+  border-color: var(--ink);
+  box-shadow: 0.25rem 0.25rem 0 var(--drop);
+}
+.theme-archive .tile.is-on .tile-name,
+.theme-archive .tile.is-on .tile-unit { color: rgba(var(--paper-rgb), 0.7); }
+.theme-archive.variant-dark .tile.is-on .tile-name,
+.theme-archive.variant-dark .tile.is-on .tile-unit { color: rgba(var(--paper-rgb), 0.75); }
+/* Bracket lines above and below an active tile, like a selected terminal row. */
+.theme-archive .tile-slot:has(.tile.is-on)::after {
+  content: "";
+  position: absolute;
+  left: -0.3rem;
+  right: -0.3rem;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  pointer-events: none;
+}
+.theme-archive .tile.is-unavailable { opacity: 0.45; border-style: dashed; }
+
+.theme-archive .tile-bar { height: 0.9rem; margin: 0 0 -0.15rem; }
+.theme-archive .tile-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: currentColor; opacity: 0.3; }
+.theme-archive .tile-bar-fill { top: calc(50% - 1px); height: 2px; background: currentColor; transition: width 0.25s var(--ease); }
+.theme-archive .tile-bar.is-dragging .tile-bar-fill { transition: none; }
+.theme-archive .tile-bar-fill::after {
+  content: "";
+  position: absolute;
+  right: -0.25rem;
+  top: -0.2rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+}
+
+.theme-archive .tile-toggle { right: 0.9rem; top: 50%; width: 1rem; height: 1rem; margin-top: -0.5rem; border: 1px solid currentColor; }
+.theme-archive .tile-toggle i { position: absolute; inset: 0.2rem; background: currentColor; transform: scale(0); transition: transform 0.2s var(--ease); }
+.theme-archive .tile.is-on .tile-toggle i { transform: scale(1); }
+
+.theme-archive .tile-spark { right: 0.7rem; bottom: 0.55rem; width: 45%; height: 45%; }
+.theme-archive .tile-spark path { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: 0.45; }
+
+/* A wipe line and flicker on every state change (and when a tile first appears). */
+.theme-archive .tile-pulse { animation: arc-flicker 0.32s steps(1) 1; }
+.theme-archive .tile-pulse::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 0;
+  background: currentColor;
+  animation: arc-wipe 0.45s ease-out 1 forwards;
+}
+@keyframes arc-flicker {
+  0% { background: rgba(var(--ink-rgb), 0.25); }
+  25% { background: transparent; }
+  45% { background: rgba(var(--ink-rgb), 0.15); }
+  65% { background: transparent; }
+}
+@keyframes arc-wipe {
+  from { top: 0; opacity: 1; }
+  to { top: 100%; opacity: 0; }
+}
+
+/* ---------- view switch: bars sweep across the board ---------- */
+
+.theme-archive .transit i {
+  position: absolute;
+  left: 0;
+  top: calc(var(--i) * 12.5%);
+  width: 100%;
+  height: 12.6%;
+  background: var(--ink);
+  transform: translateX(-101%);
+  animation: arc-t-in 0.22s cubic-bezier(0.7, 0, 0.3, 1) forwards, arc-t-out 0.22s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+  animation-delay: calc(var(--i) * 0.018s), calc(0.4s + var(--i) * 0.018s);
+}
+@keyframes arc-t-in { from { transform: translateX(-101%); } to { transform: none; } }
+@keyframes arc-t-out { from { transform: none; } to { transform: translateX(101%); } }
+
+/* ---------- boot ---------- */
+
+.theme-archive .boot { --bt-rgb: 218, 212, 187; color: rgb(var(--bt-rgb)); letter-spacing: 0.12em; background: #0d0c0a; }
+.theme-archive .boot.is-leaving { background: transparent; }
+.theme-archive .boot-bands i { background: #0d0c0a; }
+.theme-archive .boot.is-leaving .boot-bands i { animation: arc-t-out 0.32s cubic-bezier(0.7, 0, 0.3, 1) forwards; animation-delay: calc(0.15s + var(--i) * 0.035s); }
+.theme-archive .boot-body { left: 7rem; top: 6rem; width: min(50rem, calc(100% - 9rem)); transition: opacity 0.18s linear; }
+.theme-archive .boot.is-leaving .boot-body { opacity: 0; }
+.theme-archive .boot-head { height: 1.7rem; font-size: 1.15rem; }
+.theme-archive .boot-cursor {
+  display: inline-block;
+  width: 0.55rem;
+  height: 1.05rem;
+  margin-left: 0.3rem;
+  vertical-align: -0.12rem;
+  background: currentColor;
+  animation: arc-blink 1s steps(2) infinite;
+}
+@keyframes arc-blink { 50% { opacity: 0; } }
+.theme-archive .boot-rule { height: 1px; margin: 1rem 0 1.3rem; background: rgba(var(--bt-rgb), 0.45); transform-origin: left; animation: arc-grow 0.5s var(--ease) both; }
+@keyframes arc-grow { from { transform: scaleX(0); } }
+.theme-archive .boot-row { font-size: 1rem; line-height: 1.95; text-transform: uppercase; }
+.theme-archive .boot-dots { min-width: 1.5rem; margin: 0 0.8rem; border-bottom: 1px dotted rgba(var(--bt-rgb), 0.45); transform-origin: left; animation: arc-grow 0.4s 0.2s var(--ease) both; }
+.theme-archive .boot-result { min-width: 8rem; text-align: right; }
+.theme-archive .boot-row.is-wait .boot-result { opacity: 0.45; animation: arc-blink 1s steps(2) infinite; }
+.theme-archive .boot-row.is-fail .boot-result { color: rgb(var(--accent-rgb)); }
+.theme-archive .boot-row.is-final { margin-top: 0.7rem; }
+.theme-archive .boot-row.is-final .boot-label { padding: 0 0.7rem; background: rgb(var(--bt-rgb)); color: #0d0c0a; animation: arc-flicker-text 0.4s steps(1) 1; }
+@keyframes arc-flicker-text { 0% { opacity: 0.25; } 25% { opacity: 1; } 45% { opacity: 0.4; } 60%, 100% { opacity: 1; } }
+
+/* ---------- notices and status ---------- */
+
+.theme-archive .notice { background: var(--paper); box-shadow: 0.35rem 0.35rem 0 var(--drop); animation: arc-reveal 0.9s var(--ease) both; }
+.theme-archive .notice-head {
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 1.1rem;
+  background: var(--head);
+  font-size: 1rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+.theme-archive .notice-body { padding: 1.2rem 1.4rem 0.6rem; font-size: 0.95rem; line-height: 1.6; letter-spacing: 0.06em; }
+
+.theme-archive .status-line { font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-2); }
+.theme-archive .status-connecting .sq,
+.theme-archive .status-disconnected .sq { animation: arc-blink 1s steps(2) infinite; }
+.theme-archive .status-disconnected { color: rgb(var(--accent-rgb)); }

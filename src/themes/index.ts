@@ -1,0 +1,29 @@
+import { archive } from "./archive";
+
+/**
+ * A theme is CSS scoped under `body.theme-<id>` plus this object. Tiles and layout never know
+ * which theme is active: they render the same semantic markup and the theme restyles it.
+ */
+export interface Theme {
+  id: string;
+  label: string;
+  /** Characters per second for typed text (boot lines, view titles); 0 = show at once. */
+  typeCps: number;
+  /** How long a view switch keeps the old view covered before swapping, in ms (0 = instant). */
+  switchCoverMs: number;
+  /** Starts ambient effects (glitches, noise) in the backdrop; returns a cleanup. */
+  ambient?(backdrop: HTMLElement): () => void;
+}
+
+export const themes: Record<string, Theme> = { archive };
+
+export function getTheme(id: string): Theme {
+  return themes[id] ?? archive;
+}
+
+export function isDarkNow(variant: string, now = new Date()): boolean {
+  if (variant === "dark") return true;
+  if (variant === "light") return false;
+  const h = now.getHours();
+  return h < 7 || h >= 19;
+}

@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { boardEntities, normalizeConfig, pickBoard } from "../src/config/model";
+
+describe("normalizeConfig", () => {
+  it("fills defaults and clamps values", () => {
+    const c = normalizeConfig({
+      boards: [{ name: "Desk", columns: 99, views: [{ sections: [{ tiles: [{ type: "light", entity: "light.a", size: { w: 9, h: 0 } }, {}] }] }] }],
+      junk: true,
+    });
+    expect(c.version).toBe(1);
+    const b = c.boards[0];
+    expect(b.columns).toBe(6);
+    const [t1, t2] = b.views[0].sections[0].tiles;
+    expect(t1).toMatchObject({ type: "light", entity: "light.a", size: { w: 4, h: 1 }, options: {} });
+    expect(t2).toMatchObject({ type: "entity", size: { w: 2, h: 1 } });
+    expect(t1.id).toMatch(/\w+/);
+    expect("junk" in c).toBe(false);
+  });
+
+  it("survives garbage", () => {
+    expect(normalizeConfig(null)).toEqual({ version: 1, boards: [] });
+    expect(normalizeConfig({ boards: "x" })).toEqual({ version: 1, boards: [] });
+  });
+
+  it("picks a board by name and lists its entities", () => {
+    const c = normalizeConfig({
+      boards: [
+        { id: "a", name: "Left", views: [] },
+        { id: "b", name: "Desk", views: [{ sections: [{ tiles: [{ entity: "z.b" }, { entity: "a.a" }, { entity: "z.b" }, {}] }] }] },
+      ],
+    });
+    expect(pickBoard(c, " desk ")!.id).toBe("b");
+    expect(pickBoard(c, "nope")!.id).toBe("a");
+    expect(pickBoard(c, "")!.id).toBe("a");
+    expect(boardEntities(pickBoard(c, "desk")!)).toEqual(["a.a", "z.b"]);
+  });
+});

@@ -1,0 +1,43 @@
+import * as esbuild from "esbuild";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+
+const watch = process.argv.includes("--watch");
+const dev = watch || process.argv.includes("--dev");
+const out = "dist";
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+
+function copyStatic() {
+  let html = readFileSync("static/index.html", "utf8");
+  // dev.local.js (gitignored) can preset the HA URL and token while testing; never in release builds.
+  html = html.replace("<!--DEV-->", dev ? '<script src="dev.local.js"></script>' : "");
+  writeFileSync(`${out}/index.html`, html);
+  cpSync("static/project.json", `${out}/project.json`);
+  cpSync("LICENSE", `${out}/LICENSE`);
+  cpSync("THIRD_PARTY_NOTICES.md", `${out}/THIRD_PARTY_NOTICES.md`);
+}
+
+const options = {
+  entryPoints: { app: "src/main.tsx" },
+  bundle: true,
+  outdir: out,
+  format: "iife",
+  target: "chrome120",
+  minify: !dev,
+  sourcemap: dev ? "inline" : false,
+  legalComments: "eof",
+  define: { "import.meta.env.DEV": JSON.stringify(dev) },
+  logLevel: "info",
+};
+
+copyStatic();
+if (watch) {
+  const ctx = await esbuild.context({
+    ...options,
+    plugins: [{ name: "static", setup: b => b.onEnd(copyStatic) }],
+  });
+  await ctx.watch();
+} else {
+  await esbuild.build(options);
+}

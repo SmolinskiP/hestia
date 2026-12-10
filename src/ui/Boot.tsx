@@ -1,0 +1,58 @@
+import { useEffect, useState } from "preact/hooks";
+import type { BootStep } from "../app";
+import { t } from "../i18n";
+import type { Theme } from "../themes";
+import { TypeText } from "./TypeText";
+
+const MIN_SHOW_MS = 1400;
+
+/** Start-up overlay listing real connection steps; themes style it (Archive: terminal bands). */
+export function Boot({ theme, steps, done, onGone }: { theme: Theme; steps: BootStep[]; done: boolean; onGone: () => void }) {
+  const [t0] = useState(() => performance.now());
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (!done || leaving) return;
+    const wait = Math.max(0, MIN_SHOW_MS - (performance.now() - t0)) + 500;
+    const id = setTimeout(() => setLeaving(true), wait);
+    return () => clearTimeout(id);
+  }, [done]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const id = setTimeout(onGone, 900);
+    return () => clearTimeout(id);
+  }, [leaving]);
+
+  return (
+    <div class={"boot" + (leaving ? " is-leaving" : "")} aria-hidden="true">
+      <div class="boot-bands">
+        {Array.from({ length: 8 }, (_, i) => (
+          <i key={i} style={{ "--i": i }} />
+        ))}
+      </div>
+      <div class="boot-body">
+        <div class="boot-head">
+          <span class="sq" />
+          <TypeText text="HOME ASSISTANT // WALLPAPER" cps={theme.typeCps} />
+          <span class="boot-cursor" />
+        </div>
+        <div class="boot-rule" />
+        {steps.map((s, i) => (
+          <div class={`boot-row is-${s.state}`} key={i}>
+            <span class="boot-label">
+              <TypeText text={s.label.toUpperCase()} cps={theme.typeCps} />
+            </span>
+            <span class="boot-dots" />
+            <span class="boot-result">{s.state === "wait" ? t("boot.wait") : s.result}</span>
+          </div>
+        ))}
+        {done && (
+          <div class="boot-row is-final">
+            <span class="boot-label">{t("boot.ready").toUpperCase()}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
