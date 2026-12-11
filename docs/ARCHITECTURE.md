@@ -199,3 +199,11 @@ więc działają w każdym języku, który ma HA.
 5. Kreator startowy (import z Lovelace, z pokoi).
 6. Workshop: podgląd, opis z sekcją bezpieczeństwa; potem opcjonalny pomocnik
    (token poza tapetą, przyciski mediów, „Ten PC” ze statystykami jak w YoRHa).
+
+## Onyx i kalendarz
+
+- **Onyx** — nowoczesny dashboard analityczny: prawie czarne karty z delikatnym światłem u góry, jeden jasny akcent z poświatą (wykresy, pierścienie, przełączniki), drugi akcent dla kolejnych serii, zakładki jako pigułki, duże lekkie cyfry. Opcje: dwa akcenty, zaokrąglenie, siła poświaty, tło (poświata / jedwab / gładkie). Wykresy dostają gradient pod linią przez `fill: var(--grad)`.
+- **Kafelek „Kalendarz”** — do 4 kalendarzy HA, widok listy (dni do przodu) albo miesiąca z kropkami i listą wybranego dnia. Dane z `calendar.get_events` (`return_response`), odświeżane co 5 min, przy zmianie stanu kalendarza i po ponownym połączeniu. Tylko odczyt.
+- **Pasek jako pierścień** — styl `ring` kafelka „Pasek”, dostępny w każdym motywie.
+- **Przeciąganie** (suwaki, jasność, kafelki w edytorze) śledzi ruch na całym oknie zamiast `setPointerCapture`, które w WE gubi ruchy przy wciśniętym przycisku.
+

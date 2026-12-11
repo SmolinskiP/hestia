@@ -1,4 +1,5 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { trackDrag } from "../ui/drag";
 import { isUnavailable } from "../ha/entities";
 import { t } from "../i18n";
 import { Slider } from "../ui/Slider";
@@ -12,12 +13,8 @@ function LightTile({ tile, ent, ctx }: TileProps) {
   const rgb: number[] | undefined = ent?.attributes.rgb_color;
   const [drag, setDrag] = useState<number | null>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const pointer = useRef<number | null>(null);
-  const cancel = (e: PointerEvent) => {
-    if (e.pointerId !== pointer.current) return;
-    pointer.current = null;
-    setDrag(null);
-  };
+  const active = useRef<(() => void) | null>(null);
+  useEffect(() => () => active.current?.(), []);
   const usable = !ctx.readOnly && !isUnavailable(ent);
 
   const pctAt = (x: number) => {
@@ -26,21 +23,22 @@ function LightTile({ tile, ent, ctx }: TileProps) {
   };
 
   const onDown = (e: PointerEvent) => {
-    if (!usable || e.button !== 0 || pointer.current !== null) return;
+    if (!usable || e.button !== 0 || active.current) return;
     e.stopPropagation();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    pointer.current = e.pointerId;
+    e.preventDefault();
     setDrag(pctAt(e.clientX));
-  };
-  const onMove = (e: PointerEvent) => {
-    if (e.pointerId === pointer.current) setDrag(pctAt(e.clientX));
-  };
-  const onUp = (e: PointerEvent) => {
-    if (e.pointerId !== pointer.current) return;
-    pointer.current = null;
-    e.stopPropagation();
-    ctx.act("turn_on", { brightness_pct: pctAt(e.clientX) }).catch(() => {});
-    setDrag(null);
+    active.current = trackDrag({
+      move: x => setDrag(pctAt(x)),
+      up: x => {
+        active.current = null;
+        ctx.act("turn_on", { brightness_pct: pctAt(x) }).catch(() => {});
+        setDrag(null);
+      },
+      cancel: () => {
+        active.current = null;
+        setDrag(null);
+      },
+    });
   };
 
   const shown = drag ?? pct;
@@ -61,10 +59,7 @@ function LightTile({ tile, ent, ctx }: TileProps) {
           class={"tile-bar" + (drag !== null ? " is-dragging" : "")}
           ref={bar}
           onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={cancel}
-          onLostPointerCapture={cancel}
+          onPointerUp={e => e.stopPropagation()}
           onClick={e => e.stopPropagation()}
         >
           <div class="tile-bar-fill" style={{ width: `${shown}%` }} />

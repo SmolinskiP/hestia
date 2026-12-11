@@ -106,3 +106,22 @@ describe("chart area", async () => {
     expect(range([[1, NaN]]).every(Number.isFinite)).toBe(false);
   });
 });
+
+describe("calendar", async () => {
+  const { parseWhen, toEvents, onDay } = await import("../src/ha/calendar");
+  it("reads all-day dates as local days and sorts all-day first", () => {
+    expect(parseWhen("2026-12-11")).toEqual({ date: new Date(2026, 11, 11), allDay: true });
+    const ev = toEvents(["calendar.a"], { "calendar.a": { events: [
+      { start: "2026-12-11T18:00:00+01:00", end: "2026-12-11T19:00:00+01:00", summary: "B" },
+      { start: "2026-12-11", end: "2026-12-12", summary: "A" },
+      { start: "bad", end: "bad", summary: "X" },
+    ] } });
+    expect(ev.map(e => e.summary)).toEqual(["A", "B"]);
+  });
+  it("places events on the days they cover, with an exclusive end", () => {
+    const [allDay] = toEvents(["c"], { c: { events: [{ start: "2026-12-11", end: "2026-12-13" }] } });
+    expect(onDay(allDay, new Date(2026, 11, 11))).toBe(true);
+    expect(onDay(allDay, new Date(2026, 11, 12))).toBe(true);
+    expect(onDay(allDay, new Date(2026, 11, 13))).toBe(false);
+  });
+});

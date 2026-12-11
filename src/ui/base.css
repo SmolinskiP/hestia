@@ -55,9 +55,14 @@ p { margin: 0 0 0.8em; }
 .tile-more { position: absolute; right: 0; top: 0; }
 
 /* Over the board's column but sized to the screen, so tall windows are never cut by a short board. */
-.details-scrim { top: 0; bottom: 0; width: var(--board-w); z-index: 4; display: flex; align-items: center; justify-content: center; padding: 4vh 0; }
+/* The bottom padding keeps windows clear of the Windows taskbar, which sits on top of the wallpaper. */
+.details-scrim { top: 0; bottom: 0; width: var(--board-w); z-index: 4; display: flex; align-items: center; justify-content: center; padding: 4vh 0 calc(3.5rem + 2vh); }
 .details { position: relative; width: min(32rem, 92%); max-height: 100%; display: flex; flex-direction: column; }
-.details-body { overflow-y: auto; scrollbar-width: none; }
+.details-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-line) transparent; min-height: 0; }
+.details-body::-webkit-scrollbar { width: 0.55rem; }
+.details-body::-webkit-scrollbar-thumb { background: var(--ui-line); border-radius: 0.3rem; }
+.details-body::-webkit-scrollbar-thumb:hover { background: var(--ui-fg-2); }
+.ed-tabs { flex-direction: row !important; flex-wrap: wrap; gap: 0.4rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--ui-line); }
 .details-head { display: flex; align-items: center; flex: none; }
 .details-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .details-row { display: flex; justify-content: space-between; gap: 1rem; }
@@ -287,3 +292,44 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .ed-hex i { width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
 .tile.tile--button.is-unsupported { opacity: 0.45; }
 .ed-warn-text { color: var(--ui-accent); white-space: normal; }
+/* A taller invisible grab area than the drawn track, so the thumb is easy to catch. */
+.slider-track::after { content: ""; position: absolute; left: -0.4rem; right: -0.4rem; top: -0.6rem; bottom: -0.6rem; }
+.tile-bar { touch-action: none; }
+
+/* Calendar */
+.tile--calendar { justify-content: flex-start; }
+.cal-agenda, .cal-month { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin-top: 0.35rem; gap: 0.45rem; }
+.cal-day { display: flex; flex-direction: column; gap: 0.15rem; }
+.cal-day-head { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+.cal-event { display: grid; grid-template-columns: auto 5.6rem 1fr; align-items: baseline; gap: 0.45rem; font-size: 0.78rem; min-width: 0; }
+.cal-dot { display: inline-block; width: 0.42rem; height: 0.42rem; border-radius: 50%; background: currentColor; align-self: center; }
+.series-1 .cal-dot, .cal-dot.series-1 { opacity: 0.7; }
+.series-2 .cal-dot, .cal-dot.series-2 { opacity: 0.45; }
+.series-3 .cal-dot, .cal-dot.series-3 { opacity: 0.3; }
+.cal-time { opacity: 0.65; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cal-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-empty { font-size: 0.78rem; opacity: 0.55; margin-top: 0.3rem; }
+.cal-month-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; text-transform: capitalize; }
+.cal-nav { all: unset; cursor: pointer; padding: 0 0.5rem; font-size: 1.1rem; line-height: 1; opacity: 0.7; }
+.cal-nav:hover { opacity: 1; }
+.cal-nav:disabled { cursor: default; opacity: 0.3; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.12rem; text-align: center; }
+.cal-wd { font-size: 0.6rem; opacity: 0.5; text-transform: uppercase; padding-bottom: 0.1rem; }
+.cal-cell { all: unset; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.08rem; min-height: 1.55rem; font-size: 0.72rem; cursor: pointer; border-radius: var(--ui-radius, 0); font-variant-numeric: tabular-nums; }
+.cal-cell:disabled { cursor: default; }
+.cal-cell.is-out { opacity: 0.3; }
+.cal-cell.is-today .cal-num { font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+.cal-cell.is-picked { background: var(--ui-line); }
+.cal-marks { display: flex; gap: 0.12rem; height: 0.3rem; }
+.cal-marks .cal-dot { width: 0.28rem; height: 0.28rem; }
+.cal-picked { display: flex; flex-direction: column; gap: 0.15rem; min-height: 0; overflow: hidden; border-top: 1px solid var(--ui-line); padding-top: 0.35rem; }
+
+/* Gauge as a ring: the value in the middle of the arc. */
+.tile--gauge.is-ring { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); justify-items: center; }
+.tile--gauge.is-ring .tile-name { justify-self: stretch; }
+.tile-ring { grid-column: 1; grid-row: 2; width: auto; height: 100%; max-width: 100%; aspect-ratio: 1; min-height: 0; overflow: visible; }
+.tile--gauge.is-ring .tile-gauge-value { grid-column: 1; grid-row: 2; align-self: center; font-size: 1.35rem; }
+.tile-ring circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+.tile-ring-track { stroke: currentColor; opacity: 0.14; }
+.tile-ring-fill { stroke: var(--tile-accent, currentColor); transition: stroke-dasharray 0.4s ease; }
+.tile.is-warn .tile-ring-fill { stroke: var(--ui-accent); }

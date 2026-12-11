@@ -12,6 +12,7 @@ import { play } from "../sound";
 import type { Theme } from "../themes";
 import { tileCtx, tileType } from "../tiles/registry";
 import { Clock } from "./Clock";
+import { trackDrag } from "./drag";
 import { openTile } from "./Details";
 
 export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean; starter: boolean; canEdit: boolean }) {
@@ -356,39 +357,38 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
   const d = drag.value;
   const isDragged = d?.path.tile === tile.id && d.path.section === section;
   const isDrop = d && !isDragged && d.over?.section === section && d.over.before === tile.id;
-  const press = useRef<{ x: number; y: number; id: number } | null>(null);
+  const active = useRef<(() => void) | null>(null);
+  useEffect(() => () => active.current?.(), []);
 
   const onDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    press.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-  };
-  const onMove = (e: PointerEvent) => {
-    const p = press.current;
-    if (!p || p.id !== e.pointerId) return;
-    if (!drag.value && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+    if (e.button !== 0 || active.current) return;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
     const name = (e.currentTarget as HTMLElement).parentElement?.querySelector(".tile-name")?.textContent ?? "";
-    drag.value = { path, x: e.clientX, y: e.clientY, name, over: dropTarget(e.clientX, e.clientY) };
-  };
-  const onUp = (e: PointerEvent) => {
-    const p = press.current;
-    if (!p || p.id !== e.pointerId) return;
-    press.current = null;
-    const dd = drag.value;
-    drag.value = null;
-    if (dd) {
-      if (dd.over) {
-        play("select");
-        moveTile(path, dd.over.section, dd.over.before);
-      }
-      return;
-    }
-    play("cursor");
-    selected.value = isSelected ? null : path;
-  };
-  const onCancel = () => {
-    press.current = null;
-    drag.value = null;
+    active.current = trackDrag({
+      move: (x, y) => {
+        if (!drag.value && Math.hypot(x - x0, y - y0) < 6) return;
+        drag.value = { path, x, y, name, over: dropTarget(x, y) };
+      },
+      up: () => {
+        active.current = null;
+        const dd = drag.value;
+        drag.value = null;
+        if (dd) {
+          if (dd.over) {
+            play("select");
+            moveTile(path, dd.over.section, dd.over.before);
+          }
+          return;
+        }
+        play("cursor");
+        selected.value = isSelected ? null : path;
+      },
+      cancel: () => {
+        active.current = null;
+        drag.value = null;
+      },
+    });
   };
 
   return (
@@ -415,9 +415,9 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
         )}
       />
       {editing && (
-        <div class="ed-tile" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onLostPointerCapture={onCancel}>
+        <div class="ed-tile" onPointerDown={onDown}>
           {isSelected && (
-            <div class="ed-tile-tools" onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
+            <div class="ed-tile-tools" onPointerDown={e => e.stopPropagation()}>
               <button class="ed-btn" onClick={() => openPanel({ kind: "tile", view, section, tile: tile.id })}>
                 {t("editor.change")}
               </button>

@@ -1,3 +1,4 @@
+import { useRef } from "preact/hooks";
 import { entity } from "../ha/store";
 import { isEntityId } from "../config/model";
 import { areaPath, linePath, range, recent, useSeries } from "../ha/history";
@@ -10,7 +11,11 @@ const W = 300;
 const H = 100;
 
 /** History of up to four numeric entities as lines; one scale when they share a unit, else one each. */
+let gradients = 0;
+
 function ChartTile({ tile, ent, ctx }: TileProps) {
+  // Themes that want a fading area use `fill: var(--grad)`; the id is unique per mounted chart.
+  const grad = useRef(`haw-grad-${++gradients}`).current;
   const extra = Array.isArray(tile.options.entities) ? (tile.options.entities as unknown[]).filter(isEntityId) : [];
   const ids = [...new Set([tile.entity, ...extra].filter((x): x is string => !!x))].slice(0, 4);
   const period = typeof tile.options.period === "string" && PERIODS[tile.options.period] ? tile.options.period : "24h";
@@ -38,7 +43,13 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
             <span>{formatNumber(gmin - pad, dp)}</span>
           </div>
         )}
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ "--grad": `url(#${grad})` }}>
+          <defs>
+            <linearGradient id={grad} class="series series-0" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="currentColor" style={{ stopOpacity: "var(--area-top, 0.35)" }} />
+              <stop offset="1" stop-color="currentColor" style={{ stopOpacity: "var(--area-bottom, 0)" }} />
+            </linearGradient>
+          </defs>
           <path class="tile-chart-grid" d={`M0,${H / 4}H${W}M0,${H / 2}H${W}M0,${(3 * H) / 4}H${W}`} vector-effect="non-scaling-stroke" />
           {pts.map((p, i) => {
             const d = linePath(p, now, seconds, W, H, scale);

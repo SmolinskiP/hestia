@@ -1,4 +1,5 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { trackDrag } from "./drag";
 
 /**
  * Horizontal drag slider. `onInput` follows the pointer, `onChange` fires once on release
@@ -18,11 +19,8 @@ export function Slider(props: {
   const { min, max, step = 1 } = props;
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
-  const pointer = useRef<number | null>(null);
-  const cancel = () => {
-    pointer.current = null;
-    setDrag(null);
-  };
+  const active = useRef<(() => void) | null>(null);
+  useEffect(() => () => active.current?.(), []);
 
   const at = (x: number) => {
     const r = ref.current!.getBoundingClientRect();
@@ -43,20 +41,22 @@ export function Slider(props: {
         ref={ref}
         style={props.track ? { "--track": props.track } : undefined}
         onPointerDown={e => {
-          if (props.disabled || e.button !== 0 || pointer.current !== null) return;
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          pointer.current = e.pointerId;
+          if (props.disabled || e.button !== 0 || active.current) return;
+          e.preventDefault();
           setDrag(at(e.clientX));
+          active.current = trackDrag({
+            move: x => setDrag(at(x)),
+            up: x => {
+              active.current = null;
+              props.onChange(at(x));
+              setDrag(null);
+            },
+            cancel: () => {
+              active.current = null;
+              setDrag(null);
+            },
+          });
         }}
-        onPointerMove={e => e.pointerId === pointer.current && setDrag(at(e.clientX))}
-        onPointerUp={e => {
-          if (e.pointerId !== pointer.current) return;
-          pointer.current = null;
-          props.onChange(at(e.clientX));
-          setDrag(null);
-        }}
-        onPointerCancel={e => e.pointerId === pointer.current && cancel()}
-        onLostPointerCapture={e => e.pointerId === pointer.current && cancel()}
       >
         <div class="slider-fill" style={{ width: `${pct}%` }} />
         <div class="slider-thumb" style={{ left: `${pct}%` }} />

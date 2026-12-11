@@ -26,7 +26,19 @@ export function gaugeFraction(value: number, min: number, max: number): number {
   return Math.min(1, Math.max(0, (value - min) / (max - min)));
 }
 
-/** A value on a bar from min to max, like the wear of a vacuum's brush or filter. */
+/** A 270° arc open at the bottom; the value sits in its middle (placed by CSS). */
+function GaugeRing({ frac, value, min, max }: { frac: number; value: number; min: number; max: number }) {
+  const r = 42;
+  const len = 2 * Math.PI * r * 0.75;
+  return (
+    <svg class="tile-ring" viewBox="0 0 100 100" role="meter" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}>
+      <circle class="tile-ring-track" cx="50" cy="50" r={r} pathLength={len} stroke-dasharray={`${len} ${len}`} transform="rotate(135 50 50)" />
+      <circle class="tile-ring-fill" cx="50" cy="50" r={r} pathLength={len} stroke-dasharray={`${(frac * len).toFixed(2)} ${len}`} transform="rotate(135 50 50)" />
+    </svg>
+  );
+}
+
+/** A value on a bar or a ring from min to max, like the wear of a vacuum's brush or filter. */
 function GaugeTile({ tile, ent, ctx }: TileProps) {
   const o = tile.options;
   const rawUnit = typeof o.attr === "string" && o.attr ? "" : String(ent?.attributes.unit_of_measurement ?? "");
@@ -42,8 +54,10 @@ function GaugeTile({ tile, ent, ctx }: TileProps) {
   const warn = warnAt !== undefined && Number.isFinite(value) && (o.warnWhen === "above" ? value >= warnAt : value <= warnAt);
   const unit = shown.unit;
   const segmented = o.style !== "solid";
+  const ring = o.style === "ring";
   return (
-    <TileFrame tile={tile} ent={ent} ctx={ctx} class={"tile--gauge" + (warn ? " is-warn" : "")}>
+    <TileFrame tile={tile} ent={ent} ctx={ctx} class={"tile--gauge" + (ring ? " is-ring" : "") + (warn ? " is-warn" : "")}>
+      {ring && <GaugeRing frac={frac} value={value} min={min} max={max} />}
       <div class="tile-gauge-value">
         {Number.isFinite(value) ? (
           <>
@@ -54,9 +68,11 @@ function GaugeTile({ tile, ent, ctx }: TileProps) {
           stateLabel(ent)
         )}
       </div>
-      <div class={"tile-bar tile-gauge" + (segmented ? " is-segmented" : "")} role="meter" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}>
-        <div class="tile-bar-fill" style={{ width: `${(frac * 100).toFixed(1)}%` }} />
-      </div>
+      {!ring && (
+        <div class={"tile-bar tile-gauge" + (segmented ? " is-segmented" : "")} role="meter" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}>
+          <div class="tile-bar-fill" style={{ width: `${(frac * 100).toFixed(1)}%` }} />
+        </div>
+      )}
     </TileFrame>
   );
 }
@@ -102,6 +118,7 @@ export const gaugeTile: TileType = {
       choices: [
         { value: "segments", label: "editor.opt.segments" },
         { value: "solid", label: "editor.opt.solid" },
+        { value: "ring", label: "editor.opt.ring" },
       ],
     },
   ],

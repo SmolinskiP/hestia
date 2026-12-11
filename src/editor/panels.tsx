@@ -116,7 +116,7 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
   const pickType = (type: string) => {
     const tt = tileType(type);
     // A tile not saved yet takes the new type's starting options; saved tiles keep theirs.
-    const next: Tile = work ? { ...structuredClone(work), type, ...(existing ? {} : { options: { ...work.options, ...tt.newOptions } }) } : newTile(type);
+    const next: Tile = work ? { ...structuredClone(work), type, ...(existing ? {} : { options: { ...tt.newOptions, ...work.options } }) } : newTile(type);
     if (tt.needsEntity === false || (next.entity && tt.domains && !tt.domains.includes(domainOf(next.entity)))) next.entity = undefined;
     setWork(next);
     setStep(tt.needsEntity === false || next.entity ? "options" : "entity");
@@ -176,7 +176,8 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
   const ok = (type.needsEntity === false || !!work.entity) && !(type.options ?? []).some(o => (o.kind === "target" || o.kind === "text") && !work.options[o.key]);
   const commit = () => {
     // A button keeps the action it shows, so later feature changes cannot reinterpret it.
-    if (work.type === "button" && !work.options.action && defaultAction(work.entity)) work.options.action = defaultAction(work.entity);
+    const shown = work.type === "button" && !work.options.action ? defaultAction(work.entity, work.entity ? entity(work.entity).value : undefined) : undefined;
+    if (shown) work.options.action = shown;
     if (existing) updateTile({ view, section, tile: existing.id }, tile => Object.assign(tile, work));
     else addTile(view, section, work);
     closePanel();
@@ -364,7 +365,7 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
           case "action": {
             const services = work.entity ? allowedServices(type, domainOf(work.entity), ent) : [];
             const saved = typeof work.options[o.key] === "string" ? (work.options[o.key] as string) : "";
-            const current = saved || defaultAction(work.entity) || services[0];
+            const current = saved || defaultAction(work.entity, ent) || services[0];
             // A saved action the device no longer supports is shown as such, not replaced.
             const lost = !!current && !services.includes(current);
             return (
@@ -522,7 +523,7 @@ function ThemeOptions({ theme, saved }: { theme: Theme; saved: Record<string, un
   return (
     <div class="ed-theme-options">
       <div class="ed-theme-head">
-        <span class="details-label">{t("settings.theme_options", { theme: theme.label })}</span>
+        <span class="details-note">{t("settings.theme_note")}</span>
         <button class="ed-btn" disabled={!saved || !Object.keys(saved).length} onClick={reset}>
           {t("settings.theme_reset")}
         </button>
@@ -596,6 +597,9 @@ function ColorPick(props: { label: string; value: string; swatches: string[]; on
 }
 
 
+/** Which half of the settings panel is open; kept while switching themes. */
+const settingsTab = signal<"general" | "theme">("general");
+
 function SettingsPanel() {
   const s = draft.value?.settings;
   if (!s) return null;
@@ -604,6 +608,9 @@ function SettingsPanel() {
     <Chips value={v} options={[{ value: true, label: t("editor.on") }, { value: false, label: t("editor.off") }]} onPick={x => set({ [key]: x })} />
   );
   const variant = (k: MsgKey) => t(k);
+  const theme = getTheme(s.theme);
+  const hasOwn = !!theme.options?.length;
+  const tab = hasOwn ? settingsTab.value : "general";
   return (
     <Panel title={t("settings.title")}>
       <Row label={t("settings.theme")}>
@@ -620,6 +627,20 @@ function SettingsPanel() {
           }
         />
       </Row>
+      {hasOwn && (
+        <div class="details-chips ed-tabs">
+          <button class={"chip" + (tab === "general" ? " is-active" : "")} onClick={() => (settingsTab.value = "general")}>
+            {t("settings.tab_general")}
+          </button>
+          <button class={"chip" + (tab === "theme" ? " is-active" : "")} onClick={() => (settingsTab.value = "theme")}>
+            {t("settings.tab_theme", { theme: theme.label })}
+          </button>
+        </div>
+      )}
+      {tab === "theme" ? (
+        <ThemeOptions theme={theme} saved={s.themes?.[s.theme]} />
+      ) : (
+        <>
       <Row label={t("settings.variant")}>
         <Chips
           value={s.variant}
@@ -640,8 +661,9 @@ function SettingsPanel() {
       </Row>
       <Row label={t("settings.sounds")}>{onOff(s.sounds, "sounds")}</Row>
       {s.sounds && <Slider label={t("settings.volume")} value={s.volume} min={0} max={100} format={v => `${v}%`} onChange={v => set({ volume: v })} />}
-      <ThemeOptions theme={getTheme(s.theme)} saved={s.themes?.[s.theme]} />
       <p class="details-note">{t("settings.note")}</p>
+        </>
+      )}
     </Panel>
   );
 }

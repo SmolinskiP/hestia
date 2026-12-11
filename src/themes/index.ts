@@ -5,6 +5,7 @@ import { archive } from "./archive";
 import { cyber } from "./cyber";
 import { glass } from "./glass";
 import { graphite } from "./graphite";
+import { onyx } from "./onyx";
 import { hacker } from "./hacker";
 
 /** One setting a theme offers (shown in the settings panel under the theme picker). */
@@ -78,7 +79,7 @@ export function themeValues(theme: Theme, saved: Record<string, unknown> | undef
 
 
 
-export const themes: Record<string, Theme> = { archive, glass, graphite, hacker, cyber };
+export const themes: Record<string, Theme> = { archive, glass, graphite, onyx, hacker, cyber };
 
 export function getTheme(id: string): Theme {
   return Object.hasOwn(themes, id) ? themes[id] : archive;

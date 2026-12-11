@@ -35,6 +35,8 @@ const SEEDS: Seed[] = [
   ["input_boolean.focus", "off", { friendly_name: "Focus mode" }, "office"],
   ["sensor.office_power", "312", { friendly_name: "PC power", unit_of_measurement: "W", device_class: "power" }, "office"],
   ["sensor.office_co2", "780", { friendly_name: "CO₂", unit_of_measurement: "ppm", device_class: "co2" }, "office"],
+  ["calendar.home", "off", { friendly_name: "Home", supported_features: 3 }, "office"],
+  ["calendar.birthdays", "off", { friendly_name: "Birthdays", supported_features: 3 }, "office"],
   ["vacuum.robot", "docked", { friendly_name: "Robot", battery_level: 100, fan_speed: "max", status: "Charging", cleaned_area: 32, cleaning_time: 41 }, "living"],
   ["sensor.robot_main_brush", "127", { friendly_name: "Main brush", unit_of_measurement: "h" }, "living"],
   ["sensor.robot_side_brush", "27", { friendly_name: "Side brush", unit_of_measurement: "h" }, "living"],
@@ -132,6 +134,7 @@ export class DemoConnection implements Connection {
       case "history/history_during_period":
         return this.history(msg.entity_ids as string[]) as T;
       case "call_service":
+        if (msg.domain === "calendar" && msg.service === "get_events") return { response: this.events((msg.target as { entity_id: string[] }).entity_id) } as T;
         this.service(msg.domain as string, msg.service as string, (msg.target as { entity_id: string }).entity_id, (msg.service_data ?? {}) as Record<string, unknown>);
         return null as T;
       default:
@@ -197,6 +200,38 @@ export class DemoConnection implements Connection {
     }
   }
 
+  /** A few events around today, so the calendar tile has something to show. */
+  private events(ids: string[]) {
+    const pl = this.language.startsWith("pl");
+    const day = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const at = (n: number, h: number, m = 0) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      d.setHours(h, m, 0, 0);
+      return d.toISOString();
+    };
+    const all: Record<string, { start: string; end: string; summary: string }[]> = {
+      "calendar.home": [
+        { start: at(0, 18), end: at(0, 19, 30), summary: pl ? "Trening" : "Workout" },
+        { start: at(0, 20, 30), end: at(0, 21), summary: pl ? "Rozmowa z rodzicami" : "Call with parents" },
+        { start: at(1, 9), end: at(1, 10), summary: pl ? "Serwis kotła" : "Boiler service" },
+        { start: day(2), end: day(3), summary: pl ? "Wywóz śmieci" : "Bin collection" },
+        { start: at(3, 17), end: at(3, 18), summary: pl ? "Dentysta" : "Dentist" },
+        { start: at(6, 12), end: at(6, 15), summary: pl ? "Obiad u babci" : "Lunch at grandma's" },
+        { start: day(9), end: day(12), summary: pl ? "Wyjazd w góry" : "Mountain trip" },
+      ],
+      "calendar.birthdays": [
+        { start: day(4), end: day(5), summary: pl ? "Urodziny Ani" : "Anna's birthday" },
+        { start: day(15), end: day(16), summary: pl ? "Urodziny Tomka" : "Tom's birthday" },
+      ],
+    };
+    return Object.fromEntries(ids.map(id => [id, { events: all[id] ?? [] }]));
+  }
+
   private history(ids: string[]) {
     const out: Record<string, { s: string; lu: number }[]> = {};
     const now = Date.now() / 1000;
@@ -255,6 +290,15 @@ function demoConfig(lang: string): Config {
                   link("to-robot", "view:robot"),
                 ],
               },
+              {
+                id: "plan",
+                title: pl ? "Plan" : "Agenda",
+                span: 1,
+                tiles: [
+                  { id: "agenda", type: "calendar", entity: "calendar.home", size: { w: 4, h: 4 }, options: { entities: ["calendar.birthdays"], days: 7 } },
+                  { id: "month", type: "calendar", entity: "calendar.home", size: { w: 4, h: 6 }, options: { entities: ["calendar.birthdays"], mode: "month" } },
+                ],
+              },
             ],
           },
           {
@@ -297,6 +341,8 @@ function demoConfig(lang: string): Config {
                 span: 1,
                 tiles: [
                   { id: "robot-rows", type: "rows", entity: "vacuum.robot", size: { w: 4, h: 3 }, options: { attrs: ["status", "battery_level", "fan_speed", "cleaned_area"] } },
+                  { id: "robot-battery", type: "gauge", entity: "vacuum.robot", size: { w: 2, h: 2 }, options: { attr: "battery_level", style: "ring", unit: "auto", name: pl ? "Bateria" : "Battery" } },
+                  { id: "robot-area", type: "gauge", entity: "vacuum.robot", size: { w: 2, h: 2 }, options: { attr: "cleaned_area", style: "ring", max: 60, unit: "auto", name: pl ? "Powierzchnia" : "Area" } },
                   { id: "wear-main", type: "gauge", entity: "sensor.robot_main_brush", size: { w: 4, h: 1 }, options: { max: 300, warn: 10 } },
                   { id: "wear-side", type: "gauge", entity: "sensor.robot_side_brush", size: { w: 4, h: 1 }, options: { max: 200, warn: 10 } },
                   { id: "wear-filter", type: "gauge", entity: "sensor.robot_filter", size: { w: 4, h: 1 }, options: { max: 150, warn: 10, name: pl ? "Filtr – wymień" : "Filter – replace" } },

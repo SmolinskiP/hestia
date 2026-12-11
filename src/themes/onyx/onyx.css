@@ -1,0 +1,286 @@
+/* Onyx: a modern analytics dashboard. Near-black cards with a soft top light, one bright accent that
+   glows (charts, rings, toggles), a second accent for other series, pill tabs and light numerals. */
+
+body.theme-onyx {
+  --fg-rgb: 236, 238, 241;
+  --accent-rgb: 46, 196, 182;
+  --accent2-rgb: 59, 130, 246;
+  --accent: rgb(var(--accent-rgb));
+  --accent2: rgb(var(--accent2-rgb));
+  --accent-fg: #0b1214;
+  --accent-soft: rgba(var(--accent-rgb), 0.2);
+  --glow-k: 0.6;
+  --bg-a: #0c0d0f;
+  --card: #17181b;
+  --card-top: #1d1f23;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-hi: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.11);
+  --shadow: 0 1rem 2.4rem rgba(0, 0, 0, 0.45);
+  --warn: #ff6b5e;
+  --r: 1.125rem;
+  --ease: cubic-bezier(0.25, 0.9, 0.3, 1);
+  --glow: 0 0 calc(0.9rem * var(--glow-k)) rgba(var(--accent-rgb), calc(0.55 * var(--glow-k)));
+
+  --fg: rgb(var(--fg-rgb));
+  --fg-2: rgba(var(--fg-rgb), 0.52);
+  --fg-3: rgba(var(--fg-rgb), 0.3);
+
+  --ui-fg: var(--fg);
+  --ui-fg-2: var(--fg-2);
+  --ui-line: var(--line-2);
+  --ui-bg: var(--card-top);
+  --ui-hl: var(--bg-a);
+  --ui-accent: var(--warn);
+  --ui-radius: calc(var(--r) * 0.55);
+  --ui-solid: var(--card-top);
+  --tile-accent: var(--accent);
+
+  background: var(--bg-a);
+  color: var(--fg);
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum";
+}
+
+body.theme-onyx.variant-light {
+  --fg-rgb: 22, 24, 29;
+  --bg-a: #e8eaee;
+  --card: #ffffff;
+  --card-top: #ffffff;
+  --surface: rgba(16, 24, 40, 0.035);
+  --surface-hi: rgba(16, 24, 40, 0.06);
+  --line: rgba(16, 24, 40, 0.07);
+  --line-2: rgba(16, 24, 40, 0.12);
+  --shadow: 0 0.6rem 1.8rem rgba(16, 24, 40, 0.08);
+  --warn: #d23c2f;
+  --glow: 0 0 calc(0.7rem * var(--glow-k)) rgba(var(--accent-rgb), calc(0.3 * var(--glow-k)));
+}
+
+/* ---------- backdrop ---------- */
+
+.theme-onyx .bd-base { inset: 0; background: radial-gradient(ellipse 90% 70% at 50% 0%, rgba(var(--fg-rgb), 0.035), transparent 70%), var(--bg-a); }
+.theme-onyx .bd-glow { width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(8vmax); opacity: calc(0.16 * var(--glow-k)); }
+.theme-onyx .bd-glow-a { left: -18vmax; top: -22vmax; background: var(--accent); }
+.theme-onyx .bd-glow-b { right: -22vmax; bottom: -26vmax; background: var(--accent2); }
+.theme-onyx.variant-light .bd-glow { opacity: calc(0.12 * var(--glow-k)); }
+.theme-onyx .bd-glow.is-drifting { animation: on-drift 38s ease-in-out infinite alternate; }
+.theme-onyx .bd-glow-b.is-drifting { animation-duration: 46s; animation-direction: alternate-reverse; }
+@keyframes on-drift { to { transform: translate(8vmax, 6vmax) scale(1.12); } }
+/* Silk: broad soft folds of light, like dark fabric. */
+.theme-onyx .bd-silk { inset: -10%; display: none; opacity: 0.9;
+  background:
+    linear-gradient(115deg, transparent 18%, rgba(var(--fg-rgb), 0.05) 28%, transparent 38%),
+    linear-gradient(160deg, transparent 40%, rgba(var(--fg-rgb), 0.04) 52%, transparent 62%),
+    linear-gradient(100deg, transparent 58%, rgba(var(--fg-rgb), 0.055) 70%, transparent 80%),
+    linear-gradient(140deg, rgba(0, 0, 0, 0.25), transparent 50%, rgba(0, 0, 0, 0.3)); }
+body.theme-onyx[style*="--bg: silk"] .bd-silk { display: block; }
+body.theme-onyx[style*="--bg: silk"] .bd-glow, body.theme-onyx[style*="--bg: plain"] .bd-glow { display: none; }
+
+/* ---------- board ---------- */
+
+.theme-onyx .board-head { gap: 1.4rem; margin-bottom: 1.4rem; }
+.theme-onyx .board-title { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 1.55rem; font-weight: 500; letter-spacing: -0.01em; }
+.theme-onyx .board-title .sq { width: 0.55rem; height: 0.55rem; margin-right: 0.75rem; border-radius: 50%; background: var(--accent); box-shadow: var(--glow); }
+.theme-onyx .board-views { gap: 0.2rem; padding: 0.25rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.theme-onyx .board-view { height: 2rem; padding: 0 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 500; color: var(--fg-2); transition: color 0.25s, background 0.25s, box-shadow 0.25s; }
+.theme-onyx .board-view:hover { color: var(--fg); }
+.theme-onyx .board-view.is-active { background: var(--accent); color: var(--accent-fg); box-shadow: var(--glow); }
+
+.theme-onyx .clock { line-height: 1; text-align: right; }
+.theme-onyx .clock-time { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 2.8rem; font-weight: 300; letter-spacing: -0.02em; }
+.theme-onyx .clock-date { margin-top: 0.35rem; font-size: 0.8rem; color: var(--fg-2); }
+
+.theme-onyx .board-sections { gap: 1.1rem; }
+.theme-onyx .section { border-radius: calc(var(--r) * 1.25); background: linear-gradient(180deg, var(--card-top), var(--card) 4rem); border: 1px solid var(--line); box-shadow: var(--shadow), inset 0 1px 0 rgba(var(--fg-rgb), 0.04); animation: on-in 0.55s var(--ease) both; animation-delay: calc(var(--n, 0) * 50ms); }
+.theme-onyx .section-head { padding: 1.05rem 1.2rem 0; font-size: 1rem; font-weight: 600; color: var(--fg); }
+.theme-onyx .section-head::after { content: "⋯"; margin-left: auto; padding-left: 0.6rem; font-size: 1.1rem; line-height: 1; color: var(--fg-3); }
+.theme-onyx .board.is-editing .section-head::after { display: none; }
+.theme-onyx .section-tiles { gap: 0.6rem; padding: 0.85rem 0.95rem 1rem; grid-auto-rows: 4.6rem; }
+@keyframes on-in { from { opacity: 0; transform: translateY(0.6rem) scale(0.99); } }
+
+/* ---------- tiles ---------- */
+
+.theme-onyx .tile { padding: 0.75rem 0.9rem; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); transition: background 0.3s, border-color 0.3s, box-shadow 0.3s; overflow: hidden; }
+.theme-onyx .tile.is-clickable:hover { background: var(--surface-hi); }
+.theme-onyx .tile.is-clickable:active { transform: scale(0.985); }
+.theme-onyx .tile-marker { display: none; }
+.theme-onyx .tile-name { font-size: 0.78rem; font-weight: 500; color: var(--fg-2); }
+.theme-onyx .tile-state { font-size: 1.02rem; font-weight: 500; }
+.theme-onyx .tile-value { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 1.85rem; font-weight: 300; letter-spacing: -0.015em; }
+.theme-onyx .tile-unit { margin-left: 0.2em; font-size: 0.8rem; font-weight: 400; color: var(--fg-2); }
+/* A lit tile glows from its lower right corner, like the cards it is modelled on. */
+.theme-onyx .tile.is-on { background: radial-gradient(130% 150% at 100% 100%, rgba(var(--tile-rgb, var(--accent-rgb)), calc(0.28 * var(--glow-k) + 0.06)), transparent 62%), var(--surface); border-color: rgba(var(--accent-rgb), 0.28); }
+.theme-onyx .tile.is-on .tile-state { color: var(--accent); }
+.theme-onyx .tile.is-on::before { content: ""; position: absolute; right: 0.9rem; top: 0.9rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tile-color, var(--accent)); box-shadow: 0 0 calc(0.6rem * var(--glow-k)) var(--tile-color, var(--accent)); }
+.theme-onyx .tile.is-unavailable { opacity: 0.38; }
+/* Sensor readings: a thin accent line under the number. */
+.theme-onyx .tile--sensor::after { content: ""; position: absolute; left: 0.9rem; right: 0.9rem; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); opacity: 0.85; box-shadow: var(--glow); }
+
+.theme-onyx .tile-bar { height: 0.32rem; border-radius: 999px; background: rgba(var(--fg-rgb), 0.09); overflow: visible; }
+.theme-onyx .tile-bar-fill { top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.7), var(--accent)); box-shadow: var(--glow); transition: width 0.35s var(--ease); }
+.theme-onyx .tile-bar.is-dragging .tile-bar-fill { transition: none; }
+
+.theme-onyx .tile-toggle { right: 0.9rem; top: 50%; width: 2.4rem; height: 1.35rem; margin-top: -0.675rem; border-radius: 999px; background: rgba(var(--fg-rgb), 0.13); transition: background 0.3s, box-shadow 0.3s; }
+.theme-onyx .tile-toggle i { position: absolute; left: 0.17rem; top: 0.17rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--fg); transition: transform 0.3s var(--ease), background 0.3s; }
+.theme-onyx .tile.is-on .tile-toggle { background: var(--accent); box-shadow: var(--glow); }
+.theme-onyx .tile.is-on .tile-toggle i { transform: translateX(1.05rem); background: var(--accent-fg); }
+
+.theme-onyx .tile-spark { right: 0.8rem; bottom: 0.65rem; width: 44%; height: 44%; }
+.theme-onyx .tile-spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; filter: drop-shadow(0 0 calc(3px * var(--glow-k)) rgba(var(--accent-rgb), 0.8)); }
+.theme-onyx .tile-pulse { border-radius: inherit; animation: on-pulse 0.6s ease-out 1; }
+@keyframes on-pulse { from { box-shadow: inset 0 0 0 1px var(--accent), 0 0 1rem rgba(var(--accent-rgb), 0.3); } }
+
+.theme-onyx .tile-more { width: 1.6rem; height: 1.6rem; opacity: 0; transition: opacity 0.2s; }
+.theme-onyx .tile-more::before { content: ""; position: absolute; right: 0.6rem; top: 0.6rem; width: 0.35rem; height: 0.35rem; border-right: 1.5px solid var(--fg-2); border-top: 1.5px solid var(--fg-2); }
+.theme-onyx .tile:hover .tile-more { opacity: 1; }
+.theme-onyx .tile.is-on:hover .tile-more { opacity: 0; }
+
+/* ---------- view switch: a soft dissolve ---------- */
+
+.theme-onyx .transit { inset: 0; border-radius: calc(var(--r) * 1.25); background: var(--bg-a); animation: on-fade 0.36s ease both; }
+@keyframes on-fade { 0%, 100% { opacity: 0; } 50% { opacity: 0.9; } }
+
+/* ---------- boot: a title and a glowing progress line ---------- */
+
+.theme-onyx .boot { background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(var(--accent-rgb), 0.08), transparent 70%), var(--bg-a); transition: opacity 0.6s ease; }
+.theme-onyx .boot.is-leaving { opacity: 0; }
+.theme-onyx .boot-bands { display: none; }
+.theme-onyx .boot-body { left: 50%; top: 50%; width: min(24rem, 80vw); transform: translate(-50%, -50%); }
+.theme-onyx .boot-head { margin-bottom: 1.1rem; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 1.7rem; font-weight: 400; letter-spacing: -0.01em; }
+.theme-onyx .boot-head .sq { width: 0.6rem; height: 0.6rem; margin-right: 0.8rem; border-radius: 50%; background: var(--accent); box-shadow: var(--glow); }
+.theme-onyx .boot-cursor { display: none; }
+.theme-onyx .boot-rule { position: relative; height: 3px; margin-bottom: 1rem; border-radius: 3px; background: rgba(var(--fg-rgb), 0.08); overflow: hidden; }
+.theme-onyx .boot-rule::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent); box-shadow: var(--glow); transform-origin: left; animation: on-load 2.2s var(--ease) both; }
+@keyframes on-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.theme-onyx .boot-row { font-size: 0.85rem; line-height: 2.05; color: var(--fg-2); }
+.theme-onyx .boot-dots { margin: 0 0.7rem; border-bottom: 1px dotted var(--line-2); }
+.theme-onyx .boot-result { color: var(--fg); }
+.theme-onyx .boot-row.is-wait .boot-result { animation: on-breathe 1.4s ease-in-out infinite; }
+.theme-onyx .boot-row.is-fail .boot-result { color: var(--warn); }
+.theme-onyx .boot-row.is-final { margin-top: 0.4rem; color: var(--accent); }
+@keyframes on-breathe { 50% { opacity: 0.3; } }
+
+/* ---------- notices and status ---------- */
+
+.theme-onyx .notice { padding: 1.4rem 1.6rem; border-radius: calc(var(--r) * 1.25); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.theme-onyx .notice-head { display: flex; align-items: center; margin-bottom: 0.8rem; font-size: 1.15rem; font-weight: 600; }
+.theme-onyx .notice-head .sq { width: 0.5rem; height: 0.5rem; margin-right: 0.6rem; border-radius: 50%; background: var(--accent); box-shadow: var(--glow); }
+.theme-onyx .notice-body { font-size: 0.92rem; line-height: 1.6; color: var(--fg-2); }
+.theme-onyx .status-line { padding: 0.4rem 0.95rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 0.78rem; color: var(--fg-2); }
+.theme-onyx .status-line .sq { border-radius: 50%; background: var(--accent); }
+.theme-onyx .status-disconnected { color: var(--warn); }
+
+/* ---------- details window ---------- */
+
+.theme-onyx .details-scrim { background: rgba(5, 6, 8, 0.55); backdrop-filter: blur(6px); animation: on-sin 0.2s ease both; }
+.theme-onyx.variant-light .details-scrim { background: rgba(16, 24, 40, 0.2); }
+.theme-onyx .details { border-radius: calc(var(--r) * 1.35); background: linear-gradient(180deg, var(--card-top), var(--card) 6rem); border: 1px solid var(--line-2); box-shadow: 0 1.4rem 3.6rem rgba(0, 0, 0, 0.55); overflow: hidden; animation: on-pop 0.32s var(--ease) both; }
+.theme-onyx.variant-light .details { box-shadow: 0 1.2rem 3rem rgba(16, 24, 40, 0.18); }
+@keyframes on-sin { from { opacity: 0; } }
+@keyframes on-pop { from { opacity: 0; transform: translateY(0.8rem) scale(0.97); } }
+.theme-onyx .details-head { gap: 0.4rem; padding: 1.15rem 1rem 0.3rem 1.4rem; font-size: 1.12rem; font-weight: 600; }
+.theme-onyx .details-head .sq { display: none; }
+.theme-onyx .details-state { font-size: 0.82rem; font-weight: 400; color: var(--fg-2); }
+.theme-onyx .details-close { position: relative; width: 2rem; height: 2rem; margin-left: 0.6rem; border-radius: 50%; background: var(--surface); transition: background 0.2s; }
+.theme-onyx .details-close:hover { background: var(--surface-hi); }
+.theme-onyx .details-close::before, .theme-onyx .details-close::after { content: ""; position: absolute; left: 32%; right: 32%; top: 50%; height: 1.5px; background: var(--fg-2); transform: rotate(45deg); }
+.theme-onyx .details-close::after { transform: rotate(-45deg); }
+.theme-onyx .details-body { display: flex; flex-direction: column; gap: 1rem; padding: 0.9rem 1.4rem 1.4rem; }
+.theme-onyx .details-body > div { display: flex; flex-direction: column; gap: 1rem; }
+.theme-onyx .details-label, .theme-onyx .slider-label { font-size: 0.78rem; font-weight: 600; color: var(--fg-2); }
+.theme-onyx .details-note { font-size: 0.8rem; color: var(--fg-2); }
+
+.theme-onyx .details-power { gap: 0.8rem; height: 3rem; padding: 0 1.1rem; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); font-size: 0.92rem; font-weight: 500; transition: background 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.theme-onyx .details-power i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--fg-3); }
+.theme-onyx .details-power.is-on { background: var(--accent-soft); border-color: rgba(var(--accent-rgb), 0.45); color: var(--accent); }
+.theme-onyx .details-power.is-on i { background: var(--accent); box-shadow: var(--glow); }
+
+.theme-onyx .slider { display: flex; flex-direction: column; gap: 0.5rem; }
+.theme-onyx .slider-value { font-size: 0.82rem; color: var(--fg-2); }
+.theme-onyx .slider-track { height: 0.42rem; margin: 0.6rem 0; border-radius: 999px; background: var(--track, rgba(var(--fg-rgb), 0.1)); overflow: visible; }
+.theme-onyx .slider-track[style] { height: 0.7rem; }
+.theme-onyx .slider-fill { top: 0; bottom: 0; border-radius: 999px; background: var(--accent); box-shadow: var(--glow); transition: width 0.2s var(--ease); }
+.theme-onyx .slider-track[style] .slider-fill { display: none; }
+.theme-onyx .slider-thumb { top: 50%; width: 1.15rem; height: 1.15rem; margin: -0.575rem 0 0 -0.575rem; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.18), 0 0.15rem 0.5rem rgba(0, 0, 0, 0.4); transition: left 0.2s var(--ease); }
+.theme-onyx .slider.is-dragging .slider-fill, .theme-onyx .slider.is-dragging .slider-thumb { transition: none; }
+
+.theme-onyx .details-chips { gap: 0.35rem; flex-direction: row !important; }
+.theme-onyx .details-chips .details-label { width: 100%; }
+.theme-onyx .chip { padding: 0.34rem 0.85rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 0.82rem; transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.theme-onyx .chip.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: var(--glow); }
+.theme-onyx .details-row { padding: 0.5rem 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.theme-onyx .details-row span:first-child { color: var(--fg-2); }
+.theme-onyx .details-list { gap: 0 !important; }
+.theme-onyx .details-big { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 3.3rem; font-weight: 300; letter-spacing: -0.02em; }
+.theme-onyx .details-big .tile-unit { font-size: 1.1rem; }
+.theme-onyx .details-chart { gap: 0.5rem !important; }
+.theme-onyx .details-chart svg { height: 9rem; overflow: visible; }
+.theme-onyx .details-chart path { fill: none; stroke: var(--accent); stroke-width: 1.8; filter: drop-shadow(0 0 calc(4px * var(--glow-k)) rgba(var(--accent-rgb), 0.8)); }
+
+/* ---------- editor ---------- */
+
+.theme-onyx .ed-btn { border-color: var(--line-2); background: var(--surface); border-radius: 999px; font-weight: 500; }
+.theme-onyx .ed-btn:not(:disabled):hover { border-color: var(--fg-3); background: var(--surface-hi); }
+.theme-onyx .ed-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: var(--glow); }
+.theme-onyx .ed-primary:not(:disabled):hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
+.theme-onyx .ed-icon { border-radius: 50%; }
+.theme-onyx .ed-section-title { font-size: 1rem; font-weight: 600; }
+.theme-onyx .ed-add-tile { border-radius: var(--r); }
+.theme-onyx .ed-add-section { border-radius: calc(var(--r) * 1.25); }
+.theme-onyx .tile-slot.is-selected .ed-tile { outline-color: var(--accent); border-radius: var(--r); }
+.theme-onyx .ed-ghost { background: var(--accent); color: var(--accent-fg); border-radius: var(--r); box-shadow: var(--glow); }
+.theme-onyx .kb-key { border-color: var(--line); background: var(--surface-hi); border-radius: calc(var(--r) * 0.5); }
+.theme-onyx .kb-key:active, .theme-onyx .kb-key.is-active, .theme-onyx .kb-ok { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.theme-onyx .ed-foot { border-top-color: var(--line); }
+
+/* ---------- building-block tiles ---------- */
+
+.theme-onyx .tile-gauge-value { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-weight: 300; }
+.theme-onyx .tile--gauge.is-ring .tile-gauge-value { font-size: 1.7rem; }
+.theme-onyx .tile-gauge.is-segmented .tile-bar-fill { -webkit-mask: repeating-linear-gradient(90deg, #000 0 0.5rem, transparent 0.5rem 0.65rem); mask: repeating-linear-gradient(90deg, #000 0 0.5rem, transparent 0.5rem 0.65rem); }
+.theme-onyx .tile-ring circle { stroke-width: 6; }
+.theme-onyx .tile-ring-track { opacity: 0.1; }
+.theme-onyx .tile-ring-fill { filter: drop-shadow(0 0 calc(4px * var(--glow-k)) rgba(var(--accent-rgb), 0.85)); }
+.theme-onyx .tile--text { background: none; border-color: transparent !important; }
+.theme-onyx .tile--text.is-heading .tile-text { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-weight: 600; letter-spacing: -0.01em; }
+.theme-onyx .tile.tile--button { align-items: center; justify-content: center; text-align: center; }
+.theme-onyx .tile.tile--button .tile-name { font-size: 0.88rem; font-weight: 600; color: var(--fg); }
+.theme-onyx .tile--button.is-clickable:active { background: var(--accent); color: var(--accent-fg); box-shadow: var(--glow); }
+.theme-onyx .tile--button.is-clickable:active .tile-name { color: var(--accent-fg); }
+.theme-onyx .tile-image, .theme-onyx .details-image img { border-radius: calc(var(--r) * 0.75); }
+body.theme-onyx .tile.tile--image.no-name { padding: 0; }
+.theme-onyx .tile--image.no-name .tile-image { border-radius: inherit; }
+
+/* Charts: glowing lines over a fading area. */
+.theme-onyx .tile-chart svg { overflow: visible; }
+.theme-onyx .tile-chart-grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.theme-onyx .tile-chart-line { stroke-width: 1.8; filter: drop-shadow(0 0 calc(3px * var(--glow-k)) currentColor); }
+.theme-onyx .tile-chart-area { fill: var(--grad); opacity: 1; --area-top: calc(0.2 + 0.3 * var(--glow-k)); --area-bottom: 0; }
+.theme-onyx .series-0 { color: var(--accent); }
+.theme-onyx .series-1 { color: var(--accent2); }
+.theme-onyx .series-2 { color: #f5a524; }
+.theme-onyx .series-3 { color: #ec4899; }
+.theme-onyx .series .tile-chart-line { stroke-dasharray: none; opacity: 1; }
+.theme-onyx .tile-chart-axis { color: var(--fg-3); }
+.theme-onyx .tile-chart-legend .series i { width: 0.5rem; height: 0.5rem; border: 0; border-radius: 50%; background: currentColor; opacity: 1; }
+.theme-onyx .tile-chart-legend b { color: var(--fg); font-weight: 500; }
+
+.theme-onyx .tile-media-thumb { border: 0; border-radius: calc(var(--r) * 0.75); box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.45); }
+.theme-onyx .tile-media-title { font-weight: 600; }
+.theme-onyx .tile-media-viz { color: var(--accent); opacity: 0.9; filter: drop-shadow(0 0 calc(3px * var(--glow-k)) rgba(var(--accent-rgb), 0.7)); }
+
+/* Calendar: today ringed, the picked day a solid accent disc. */
+.theme-onyx .cal-day-head { letter-spacing: 0.04em; font-weight: 600; }
+.theme-onyx .cal-event { padding: 0.25rem 0.45rem; border-radius: calc(var(--r) * 0.5); background: var(--surface); }
+.theme-onyx .cal-cell { border-radius: 50%; aspect-ratio: 1; min-height: 0; max-height: 2.2rem; justify-self: center; width: 100%; max-width: 2.2rem; }
+.theme-onyx .cal-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.theme-onyx .cal-cell.is-today .cal-num { text-decoration: none; }
+.theme-onyx .cal-cell.is-picked { background: var(--accent); color: var(--accent-fg); box-shadow: var(--glow); }
+.theme-onyx .cal-cell.is-picked .cal-dot { background: var(--accent-fg); }
+.theme-onyx .cal-dot { background: var(--accent); }
+.theme-onyx .series-1 .cal-dot, .theme-onyx .cal-dot.series-1 { background: var(--accent2); opacity: 1; }
+.theme-onyx .series-2 .cal-dot, .theme-onyx .cal-dot.series-2 { background: #f5a524; opacity: 1; }
+.theme-onyx .series-3 .cal-dot, .theme-onyx .cal-dot.series-3 { background: #ec4899; opacity: 1; }
+.theme-onyx .cal-picked { border-top-color: var(--line); }
