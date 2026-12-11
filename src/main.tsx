@@ -10,6 +10,7 @@ import { configureSound, fileUrl, setSoundFiles } from "./sound";
 import { archive } from "./themes/archive";
 import { activeValues, getTheme, isDarkNow, themeValues } from "./themes";
 import { App } from "./ui/App";
+import { installEdgeScroll } from "./ui/edgeScroll";
 import "./ui/base.css";
 import { listenToWallpaperEngine, props, propsReady, soundFiles } from "./we";
 import { audioOptions, listenToMedia } from "./we-media";
@@ -84,4 +85,5 @@ effect(() => {
   start({ haurl: p.haurl, hatoken: p.hatoken, board: p.board, language: lang.value });
 });
 
+installEdgeScroll();
 render(<App />, document.getElementById("app")!);

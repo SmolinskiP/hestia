@@ -19,3 +19,14 @@ describe("masonry", () => {
     expect(p.map(x => [x.col, x.row])).toEqual([[0, 0], [1, 0], [1, 4]]);
   });
 });
+
+import { edgeSpeed } from "../src/ui/edgeScroll";
+describe("edgeSpeed", () => {
+  it("scrolls down near the bottom, up near the top, not in the middle", () => {
+    expect(edgeSpeed(0, 400, 200)).toBe(0);
+    expect(edgeSpeed(0, 400, 399)).toBeGreaterThan(800);
+    expect(edgeSpeed(0, 400, 1)).toBeLessThan(-800);
+    // The zone is at most 90 px on a tall scroller.
+    expect(edgeSpeed(0, 2000, 1900)).toBe(0);
+  });
+});

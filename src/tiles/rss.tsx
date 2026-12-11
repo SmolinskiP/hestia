@@ -1,8 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { lang, t } from "../i18n";
 import { extractArticle, fetchDoc, isWebUrl, parseFeed, sanitize, type FeedItem } from "../net/web";
-import { openReading, reading, useEdgeScroll } from "../ui/Reader";
-import { useRef } from "preact/hooks";
+import { openReading, reading } from "../ui/Reader";
 import { hm } from "../ui/time";
 import { TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
@@ -97,9 +96,6 @@ function RssTile({ tile, ent, ctx }: TileProps) {
   const num = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
   const count = num(o.count, 2, 30, 8);
   const data = useFeeds(feedUrls(o.feeds), num(o.refresh, 5, 240, 30));
-  // Entries that don't fit scroll into view with the pointer at the list's edges.
-  const list = useRef<HTMLDivElement>(null);
-  useEdgeScroll(list, data?.items.length ?? 0);
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--rss">
       {!data ? (
@@ -107,7 +103,7 @@ function RssTile({ tile, ent, ctx }: TileProps) {
       ) : data.items.length === 0 ? (
         <div class="cal-empty">{t(data.failed ? "rss.failed" : "rss.empty")}</div>
       ) : (
-        <div class="rss-list" ref={list}>
+        <div class="rss-list">
           {data.items.slice(0, count).map(it => (
             <button
               key={it.link + it.when}
