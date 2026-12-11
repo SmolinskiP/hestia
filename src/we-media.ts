@@ -60,8 +60,10 @@ export function stepAudio(now = performance.now()) {
   audio.lastStep = now;
   const up = 1 - Math.pow(0.5, dt * 60);
   const down = 1 - Math.pow(0.88, dt * 60);
+  // No audio for a moment (WE stopped sending it): fall back to silence instead of freezing.
+  const stale = now - audio.lastIn > 300;
   for (let i = 0; i < 128; i++) {
-    const r = raw[i];
+    const r = stale ? 0 : raw[i];
     levels[i] += (r - levels[i]) * (r > levels[i] ? up : down);
   }
 }

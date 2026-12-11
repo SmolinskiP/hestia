@@ -22,7 +22,7 @@ async function fromHistory(ids: string[], seconds: number): Promise<Series> {
   });
   const out: Series = {};
   for (const id of ids) {
-    out[id] = (res?.[id] ?? []).map(p => [p.lu ?? p.lc ?? 0, p.s?.trim() ? Number(p.s) : NaN] as Point).filter(p => Number.isFinite(p[1]));
+    out[id] = (res?.[id] ?? []).map(p => [p.lu ?? p.lc ?? 0, p.s?.trim() ? Number(p.s) : NaN] as Point);
   }
   return out;
 }
@@ -59,13 +59,15 @@ export function recent(points: Point[], now: number, seconds: number): Point[] {
   const start = now - seconds;
   const inside = points.filter(p => p[0] >= start);
   const before = points.filter(p => p[0] < start).pop();
-  return before ? [[start, before[1]], ...inside] : inside;
+  // Unavailable (NaN) before the window: nothing to carry, the line starts with the first reading.
+  return before && Number.isFinite(before[1]) ? [[start, before[1]], ...inside] : inside;
 }
 
 export function range(points: Point[]): [number, number] {
   let min = Infinity;
   let max = -Infinity;
   for (const p of points) {
+    if (!Number.isFinite(p[1])) continue;
     if (p[1] < min) min = p[1];
     if (p[1] > max) max = p[1];
   }
@@ -78,20 +80,26 @@ export function linePath(points: Point[], now: number, seconds: number, w: numbe
   const pts = points.filter(p => p[0] >= start);
   // The value at the window's start is the last one before it (the recorder sends it as the opening sample).
   const before = points.filter(p => p[0] < start).pop();
-  if (before) pts.unshift([start, before[1]]);
-  if (!pts.length) return "";
+  if (before && Number.isFinite(before[1])) pts.unshift([start, before[1]]);
+  if (!pts.some(p => Number.isFinite(p[1]))) return "";
   const [min, max] = scale ?? range(pts);
   const span = max - min || 1;
   // Sensors report changes, so each value holds until the next one (steps), and the last one until now.
+  // An unavailable stretch (NaN) is a gap: the value before it holds up to it, the next reading starts anew.
   const all = [...pts, [now, pts[pts.length - 1][1]] as Point];
   let d = "";
   let prevY = "";
-  all.forEach((p, i) => {
+  for (const p of all) {
     const x = (((p[0] - start) / seconds) * w).toFixed(1);
+    if (!Number.isFinite(p[1])) {
+      if (prevY) d += `L${x},${prevY}`;
+      prevY = "";
+      continue;
+    }
     const y = (h - ((p[1] - min) / span) * h).toFixed(1);
-    d += !i ? `M${x},${y}` : y === prevY ? `L${x},${y}` : `L${x},${prevY}L${x},${y}`;
+    d += !prevY ? `M${x},${y}` : y === prevY ? `L${x},${y}` : `L${x},${prevY}L${x},${y}`;
     prevY = y;
-  });
+  }
   return d;
 }
 
@@ -139,8 +147,8 @@ export function useSeries(ids: string[], seconds: number): Series {
       const out: Series = { ...prev };
       for (const id of ids) {
         const e = entity(id).value;
-        const v = e && e.state.trim() ? Number(e.state) : NaN;
-        if (!e || !Number.isFinite(v)) continue;
+        if (!e) continue;
+        const v = e.state.trim() ? Number(e.state) : NaN;
         const list = prev[id] ?? [];
         if (list.length && list[list.length - 1][0] >= e.last_updated) continue;
         out[id] = recent([...list, [e.last_updated, v]], now, seconds);

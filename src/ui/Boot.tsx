@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { BootStep } from "../app";
 import { t } from "../i18n";
 import { play } from "../sound";
-import type { Theme } from "../themes";
+import { activeValues, type Theme } from "../themes";
 import { TypeText } from "./TypeText";
 
 const MIN_SHOW_MS = 1400;
@@ -14,6 +14,8 @@ export const bootReplay = signal(0);
 /** Start-up overlay listing real connection steps; themes style it (Archive: terminal bands). */
 export function Boot({ theme, steps, done, onGone }: { theme: Theme; steps: BootStep[]; done: boolean; onGone: () => void }) {
   const [t0] = useState(() => performance.now());
+  const speed = activeValues.value.typeSpeed;
+  const cps = theme.typeCps * (typeof speed === "number" ? speed / 100 : 1);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -46,14 +48,14 @@ export function Boot({ theme, steps, done, onGone }: { theme: Theme; steps: Boot
       <div class="boot-body">
         <div class="boot-head">
           <span class="sq" />
-          <TypeText text={theme.bootTitle} cps={theme.typeCps} />
+          <TypeText text={theme.bootTitle} cps={cps} />
           <span class="boot-cursor" />
         </div>
         <div class="boot-rule" />
         {steps.map((s, i) => (
           <div class={`boot-row is-${s.state}`} key={i}>
             <span class="boot-label">
-              <TypeText text={s.label.toUpperCase()} cps={theme.typeCps} />
+              <TypeText text={s.label.toUpperCase()} cps={cps} />
             </span>
             <span class="boot-dots" />
             <span class="boot-result">{s.state === "wait" ? t("boot.wait") : s.result}</span>

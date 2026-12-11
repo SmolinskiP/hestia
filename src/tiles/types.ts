@@ -57,6 +57,8 @@ export interface TileType {
   defaultSize: { w: number; h: number };
   /** The only services the wallpaper may call for this tile; per domain where they differ. */
   services: string[] | Record<string, string[]>;
+  /** Options a newly added tile starts with (saved ones without them keep the old behaviour). */
+  newOptions?: Record<string, unknown>;
   /** Narrows `services` for one entity (features it lacks, devices that need a confirmation). */
   servicesFor?(ent: HassEntity | undefined, services: string[]): string[];
   Component: ComponentType<TileProps>;

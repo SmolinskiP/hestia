@@ -1,7 +1,32 @@
+import type { MsgKey } from "../i18n";
 import type { SoundPack } from "../sound";
+import { parseHex } from "./color";
 import { archive } from "./archive";
+import { cyber } from "./cyber";
 import { glass } from "./glass";
+import { graphite } from "./graphite";
 import { hacker } from "./hacker";
+
+/** One setting a theme offers (shown in the settings panel under the theme picker). */
+export interface ThemeOption {
+  key: string;
+  label: MsgKey;
+  kind: "color" | "range" | "bool" | "choice";
+  default: string | number | boolean;
+  /** color: ready-made colours. */
+  swatches?: string[];
+  /** range: bounds and step; shown as a percent unless `unit` says otherwise. */
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  /** choice: values and their labels. */
+  choices?: { value: string; label: MsgKey }[];
+}
+
+export type { ThemeValues } from "./values";
+import type { ThemeValues } from "./values";
+export { activeValues } from "./values";
 
 /**
  * A theme is CSS scoped under `body.theme-<id>` plus this object. Tiles and layout never know
@@ -20,11 +45,40 @@ export interface Theme {
   bootTitle: string;
   /** Interface sounds; a theme without its own pack uses Archive's. */
   sounds?: SoundPack;
-  /** Starts ambient effects (glitches, noise) in the backdrop; returns a cleanup. */
+  /** Starts ambient effects (glitches, noise) in the backdrop; returns a cleanup. Options in `activeValues`. */
   ambient?(backdrop: HTMLElement): () => void;
+  /** Settings of this theme alone (colours, effect strength), saved per theme. */
+  options?: ThemeOption[];
+  /** CSS variables set on <body> from the option values, for the light or dark variant. */
+  vars?(v: ThemeValues, dark: boolean): Record<string, string>;
 }
 
-export const themes: Record<string, Theme> = { archive, glass, hacker };
+/** A saved value checked against its option; anything invalid falls back to the default. */
+function validValue(o: ThemeOption, v: unknown): string | number | boolean {
+  switch (o.kind) {
+    case "color":
+      return parseHex(v) ? String(v) : o.default;
+    case "bool":
+      return typeof v === "boolean" ? v : o.default;
+    case "choice":
+      return o.choices?.some(c => c.value === v) ? (v as string) : o.default;
+    case "range": {
+      const n = typeof v === "number" && Number.isFinite(v) ? v : Number(o.default);
+      return Math.min(o.max ?? n, Math.max(o.min ?? n, n));
+    }
+  }
+}
+
+/** The theme's option values: saved ones where valid, defaults for the rest. */
+export function themeValues(theme: Theme, saved: Record<string, unknown> | undefined): ThemeValues {
+  const out: ThemeValues = {};
+  for (const o of theme.options ?? []) out[o.key] = validValue(o, saved?.[o.key]);
+  return out;
+}
+
+
+
+export const themes: Record<string, Theme> = { archive, glass, graphite, hacker, cyber };
 
 export function getTheme(id: string): Theme {
   return Object.hasOwn(themes, id) ? themes[id] : archive;

@@ -21,7 +21,7 @@ function Visualizer() {
     let frame = 0;
     let k = 1;
     // Left channel reversed (low notes meet in the middle), then the right one.
-    const val = (i: number) => Math.min(1, levels[i < 64 ? 63 - i : i] * 1.2);
+    const val = (i: number) => Math.min(1, levels[i < 64 ? 63 - i : i]);
     const draw = () => {
       raf = requestAnimationFrame(draw);
       if (document.hidden) return;
@@ -47,11 +47,11 @@ function Visualizer() {
       g.beginPath();
       for (let i = 0; i < 128; i++) {
         const x = (i / 127) * W;
-        const y = mid - val(i) * H * 0.45;
+        const y = mid - val(i) * H * 0.5;
         if (i) g.lineTo(x, y);
         else g.moveTo(x, y);
       }
-      for (let i = 127; i >= 0; i--) g.lineTo((i / 127) * W, mid + val(i) * H * 0.45);
+      for (let i = 127; i >= 0; i--) g.lineTo((i / 127) * W, mid + val(i) * H * 0.5);
       g.closePath();
       g.globalAlpha = 0.12;
       g.fill();

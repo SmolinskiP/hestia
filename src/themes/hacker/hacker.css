@@ -7,8 +7,8 @@ body.theme-hacker {
   --panel: rgba(2, 14, 6, 0.86);
   --panel-solid: #03140a;
   --warn: #ff4f4f;
-  --glow: 0 0 0.35rem rgba(var(--fg-rgb), 0.55);
-  --box-glow: 0 0 1.2rem rgba(var(--fg-rgb), 0.18);
+  --glow: 0 0 calc(0.35rem * var(--glow-k, 1)) rgba(var(--fg-rgb), calc(0.55 * var(--glow-k, 1)));
+  --box-glow: 0 0 calc(1.2rem * var(--glow-k, 1)) rgba(var(--fg-rgb), calc(0.18 * var(--glow-k, 1)));
   --rain-rgb: 60, 230, 110;
   --rain-head: #eafff0;
 
@@ -57,6 +57,7 @@ body.theme-hacker.variant-light {
 .theme-hacker .bd-lines { inset: 0; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px); }
 .theme-hacker.variant-light .bd-lines { background: repeating-linear-gradient(to bottom, rgba(6, 60, 25, 0.05) 0 1px, transparent 1px 3px); }
 .theme-hacker .backdrop.fx .bd-lines { animation: hk-flicker 6s steps(1) infinite; }
+body.theme-hacker[style*="--scan-k: 0"] .bd-lines, body.theme-hacker[style*="--scan-k: 0"] .bd-scan { display: none; }
 .theme-hacker .bd-vignette { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6) 100%); }
 .theme-hacker.variant-light .bd-vignette { background: radial-gradient(ellipse at center, transparent 60%, rgba(6, 60, 25, 0.12) 100%); }
 @keyframes hk-scan { to { transform: translateY(140vh); } }

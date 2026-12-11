@@ -97,7 +97,7 @@ body.theme-archive.glitching .stage { animation: arc-jitter 0.28s steps(3) 1; }
   50% { transform: translate(-0.35rem, 0.12rem); filter: drop-shadow(-0.25rem 0 rgba(90, 160, 190, 0.45)); }
   100% { transform: none; filter: none; }
 }
-.theme-archive .bd-grain { inset: -50%; z-index: 7; opacity: 0.06; animation: arc-grain 0.9s steps(4) infinite; }
+.theme-archive .bd-grain { inset: -50%; z-index: 7; opacity: calc(0.06 * var(--grain-k, 1)); animation: arc-grain 0.9s steps(4) infinite; }
 @keyframes arc-grain {
   0% { transform: translate(0, 0); }
   25% { transform: translate(-4%, 3%); }

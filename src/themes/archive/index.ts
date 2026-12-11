@@ -2,6 +2,8 @@ import { archiveSounds } from "./sounds";
 // "Archive": warm paper terminal. Look and effects adapted from YoRHa Terminal
 // (https://github.com/CalebFrums/yorha-terminal, MIT, (c) 2026 CalebFrums) - see THIRD_PARTY_NOTICES.md.
 import type { Theme } from "..";
+import { activeValues, type ThemeValues } from "../values";
+import { parseHex, rgbVar, toHex, withLightness, toHsl } from "../color";
 import "./archive.css";
 
 function grainTexture(): string {
@@ -27,7 +29,7 @@ function ambient(backdrop: HTMLElement): () => void {
 
   const glitch = () => {
     schedule();
-    if (document.hidden) return;
+    if (document.hidden || activeValues.value.glitch === false) return;
     const n = 2 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) {
       const s = document.createElement("div");
@@ -53,6 +55,29 @@ function ambient(backdrop: HTMLElement): () => void {
   };
 }
 
+/** Paper tone and accent; at night the paper colour becomes the ink. Grain and scanline strength. */
+function vars(v: ThemeValues, dark: boolean): Record<string, string> {
+  const paper = parseHex(v.paper) ?? [218, 212, 187];
+  const accent = parseHex(v.accent) ?? [185, 83, 59];
+  const l = toHsl(paper)[2];
+  const out: Record<string, string> = {
+    "--grain-k": String(Number(v.grain) / 100),
+    "--shade": `rgba(0, 0, 0, ${((dark ? 0.12 : 0.035) * Number(v.scanlines)) / 100})`,
+  };
+  if (dark) {
+    out["--ink-rgb"] = rgbVar(paper);
+    out["--dust-rgb"] = rgbVar(paper);
+    out["--accent-rgb"] = rgbVar(withLightness(accent, Math.max(60, toHsl(accent)[2])));
+  } else {
+    out["--paper-rgb"] = rgbVar(paper);
+    out["--head-rgb"] = rgbVar(withLightness(paper, l - 10));
+    out["--bg"] = toHex(withLightness(paper, l - 5));
+    out["--hl-text"] = toHex(paper);
+    out["--accent-rgb"] = rgbVar(accent);
+  }
+  return out;
+}
+
 export const archive: Theme = {
   id: "archive",
   label: "Archive",
@@ -62,4 +87,12 @@ export const archive: Theme = {
   bootTitle: "HOME ASSISTANT // WALLPAPER",
   sounds: archiveSounds,
   ambient,
+  vars,
+  options: [
+    { key: "accent", label: "theme.opt.accent", kind: "color", default: "#b9533b", swatches: ["#b9533b", "#c08a2e", "#4f7a5a", "#3f6c8f", "#7a4f8f", "#4e4b42"] },
+    { key: "paper", label: "theme.opt.paper", kind: "color", default: "#dad4bb", swatches: ["#dad4bb", "#e3dcc8", "#d6d8d6", "#cfd8c8", "#dcd0c4", "#d2d6de"] },
+    { key: "grain", label: "theme.opt.grain", kind: "range", default: 100, min: 0, max: 250, step: 10 },
+    { key: "scanlines", label: "theme.opt.scanlines", kind: "range", default: 100, min: 0, max: 250, step: 10 },
+    { key: "glitch", label: "theme.opt.glitch", kind: "bool", default: true },
+  ],
 };

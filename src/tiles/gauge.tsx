@@ -12,7 +12,8 @@ export function gaugeValue(tile: TileProps["tile"], ent: TileProps["ent"]): numb
  * shows seconds and milliseconds as hours and seconds; min, max and the warning are in the unit shown.
  */
 export function gaugeUnit(unit: string, mode: unknown): { factor: number; unit: string } {
-  if (mode !== "raw") {
+  // Tiles saved before this option existed have none and keep their raw unit (and their bounds).
+  if (mode === "auto") {
     if (unit === "s") return { factor: 1 / 3600, unit: "h" };
     if (unit === "ms") return { factor: 1 / 1000, unit: "s" };
   }
@@ -31,8 +32,9 @@ function GaugeTile({ tile, ent, ctx }: TileProps) {
   const rawUnit = typeof o.attr === "string" && o.attr ? "" : String(ent?.attributes.unit_of_measurement ?? "");
   const shown = gaugeUnit(rawUnit, o.unit);
   const value = gaugeValue(tile, ent) * shown.factor;
-  const entMax = typeof ent?.attributes.max === "number" ? ent.attributes.max : undefined;
-  const entMin = typeof ent?.attributes.min === "number" ? ent.attributes.min : undefined;
+  // The entity's own bounds are in its raw unit; typed-in ones are in the unit shown.
+  const entMax = typeof ent?.attributes.max === "number" ? ent.attributes.max * shown.factor : undefined;
+  const entMin = typeof ent?.attributes.min === "number" ? ent.attributes.min * shown.factor : undefined;
   const min = typeof o.min === "number" ? o.min : (entMin ?? 0);
   const max = typeof o.max === "number" ? o.max : (entMax ?? 100);
   const frac = gaugeFraction(value, min, max);
@@ -64,6 +66,7 @@ export const gaugeTile: TileType = {
   label: "tile.type.gauge",
   description: "tile.desc.gauge",
   domains: ["sensor", "number", "input_number", "counter", "vacuum", "lawn_mower", "climate", "fan", "cover", "media_player", "light"],
+  newOptions: { unit: "auto" },
   defaultSize: { w: 4, h: 1 },
   services: [],
   options: [
@@ -85,7 +88,7 @@ export const gaugeTile: TileType = {
       key: "unit",
       label: "editor.opt.unit",
       kind: "choice",
-      default: "auto",
+      default: "raw",
       choices: [
         { value: "auto", label: "editor.opt.unit_auto" },
         { value: "raw", label: "editor.opt.unit_raw" },

@@ -137,8 +137,16 @@ Motyw = zestaw tokenów CSS (kolory, typografia, promienie, cienie, odstępy, kr
 3. **Hacker** — zielony fosfor, czcionka o stałej szerokości, deszcz spadających znaków na canvasie
    (dwie warstwy głębi, ok. 30 kl./s, pauza gdy tapeta niewidoczna; wyłączany razem z efektami),
    terminalowy boot, przejście kart linią skanowania, dźwięki z krótkich piknięć. Wariant jasny: wydruk.
-4. **Cyber** (później) — neon magenta/cyjan.
+4. **Cyber** — dwa neony na nocnym mieście: siatka-podłoga z perspektywą, słońce w paski, ścięte
+   narożniki rysowane gradientem (bez `clip-path`, który obcinałby narzędzia edycji), zakłócenia RGB.
+5. **Grafit** — spokojny i elegancki: grafit albo ciepły papier, cienkie linie, jeden akcent, bez efektów.
 Kolejne motywy dokładane jako osobne pliki.
+
+**Ustawienia per motyw**: motyw opisuje swoje opcje (`Theme.options`: kolor, suwak, wł./wył., wybór),
+panel pokazuje je pod ustawieniami ogólnymi, a wartości zapisują się w `settings.themes[id]`.
+`Theme.vars()` zamienia je na zmienne CSS na `<body>` (osobno dla jasnego i ciemnego wariantu), efekty
+czytają je z `activeValues`. Kolor wybiera się jedną barwą; motyw sam wylicza odcienie i kolor tekstu
+na akcencie, a czerwień ostrzeżeń jest stała. Wariant jasny/ciemny jest pamiętany osobno dla każdego motywu.
 
 **Kontrakt tokenów**: wspólne elementy (edytor, klawiatura) wyglądają poprawnie w każdym motywie,
 bo używają tokenów, które motyw ustawia: `--ui-fg`, `--ui-fg-2`, `--ui-line`, `--ui-bg`, `--ui-solid`,

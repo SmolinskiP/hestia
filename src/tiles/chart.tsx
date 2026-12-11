@@ -44,7 +44,7 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
             if (!d) return null;
             return (
               <g key={ids[i]} class={`series series-${i}`}>
-                {fill && i === 0 && <path class="tile-chart-area" d={`${d}L${W},${H}L${d.slice(1, d.indexOf(","))},${H}Z`} />}
+                {fill && i === 0 && d.lastIndexOf("M") === 0 && <path class="tile-chart-area" d={`${d}L${W},${H}L${d.slice(1, d.indexOf(","))},${H}Z`} />}
                 <path class="tile-chart-line" d={d} vector-effect="non-scaling-stroke" />
               </g>
             );

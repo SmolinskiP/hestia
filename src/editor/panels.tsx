@@ -8,7 +8,8 @@ import { domainOf, type HassEntity } from "../ha/entities";
 import { areas, connection, devices, entity, entityRegistry } from "../ha/store";
 import { t, type MsgKey } from "../i18n";
 import { play } from "../sound";
-import { themes } from "../themes";
+import { getTheme, themes, themeValues, type Theme, type ThemeOption, type ThemeValues } from "../themes";
+import { fromHsl, parseHex, toHex, toHsl } from "../themes/color";
 import { actionLabel, attrLabel, HIDDEN_ATTRS } from "../tiles/common";
 import { allowedServices, tileType, tileTypes } from "../tiles/registry";
 import type { TileType } from "../tiles/types";
@@ -358,10 +359,14 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
           }
           case "action": {
             const services = work.entity ? allowedServices(type, domainOf(work.entity), ent) : [];
-            const current = typeof work.options[o.key] === "string" && services.includes(work.options[o.key] as string) ? (work.options[o.key] as string) : services[0];
+            const saved = typeof work.options[o.key] === "string" ? (work.options[o.key] as string) : "";
+            const current = saved || services[0];
+            // A saved action the device no longer supports is shown as such, not replaced.
+            const lost = saved && !services.includes(saved);
             return (
               <Row key={o.key} label={label}>
                 <Chips value={current ?? ""} options={services.map(sv => ({ value: sv, label: actionLabel(sv) }))} onPick={setOpt} />
+                {lost && <span class="ed-sub ed-warn-text">{t("editor.action_unsupported", { action: actionLabel(saved) })}</span>}
               </Row>
             );
           }
@@ -496,6 +501,97 @@ function EntityPicker(props: { domains: string[] | null; current?: string; onPic
 
 // ---------- settings ----------
 
+/** The current theme's own settings; each change is saved under that theme only. */
+function ThemeOptions({ theme, saved }: { theme: Theme; saved: Record<string, unknown> | undefined }) {
+  if (!theme.options?.length) return null;
+  const values = themeValues(theme, saved);
+  const set = (key: string, v: string | number | boolean) =>
+    change(c => {
+      c.settings.themes = { ...c.settings.themes, [theme.id]: { ...c.settings.themes?.[theme.id], [key]: v } };
+    });
+  const reset = () =>
+    change(c => {
+      const rest = { ...c.settings.themes };
+      delete rest[theme.id];
+      c.settings.themes = rest;
+    });
+  return (
+    <div class="ed-theme-options">
+      <div class="ed-theme-head">
+        <span class="details-label">{t("settings.theme_options", { theme: theme.label })}</span>
+        <button class="ed-btn" disabled={!saved || !Object.keys(saved).length} onClick={reset}>
+          {t("settings.theme_reset")}
+        </button>
+      </div>
+      {theme.options.map(o => (
+        <ThemeOptionRow key={o.key} o={o} values={values} set={set} />
+      ))}
+    </div>
+  );
+}
+
+function ThemeOptionRow({ o, values, set }: { o: ThemeOption; values: ThemeValues; set: (key: string, v: string | number | boolean) => void }) {
+  const v = values[o.key];
+  const label = t(o.label);
+  switch (o.kind) {
+    case "bool":
+      return (
+        <Row label={label}>
+          <Chips value={v as boolean} options={[{ value: true, label: t("editor.on") }, { value: false, label: t("editor.off") }]} onPick={x => set(o.key, x)} />
+        </Row>
+      );
+    case "choice":
+      return (
+        <Row label={label}>
+          <Chips value={v as string} options={(o.choices ?? []).map(c => ({ value: c.value, label: t(c.label) }))} onPick={x => set(o.key, x)} />
+        </Row>
+      );
+    case "range":
+      return <Slider label={label} value={v as number} min={o.min ?? 0} max={o.max ?? 100} step={o.step ?? 5} format={x => `${x}${o.unit ?? "%"}`} onChange={x => set(o.key, x)} />;
+    case "color":
+      return <ColorPick label={label} value={v as string} swatches={o.swatches ?? []} onPick={x => set(o.key, x)} />;
+  }
+}
+
+/** Ready-made colours, a hue slider that keeps the colour's saturation and lightness, and hex entry. */
+function ColorPick(props: { label: string; value: string; swatches: string[]; onPick: (hex: string) => void }) {
+  const rgb = parseHex(props.value) ?? [128, 128, 128];
+  const [h, sat, l] = toHsl(rgb);
+  const s = Math.max(sat, 35);
+  const ll = Math.min(Math.max(l, 30), 75);
+  const hex = props.value.toLowerCase();
+  const typeHex = async () => {
+    const v = await askText(props.label, hex);
+    const c = v === null ? null : parseHex(v);
+    if (c) props.onPick(toHex(c));
+  };
+  return (
+    <div class="ed-color">
+      <Row label={props.label}>
+        <span class="ed-swatches">
+          {props.swatches.map(c => (
+            <button key={c} class={"ed-swatch" + (c.toLowerCase() === hex ? " is-active" : "")} style={{ background: c }} aria-label={c} onClick={() => props.onPick(c)} />
+          ))}
+          <button class="ed-btn ed-hex" onClick={typeHex}>
+            <i style={{ background: hex }} />
+            {hex}
+          </button>
+        </span>
+      </Row>
+      <Slider
+        label={t("settings.hue")}
+        value={Math.round(h)}
+        min={0}
+        max={359}
+        format={x => `${x}°`}
+        track={`linear-gradient(90deg, ${[0, 60, 120, 180, 240, 300, 359].map(x => `hsl(${x} ${s}% ${ll}%)`).join(", ")})`}
+        onChange={x => props.onPick(toHex(fromHsl(x, s, ll)))}
+      />
+    </div>
+  );
+}
+
+
 function SettingsPanel() {
   const s = draft.value?.settings;
   if (!s) return null;
@@ -507,7 +603,18 @@ function SettingsPanel() {
   return (
     <Panel title={t("settings.title")}>
       <Row label={t("settings.theme")}>
-        <Chips value={s.theme} options={Object.values(themes).map(th => ({ value: th.id, label: th.label }))} onPick={theme => set({ theme })} />
+        <Chips
+          value={s.theme}
+          options={Object.values(themes).map(th => ({ value: th.id, label: th.label }))}
+          onPick={theme =>
+            change(c => {
+              const st = c.settings;
+              st.variants = { ...st.variants, [st.theme]: st.variant };
+              st.variant = st.variants[theme] ?? st.variant;
+              st.theme = theme;
+            })
+          }
+        />
       </Row>
       <Row label={t("settings.variant")}>
         <Chips
@@ -517,7 +624,7 @@ function SettingsPanel() {
             { value: "light" as const, label: variant("settings.variant.light") },
             { value: "dark" as const, label: variant("settings.variant.dark") },
           ]}
-          onPick={v => set({ variant: v })}
+          onPick={v => set({ variant: v, variants: { ...s.variants, [s.theme]: v } })}
         />
       </Row>
       <Row label={t("settings.effects")}>{onOff(s.effects, "effects")}</Row>
@@ -529,6 +636,7 @@ function SettingsPanel() {
       </Row>
       <Row label={t("settings.sounds")}>{onOff(s.sounds, "sounds")}</Row>
       {s.sounds && <Slider label={t("settings.volume")} value={s.volume} min={0} max={100} format={v => `${v}%`} onChange={v => set({ volume: v })} />}
+      <ThemeOptions theme={getTheme(s.theme)} saved={s.themes?.[s.theme]} />
       <p class="details-note">{t("settings.note")}</p>
     </Panel>
   );

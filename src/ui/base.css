@@ -274,3 +274,16 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .tile-media-time { display: flex; align-items: center; gap: 0.6rem; margin-top: auto; font-size: 0.68rem; }
 .tile-media-time .tile-gauge { flex: 1; }
 .tile-media-viz { display: block; width: 100%; height: 2.6rem; flex: none; margin-top: 0.4rem; opacity: 0.9; }
+
+/* ---------- theme options (settings panel) ---------- */
+
+.ed-theme-options { display: flex; flex-direction: column; gap: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--ui-line); }
+.ed-theme-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.ed-color { display: flex; flex-direction: column; gap: 0.5rem; }
+.ed-swatches { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
+.ed-swatch { width: 1.6rem; height: 1.6rem; padding: 0; border: 2px solid transparent; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); cursor: pointer; }
+.ed-swatch.is-active { border-color: var(--ui-fg); }
+.ed-hex { display: inline-flex; align-items: center; gap: 0.4rem; font-family: Consolas, "Cascadia Mono", monospace; text-transform: none; letter-spacing: 0; }
+.ed-hex i { width: 0.9rem; height: 0.9rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.tile.tile--button.is-unsupported { opacity: 0.45; }
+.ed-warn-text { color: var(--ui-accent); white-space: normal; }

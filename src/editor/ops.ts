@@ -110,7 +110,8 @@ export function deleteSection(viewId: string, id: string) {
 // ---------- tiles ----------
 
 export function newTile(type: string, entity?: string): Tile {
-  return { id: newId(), type, size: { ...tileType(type).defaultSize }, entity, options: {} };
+  const tt = tileType(type);
+  return { id: newId(), type, size: { ...tt.defaultSize }, entity, options: { ...tt.newOptions } };
 }
 
 export function addTile(viewId: string, sectionId: string, tile: Tile) {

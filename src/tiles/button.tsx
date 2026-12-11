@@ -27,12 +27,14 @@ const SERVICES: Record<string, string[]> = {
 };
 
 /** Services that need a feature bit in the entity's supported_features (HA's entity feature flags). */
-const FEATURES: Record<string, Record<string, number>> = {
+/** Per service: the feature masks that allow it (any one of them), each needing all of its bits. */
+const FEATURES: Record<string, Record<string, number | number[]>> = {
   vacuum: { pause: 4, stop: 8, return_to_base: 16, locate: 512, clean_spot: 1024, start: 8192 },
   lawn_mower: { start_mowing: 1, pause: 2, dock: 4 },
   cover: { open_cover: 1, close_cover: 2, stop_cover: 8 },
   valve: { open_valve: 1, close_valve: 2 },
-  media_player: { media_play_pause: 1, media_previous_track: 16, media_next_track: 32, turn_on: 128, turn_off: 256, volume_up: 1024, volume_down: 1024 },
+  // PAUSE 1, VOLUME_SET 4, PREVIOUS 16, NEXT 32, TURN_ON 128, TURN_OFF 256, VOLUME_STEP 1024, PLAY 16384
+  media_player: { media_play_pause: 16385, media_previous_track: 16, media_next_track: 32, turn_on: 128, turn_off: 256, volume_up: [4, 1024], volume_down: [4, 1024] },
 };
 
 /** Gates, garage doors and doors open with a confirmation only, so never from a plain button. */
@@ -45,17 +47,31 @@ export function buttonServices(ent: HassEntity | undefined, services: string[]):
   const bits = ent.attributes.supported_features;
   const need = FEATURES[domain];
   if (typeof bits !== "number" || !need) return services;
-  return services.filter(s => need[s] === undefined || (bits & need[s]) !== 0);
+  const ok = (mask: number) => (bits & mask) === mask;
+  return services.filter(s => {
+    const m = need[s];
+    return m === undefined || (Array.isArray(m) ? m.some(ok) : ok(m));
+  });
 }
 
 /** One action on one entity: start the vacuum, run a script, press a button. */
 function ButtonTile({ tile, ent, ctx }: TileProps) {
   const services = tile.entity ? buttonServices(ent, SERVICES[domainOf(tile.entity)] ?? []) : [];
-  const action = typeof tile.options.action === "string" && services.includes(tile.options.action) ? tile.options.action : services[0];
+  // A saved action the device no longer supports stays as it is, unusable; never swap in another one.
+  const saved = typeof tile.options.action === "string" && tile.options.action ? tile.options.action : undefined;
+  const action = saved ?? services[0];
+  const usable = !!action && services.includes(action);
   const custom = typeof tile.options.name === "string" && tile.options.name ? tile.options.name : undefined;
   const label = custom ?? (action ? actionLabel(action) : "—");
   return (
-    <TileFrame tile={tile} ent={ent} ctx={ctx} name={label} class="tile--button" onClick={action && !ctx.readOnly ? () => void ctx.act(action).catch(() => {}) : undefined}>
+    <TileFrame
+      tile={tile}
+      ent={ent}
+      ctx={ctx}
+      name={label}
+      class={"tile--button" + (usable ? "" : " is-unsupported")}
+      onClick={usable && !ctx.readOnly ? () => void ctx.act(action).catch(() => {}) : undefined}
+    >
       {tile.options.showState === true && <div class="tile-state tile-sub">{stateLabel(ent)}</div>}
     </TileFrame>
   );

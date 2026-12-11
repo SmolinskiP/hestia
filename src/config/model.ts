@@ -44,6 +44,10 @@ export interface Settings {
   sounds: boolean;
   /** 0-100 */
   volume: number;
+  /** Per theme: its own option values (colours, effects), checked against the theme when used. */
+  themes: Record<string, Record<string, unknown>>;
+  /** Per theme: the light/dark choice last used with it, restored when switching back. */
+  variants: Record<string, "auto" | "light" | "dark">;
 }
 
 export interface Config {
@@ -52,7 +56,7 @@ export interface Config {
   boards: Board[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "archive", variant: "auto", effects: true, boot: true, sounds: true, volume: 50 };
+export const DEFAULT_SETTINGS: Settings = { theme: "archive", variant: "auto", effects: true, boot: true, sounds: true, volume: 50, themes: {}, variants: {} };
 
 export function normalizeSettings(input: unknown): Settings {
   const s = obj(input);
@@ -64,6 +68,8 @@ export function normalizeSettings(input: unknown): Settings {
     boot: typeof s.boot === "boolean" ? s.boot : d.boot,
     sounds: typeof s.sounds === "boolean" ? s.sounds : d.sounds,
     volume: clampInt(s.volume, 0, 100, d.volume),
+    themes: Object.fromEntries(Object.entries(obj(s.themes)).map(([k, v]) => [k, obj(v)])),
+    variants: Object.fromEntries(Object.entries(obj(s.variants)).filter((e): e is [string, "auto" | "light" | "dark"] => e[1] === "auto" || e[1] === "light" || e[1] === "dark")),
   };
 }
 
@@ -84,7 +90,7 @@ export function newId(): string {
 }
 
 export function emptyConfig(): Config {
-  return { version: CONFIG_VERSION, settings: { ...DEFAULT_SETTINGS }, boards: [] };
+  return { version: CONFIG_VERSION, settings: normalizeSettings({}), boards: [] };
 }
 
 const clampInt = (v: unknown, min: number, max: number, def: number) => {

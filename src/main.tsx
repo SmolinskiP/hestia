@@ -7,7 +7,7 @@ import { watchEntities } from "./ha/store";
 import { lang, resolveLanguage } from "./i18n";
 import { configureSound, fileUrl, setSoundFiles } from "./sound";
 import { archive } from "./themes/archive";
-import { getTheme, isDarkNow } from "./themes";
+import { activeValues, getTheme, isDarkNow, themeValues } from "./themes";
 import { App } from "./ui/App";
 import "./ui/base.css";
 import { listenToWallpaperEngine, props, propsReady, soundFiles } from "./we";
@@ -17,11 +17,21 @@ listenToWallpaperEngine();
 listenToMedia();
 
 // Theme, light/dark and size live on the root elements so theme CSS can key off them.
+// The theme's own options become CSS variables on <body> (and `activeValues` for its effects).
 let variantTimer: ReturnType<typeof setInterval> | undefined;
+let themeVars: string[] = [];
 effect(() => {
   const s = settings.value;
+  const theme = getTheme(s.theme);
+  const values = themeValues(theme, s.themes?.[theme.id]);
+  activeValues.value = values;
   const apply = () => {
-    document.body.className = `theme-${getTheme(s.theme).id} variant-${isDarkNow(s.variant) ? "dark" : "light"}` + (s.effects ? "" : " no-fx");
+    const dark = isDarkNow(s.variant);
+    document.body.className = `theme-${theme.id} variant-${dark ? "dark" : "light"}` + (s.effects ? "" : " no-fx");
+    const vars = theme.vars?.(values, dark) ?? {};
+    for (const k of themeVars) if (!(k in vars)) document.body.style.removeProperty(k);
+    for (const [k, v] of Object.entries(vars)) document.body.style.setProperty(k, v);
+    themeVars = Object.keys(vars);
   };
   apply();
   clearInterval(variantTimer);

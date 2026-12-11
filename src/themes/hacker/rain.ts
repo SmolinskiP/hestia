@@ -10,7 +10,16 @@ const GLYPHS = (() => {
   for (let c = 0xff66; c <= 0xff9d; c++) s += String.fromCharCode(c);
   return [...(s + "0123456789ABCDEFZ:.=*+-<>|¦╌")];
 })();
+import { activeValues } from "../values";
+
 const FPS = 30;
+const GLYPH_SETS: Record<string, string[]> = {
+  katakana: GLYPHS,
+  digits: [..."0123456789"],
+  binary: ["0", "1"],
+  hex: [..."0123456789ABCDEF"],
+};
+const pct = (v: unknown, d = 100) => (typeof v === "number" ? v : d) / 100;
 const SHADES = 8;
 
 interface Layer {
@@ -47,7 +56,7 @@ function makeLayer(w: number, h: number, size: number, speed: [number, number], 
     fade: new Float32Array(cols),
     lit: new Int32Array(cols),
   };
-  for (let i = 0; i < l.glyph.length; i++) l.glyph[i] = (Math.random() * GLYPHS.length) | 0;
+  for (let i = 0; i < l.glyph.length; i++) l.glyph[i] = (Math.random() * 512) | 0;
   // Start mid-fall, so the screen is already raining instead of filling from the top.
   for (let c = 0; c < cols; c++) respawn(l, c, Math.random() * rows * 1.6 - rows * 0.6);
   return l;
@@ -65,27 +74,43 @@ function respawn(l: Layer, c: number, at?: number) {
   l.lit[c] = Math.floor(l.head[c]) - 1;
 }
 
+/** Options from the settings panel, read once per frame. */
+const opts = { speed: 1, density: 1, trail: 1, glyphs: GLYPHS };
+function readOpts() {
+  const v = activeValues.value;
+  opts.speed = pct(v.rainSpeed);
+  opts.density = pct(v.rainDensity);
+  opts.trail = pct(v.rainTrail);
+  opts.glyphs = GLYPH_SETS[String(v.glyphs)] ?? GLYPHS;
+}
+
 function step(l: Layer, dt: number) {
   const { cols, rows, bright, glyph, head, rate, fade, lit } = l;
+  // Speed scales time; a longer trail fades slower; density leaves some columns dark.
+  const sdt = dt * opts.speed;
+  const keep = 1 / opts.trail;
+  const shown = Math.ceil(cols * opts.density);
   for (let c = 0; c < cols; c++) {
-    const f = fade[c] * dt;
+    const f = fade[c] * sdt * keep;
     for (let r = 0, i = c; r < rows; r++, i += cols) if (bright[i] > 0) bright[i] = Math.max(0, bright[i] - f);
-    head[c] += rate[c] * dt;
+    head[c] += rate[c] * sdt;
     const to = Math.floor(head[c]);
+    // Columns past the density share keep falling, unseen, so raising it brings them back mid-fall.
+    const on = (c * 7919) % cols < shown;
     for (let r = lit[c] + 1; r <= to; r++) {
       if (r < 0 || r >= rows) continue;
       const i = r * cols + c;
-      bright[i] = 1;
-      glyph[i] = (Math.random() * GLYPHS.length) | 0;
+      bright[i] = on ? 1 : 0;
+      glyph[i] = (Math.random() * 512) | 0;
     }
     lit[c] = Math.max(lit[c], to);
     // The trail has faded off the bottom: start a new drop somewhere above the screen.
-    if (head[c] - rate[c] / fade[c] > rows) respawn(l, c);
+    if (head[c] - (rate[c] / fade[c]) * opts.trail > rows) respawn(l, c);
   }
   const flips = (bright.length * 0.004) | 0;
   for (let n = 0; n < flips; n++) {
     const i = (Math.random() * bright.length) | 0;
-    if (bright[i] > 0.05) glyph[i] = (Math.random() * GLYPHS.length) | 0;
+    if (bright[i] > 0.05) glyph[i] = (Math.random() * 512) | 0;
   }
 }
 
@@ -93,6 +118,7 @@ const buckets: number[][] = Array.from({ length: SHADES }, () => []);
 
 function draw(g: CanvasRenderingContext2D, l: Layer, rgb: string, headColor: string) {
   const { cols, rows, bright, glyph, head, size } = l;
+  const set = opts.glyphs;
   for (const b of buckets) b.length = 0;
   for (let i = 0; i < bright.length; i++) {
     const v = bright[i];
@@ -105,7 +131,7 @@ function draw(g: CanvasRenderingContext2D, l: Layer, rgb: string, headColor: str
     if (!list.length) continue;
     const v = (s + 0.5) / SHADES;
     g.fillStyle = `rgba(${rgb}, ${(l.alpha * v * v).toFixed(3)})`;
-    for (const i of list) g.fillText(GLYPHS[glyph[i]], (i % cols) * size + size / 2, ((i / cols) | 0) * size);
+    for (const i of list) g.fillText(set[glyph[i] % set.length], (i % cols) * size + size / 2, ((i / cols) | 0) * size);
   }
   // Heads: the brightest glyph of each drop, near white, with a glow.
   g.fillStyle = headColor;
@@ -115,7 +141,7 @@ function draw(g: CanvasRenderingContext2D, l: Layer, rgb: string, headColor: str
   for (let c = 0; c < cols; c++) {
     const r = Math.floor(head[c]);
     if (r < 0 || r >= rows) continue;
-    g.fillText(GLYPHS[glyph[r * cols + c]], c * size + size / 2, r * size);
+    if (bright[r * cols + c] > 0) g.fillText(set[glyph[r * cols + c] % set.length], c * size + size / 2, r * size);
   }
   g.globalAlpha = 1;
 }
@@ -151,7 +177,7 @@ export function startRain(host: HTMLElement): () => void {
   resize();
 
   const classes = new MutationObserver(readColors);
-  classes.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  classes.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
   window.addEventListener("resize", resize);
 
   let raf = 0;
@@ -163,6 +189,7 @@ export function startRain(host: HTMLElement): () => void {
     last = now;
     acc += dt;
     if (acc < 1 / FPS || document.hidden) return;
+    readOpts();
     for (const l of layers) step(l, acc);
     acc = 0;
     g.clearRect(0, 0, canvas.width, canvas.height);

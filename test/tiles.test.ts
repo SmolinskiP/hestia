@@ -69,7 +69,8 @@ describe("gauge", () => {
   it("shows seconds as hours unless asked for the raw unit", () => {
     expect(gaugeUnit("s", "auto")).toEqual({ factor: 1 / 3600, unit: "h" });
     expect(gaugeUnit("s", "raw")).toEqual({ factor: 1, unit: "s" });
-    expect(gaugeUnit("%", undefined)).toEqual({ factor: 1, unit: "%" });
+    expect(gaugeUnit("%", "auto")).toEqual({ factor: 1, unit: "%" });
+    expect(gaugeUnit("s", undefined)).toEqual({ factor: 1, unit: "s" });
   });
 
   it("does not read dates as numbers", () => {
@@ -90,7 +91,9 @@ describe("button feature gating", async () => {
   const { buttonServices } = await import("../src/tiles/button");
   const ent = (id: string, attributes: Record<string, unknown>) => ({ entity_id: id, state: "x", attributes, last_changed: 0, last_updated: 0 });
   it("drops services the entity does not support and refuses gates", () => {
-    expect(buttonServices(ent("media_player.tv", { supported_features: 1 }), ["media_play_pause", "media_next_track"])).toEqual(["media_play_pause"]);
+    expect(buttonServices(ent("media_player.tv", { supported_features: 16385 }), ["media_play_pause", "media_next_track"])).toEqual(["media_play_pause"]);
+    expect(buttonServices(ent("media_player.tv", { supported_features: 1 }), ["media_play_pause"])).toEqual([]);
+    expect(buttonServices(ent("media_player.cast", { supported_features: 4 }), ["volume_up", "volume_down"])).toEqual(["volume_up", "volume_down"]);
     expect(buttonServices(ent("cover.gate", { device_class: "gate", supported_features: 3 }), ["open_cover", "close_cover"])).toEqual([]);
     expect(buttonServices(ent("cover.blind", { device_class: "blind", supported_features: 3 }), ["open_cover", "stop_cover"])).toEqual(["open_cover"]);
   });
