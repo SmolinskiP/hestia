@@ -1,4 +1,5 @@
 import { signal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
 import { play } from "../sound";
 import { t } from "../i18n";
 
@@ -20,8 +21,57 @@ export function openReading(r: Reading) {
   reading.value = r;
 }
 
+/** Share of the window's height, at its top and bottom, where the pointer scrolls it. */
+const EDGE = 0.2;
+/** px per second at the very edge (by time, so the wallpaper's frame-rate limit doesn't slow it). */
+const SPEED = 900;
+
+/**
+ * Wallpaper Engine passes no mouse wheel to a wallpaper, so the pointer scrolls: near the bottom of
+ * the text it moves down, near the top up, faster the closer it is to the edge.
+ */
+function useEdgeScroll(ref: { current: HTMLElement | null }, key: unknown) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let v = 0;
+    let raf = 0;
+    let last = 0;
+    let at = 0;
+    const tick = (now: number) => {
+      raf = 0;
+      if (!v) return;
+      // Fractions add up here; scrollTop alone would round small steps away.
+      at += (v * Math.min(100, now - (last || now))) / 1000;
+      last = now;
+      el.scrollTop = at;
+      raf = requestAnimationFrame(tick);
+    };
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const y = (e.clientY - r.top) / r.height;
+      v = y > 1 - EDGE ? SPEED * ((y - (1 - EDGE)) / EDGE) : y < EDGE ? -SPEED * ((EDGE - y) / EDGE) : 0;
+      if (v && !raf) {
+        at = el.scrollTop;
+        last = 0;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const leave = () => (v = 0);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", leave);
+    return () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+      cancelAnimationFrame(raf);
+    };
+  }, [key]);
+}
+
 export function ReaderWindow() {
   const r = reading.value;
+  const body = useRef<HTMLDivElement>(null);
+  useEdgeScroll(body, r?.title ?? null);
   if (!r) return null;
   const close = () => {
     play("close");
@@ -36,7 +86,7 @@ export function ReaderWindow() {
           {r.meta && <span class="details-state">{r.meta}</span>}
           <button class="details-close" onClick={close} aria-label={t("details.close")} />
         </div>
-        <div class="details-body reader-body">
+        <div class="details-body reader-body" ref={body}>
           {r.parts?.map((p, i) => (
             <p key={i} class={i === 0 ? "reader-lead" : undefined}>
               {p}
