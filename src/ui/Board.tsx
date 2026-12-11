@@ -263,17 +263,12 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
     const fit = () => {
       el.style.zoom = "1";
       const top = el.getBoundingClientRect().top;
-      // Room down to the taskbar (its height is a wallpaper property), with a small margin.
-      const cs = getComputedStyle(el);
-      const px = (name: string) => {
-        const probe = document.createElement("div");
-        probe.style.cssText = `position:absolute;visibility:hidden;height:${cs.getPropertyValue(name) || "0px"}`;
-        document.body.appendChild(probe);
-        const h = probe.offsetHeight;
-        probe.remove();
-        return h;
-      };
-      const room = window.innerHeight * 0.98 - px("--safe-bottom") - px("--status-room") - top;
+      // Room down to where the board itself must end (its max-height, minus its own padding and border).
+      const board = el.closest<HTMLElement>(".board");
+      const bs = board ? getComputedStyle(board) : null;
+      const max = bs ? parseFloat(bs.maxHeight) : NaN;
+      const limit = board && bs && Number.isFinite(max) ? board.getBoundingClientRect().top + max - parseFloat(bs.paddingBottom) - parseFloat(bs.borderBottomWidth) : window.innerHeight * 0.93;
+      const room = limit - top - 2;
       const need = el.scrollHeight;
       el.style.zoom = need > room && room > 0 ? String(Math.max(0.5, room / need)) : "1";
     };

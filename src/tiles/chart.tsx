@@ -33,6 +33,10 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
   const scale: [number, number] | undefined = shared && known ? [gmin - pad, gmax + pad] : undefined;
   const fill = tile.options.fill !== false;
   const legend = tile.options.legend !== false;
+  // Series names: own labels where set; a lone series goes by the tile's name, several by their entities'.
+  const labels = Array.isArray(tile.options.labels) ? tile.options.labels : [];
+  const seriesLabel = (i: number, id: string, e: (typeof ents)[number]) =>
+    typeof labels[i] === "string" && labels[i] ? (labels[i] as string) : i === 0 && ids.length === 1 ? entityName(tile, e) : (e?.attributes.friendly_name ?? id);
   const dp = displayPrecision(ids[0] ?? "");
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--chart">
@@ -71,7 +75,7 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
             return (
               <span key={id} class={`series series-${i}`}>
                 <i />
-                {i === 0 ? entityName(tile, e) : (e?.attributes.friendly_name ?? id)}
+                {seriesLabel(i, id, e)}
                 <b>
                   {Number.isFinite(v) ? formatNumber(v, displayPrecision(id)) : "—"}
                   {units[i] ? ` ${units[i]}` : ""}
