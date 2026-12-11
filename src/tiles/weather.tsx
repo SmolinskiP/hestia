@@ -1,3 +1,4 @@
+import { hm } from "../ui/time";
 import { useEffect, useState } from "preact/hooks";
 import type { HassEntity } from "../ha/entities";
 import { connection, status } from "../ha/store";
@@ -62,7 +63,7 @@ function temp(v: number | undefined): string {
 
 function Item({ f, hourly }: { f: Forecast; hourly: boolean }) {
   const d = new Date(f.datetime);
-  const when = hourly ? new Intl.DateTimeFormat(lang.value, { hour: "2-digit", minute: "2-digit" }).format(d) : new Intl.DateTimeFormat(lang.value, { weekday: "short" }).format(d);
+  const when = hourly ? new Intl.DateTimeFormat(lang.value, hm()).format(d) : new Intl.DateTimeFormat(lang.value, { weekday: "short" }).format(d);
   return (
     <div class="wx-item">
       <span class="wx-when">{when}</span>

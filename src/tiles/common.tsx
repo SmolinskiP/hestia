@@ -1,3 +1,4 @@
+import { hm } from "../ui/time";
 import { computed } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
@@ -57,7 +58,7 @@ export function attrValue(v: unknown): string {
   const str = String(v);
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str)) {
     const d = new Date(str);
-    if (!isNaN(d.getTime())) return new Intl.DateTimeFormat(lang.value, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+    if (!isNaN(d.getTime())) return new Intl.DateTimeFormat(lang.value, { weekday: "short", ...hm() }).format(d);
   }
   return str;
 }
@@ -169,7 +170,7 @@ export function TileFrame(props: {
 export function LastChanged({ ts }: { ts: number | undefined }) {
   if (!ts) return null;
   const d = new Date(ts * 1000);
-  const fmt = new Intl.DateTimeFormat(lang.value, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  const fmt = new Intl.DateTimeFormat(lang.value, { weekday: "short", ...hm() }).format(d);
   return (
     <div class="details-row">
       <span>{t("details.changed")}</span>

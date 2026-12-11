@@ -412,3 +412,29 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .share-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .share-row small { grid-column: 2 / 4; opacity: 0.55; font-size: 0.68rem; }
 .tile--select, .tile--todo, .tile--logbook, .tile--share, .tile--player { justify-content: flex-start; }
+
+/* Heading from a text or the web: two lines at most, the rest on a click. */
+.board-title.is-text { cursor: pointer; }
+.board-title-text { min-width: 0; }
+.board-title.is-text .board-title-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1rem; font-weight: 400; line-height: 1.35; letter-spacing: 0.01em; text-transform: none; max-width: 52vw; }
+
+/* Text window: a quote, an article. */
+.details--reader { width: min(44rem, 94%); }
+.reader-body { overflow-y: auto; scrollbar-width: thin; line-height: 1.55; }
+.reader-body p { margin: 0 0 0.8em; }
+.reader-lead { font-size: 1.1em; font-style: italic; }
+.reader-html img { max-width: 100%; height: auto; display: block; margin: 0.6em auto; }
+.reader-html h1, .reader-html h2, .reader-html h3, .reader-html h4 { font-size: 1.05em; margin: 1em 0 0.4em; }
+.reader-html pre { white-space: pre-wrap; font-size: 0.85em; }
+.reader-html a { text-decoration: underline; }
+.reader-html table { border-collapse: collapse; font-size: 0.85em; }
+.reader-html td, .reader-html th { border: 1px solid currentColor; padding: 0.2em 0.4em; opacity: 0.9; }
+
+/* News feed tile. */
+.tile--rss { justify-content: flex-start; }
+.rss-list { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; min-height: 0; overflow: hidden; }
+.rss-item { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; }
+.rss-meta { font-size: 0.66rem; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rss-meta b { font-weight: 600; }
+.rss-title { font-size: 0.8rem; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rss-item:hover .rss-title { text-decoration: underline; }

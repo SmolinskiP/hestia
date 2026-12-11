@@ -3,7 +3,7 @@ import { seriesLabels } from "../tiles/chart";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { config } from "../app";
-import { MAX_TILE_ROWS, type Tile } from "../config/model";
+import { DEFAULT_HEADER, MAX_TILE_ROWS, type Header, type Tile } from "../config/model";
 import { targets } from "../config/targets";
 import { domainOf, type HassEntity } from "../ha/entities";
 import { areas, connection, devices, entity, entityRegistry, weatherIds } from "../ha/store";
@@ -19,7 +19,7 @@ import { bootReplay } from "../ui/Boot";
 import { Slider } from "../ui/Slider";
 import { askText, cancelAsk } from "./Keyboard";
 import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateTile } from "./ops";
-import { change, draft, editBoardId, editedBoard, editing } from "./state";
+import { change, changeBoard, draft, editBoardId, editedBoard, editing } from "./state";
 
 export type PanelState = { kind: "tile"; view: string; section: string; tile?: string } | { kind: "settings" } | { kind: "boards" };
 export const panel = signal<PanelState | null>(null);
@@ -704,12 +704,92 @@ function SettingsPanel() {
           onPick={v => set({ weather: v })}
         />
       </Row>
+      <Row label={t("settings.clock")}>
+        <Chips
+          value={s.clock}
+          options={[
+            { value: "auto" as const, label: t("settings.clock_auto") },
+            { value: "24" as const, label: "24h" },
+            { value: "12" as const, label: "12h" },
+          ]}
+          onPick={v => set({ clock: v })}
+        />
+      </Row>
+      <HeadingRows />
       <Row label={t("settings.sounds")}>{onOff(s.sounds, "sounds")}</Row>
       {s.sounds && <Slider label={t("settings.volume")} value={s.volume} min={0} max={100} format={v => `${v}%`} onChange={v => set({ volume: v })} />}
       <p class="details-note">{t("settings.note")}</p>
         </>
       )}
     </Panel>
+  );
+}
+
+/** The edited board's heading: its name, a text of its own, or a field of a document on the web. */
+function HeadingRows() {
+  const b = editedBoard.value;
+  if (!b) return null;
+  const h: Header = b.header ?? { kind: "name" };
+  const setH = (next: Header) => changeBoard(x => (x.header = next));
+  const ask = async (label: string, value: string) => (await askText(label, value))?.trim() ?? null;
+  return (
+    <>
+      <Row label={t("settings.heading")}>
+        <Chips
+          value={h.kind}
+          options={[
+            { value: "name" as const, label: t("settings.heading_name") },
+            { value: "text" as const, label: t("settings.heading_text") },
+            { value: "url" as const, label: t("settings.heading_url") },
+          ]}
+          onPick={k => setH(k === "url" ? { ...DEFAULT_HEADER, ...(h.kind === "url" ? h : {}) } : k === "text" ? { kind: "text", text: h.kind === "text" ? h.text : "" } : { kind: "name" })}
+        />
+      </Row>
+      {h.kind === "text" && (
+        <Row label={t("settings.heading_text_set")}>
+          <span class="ed-ellipsis">{h.text || "—"}</span>
+          <button
+            class="ed-btn"
+            onClick={async () => {
+              const v = await ask(t("settings.heading_text_set"), h.text ?? "");
+              if (v !== null) setH({ kind: "text", text: v });
+            }}
+          >
+            {t("editor.change")}
+          </button>
+        </Row>
+      )}
+      {h.kind === "url" && (
+        <>
+          <Row label={t("settings.heading_url_set")}>
+            <span class="ed-ellipsis">{h.url}</span>
+            <button
+              class="ed-btn"
+              onClick={async () => {
+                const v = await ask(t("settings.heading_url_set"), h.url ?? "");
+                if (v && /^https?:\/\//i.test(v)) setH({ ...h, url: v });
+              }}
+            >
+              {t("editor.change")}
+            </button>
+          </Row>
+          <Row label={t("settings.heading_field")}>
+            <span class="ed-ellipsis">{h.field || "—"}</span>
+            <button
+              class="ed-btn"
+              onClick={async () => {
+                const v = await ask(t("settings.heading_field"), h.field ?? "");
+                if (v !== null) setH({ ...h, field: v });
+              }}
+            >
+              {t("editor.change")}
+            </button>
+          </Row>
+          <Slider label={t("settings.heading_refresh")} value={h.refresh ?? 60} min={5} max={1440} step={5} format={v => `${v}`} onChange={v => setH({ ...h, refresh: v })} />
+        </>
+      )}
+      {h.kind !== "name" && <p class="details-note">{t("settings.heading_note")}</p>}
+    </>
   );
 }
 

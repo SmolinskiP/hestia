@@ -33,6 +33,30 @@ export interface Board {
   /** Tile columns inside each section (2-8); more columns, narrower tiles. */
   tileColumns: number;
   views: View[];
+  /** What the board's heading shows; the name when unset. */
+  header?: Header;
+}
+
+/** A board's heading: its name, a text of your own, or a field of a JSON/XML/text document on the web. */
+export interface Header {
+  kind: "name" | "text" | "url";
+  text?: string;
+  url?: string;
+  /** JSON: a dotted path (items.0.title); XML: a CSS selector (item > title); empty = the whole text. */
+  field?: string;
+  /** Minutes between downloads. */
+  refresh?: number;
+}
+
+/** A Stoic quote of the day, until the heading is changed. */
+export const DEFAULT_HEADER: Header = { kind: "url", url: "https://dailystoic.pl/quote/text_en.json", field: "quote", refresh: 60 };
+
+export function normalizeHeader(input: unknown): Header {
+  const h = obj(input);
+  if (h.kind === "name") return { kind: "name" };
+  if (h.kind === "text") return { kind: "text", text: str(h.text, "") };
+  if (h.kind === "url" && typeof h.url === "string" && /^https?:\/\//i.test(h.url)) return { kind: "url", url: h.url, field: str(h.field, ""), refresh: clampInt(h.refresh, 5, 1440, 60) };
+  return { ...DEFAULT_HEADER };
 }
 
 /** Look and feel, shared by every PC and monitor of this HA user (edited in the wallpaper's settings panel). */
@@ -50,6 +74,8 @@ export interface Settings {
   weather: string;
   /** Per theme: the light/dark choice last used with it, restored when switching back. */
   variants: Record<string, "auto" | "light" | "dark">;
+  /** 12 or 24 hour clock; auto follows the language. */
+  clock: "auto" | "12" | "24";
 }
 
 export interface Config {
@@ -58,7 +84,7 @@ export interface Config {
   boards: Board[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: "archive", variant: "auto", effects: true, boot: true, sounds: true, volume: 50, weather: "", themes: {}, variants: {} };
+export const DEFAULT_SETTINGS: Settings = { theme: "archive", variant: "auto", effects: true, boot: true, sounds: true, volume: 50, weather: "", themes: {}, variants: {}, clock: "auto" };
 
 export function normalizeSettings(input: unknown): Settings {
   const s = obj(input);
@@ -72,6 +98,7 @@ export function normalizeSettings(input: unknown): Settings {
     volume: clampInt(s.volume, 0, 100, d.volume),
     weather: isEntityId(s.weather) && s.weather.startsWith("weather.") ? s.weather : "",
     themes: Object.fromEntries(Object.entries(obj(s.themes)).map(([k, v]) => [k, obj(v)])),
+    clock: s.clock === "12" || s.clock === "24" ? s.clock : "auto",
     variants: Object.fromEntries(Object.entries(obj(s.variants)).filter((e): e is [string, "auto" | "light" | "dark"] => e[1] === "auto" || e[1] === "light" || e[1] === "dark")),
   };
 }
@@ -137,6 +164,7 @@ export function normalizeConfig(input: unknown): Config {
       name: str(board.name, "Home"),
       columns,
       tileColumns: clampInt(board.tileColumns, 2, MAX_TILE_COLUMNS, 4),
+      header: normalizeHeader(board.header),
       views: rawViews.map((v, vi) => {
         const view = obj(v);
         const vid = viewIds[vi];

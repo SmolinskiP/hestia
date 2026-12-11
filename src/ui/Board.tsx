@@ -1,3 +1,4 @@
+import { BoardHeading } from "./Heading";
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { navigate, statusShown, viewRequest } from "../app";
@@ -88,10 +89,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
             {board.name}
           </button>
         ) : (
-          <div class="board-title">
-            <span class="sq" />
-            {board.name}
-          </div>
+          <BoardHeading board={board} />
         )}
         {(board.views.length > 1 || isEditing) && (
           <nav class="board-views">

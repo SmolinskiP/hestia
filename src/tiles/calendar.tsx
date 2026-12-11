@@ -1,3 +1,4 @@
+import { hm } from "../ui/time";
 import { useState } from "preact/hooks";
 import { isEntityId } from "../config/model";
 import { onDay, useEvents, type CalEvent } from "../ha/calendar";
@@ -28,7 +29,7 @@ export function dayLabel(day: Date, today: Date): string {
 
 function timeLabel(e: CalEvent, day: Date): string {
   if (e.allDay) return t("calendar.all_day");
-  const f = new Intl.DateTimeFormat(lang.value, { hour: "2-digit", minute: "2-digit" });
+  const f = new Intl.DateTimeFormat(lang.value, hm());
   const next = addDays(day, 1);
   const from = e.start < day ? "…" : f.format(e.start);
   const to = e.end > next ? "…" : f.format(e.end);

@@ -1,3 +1,4 @@
+import { hm } from "../ui/time";
 import { useEffect, useState } from "preact/hooks";
 import { isEntityId } from "../config/model";
 import { connection, entity, status } from "../ha/store";
@@ -56,7 +57,7 @@ function when(ts: number): string {
   const d = new Date(ts * 1000);
   const today = new Date();
   const sameDay = d.toDateString() === today.toDateString();
-  return new Intl.DateTimeFormat(lang.value, sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat(lang.value, sameDay ? hm() : { weekday: "short", ...hm() }).format(d);
 }
 
 /** What happened lately: who came home, when the door opened, when motion was seen. */
