@@ -99,7 +99,8 @@ function usePicture(ent: TileProps["ent"], refresh: number, alwaysLive = false):
   }, [camera, refresh]);
   const moved = () => setLiveUntil(Date.now() + LIVE_AFTER_MOVE_MS);
   const pic = typeof ent?.attributes.entity_picture === "string" ? ent.attributes.entity_picture : "";
-  const live = camera && visible && !streamBroken && (alwaysLive || !!liveUntil) && pic.includes("/api/camera_proxy/");
+  const url = pic && !pic.startsWith("data:") ? haUrl(pic) : "";
+  const live = camera && visible && !streamBroken && (alwaysLive || !!liveUntil) && url.includes("/api/camera_proxy/");
   /** For the picture's onError: true when it was the stream (now replaced by snapshots), false when the picture itself failed. */
   const failed = () => {
     if (!live) return false;
@@ -108,7 +109,6 @@ function usePicture(ent: TileProps["ent"], refresh: number, alwaysLive = false):
   };
   if (!pic) return ["", moved, failed];
   if (pic.startsWith("data:")) return [pic, moved, failed];
-  const url = haUrl(pic);
   if (live) return [url.replace("/api/camera_proxy/", "/api/camera_proxy_stream/"), moved, failed];
   return [url + (url.includes("?") ? "&" : "?") + "_=" + (camera ? tick : ent!.state), moved, failed];
 }

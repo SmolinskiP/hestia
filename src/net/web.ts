@@ -208,6 +208,8 @@ export function extractArticle(pageHtml: string, url: string): string {
   const doc = new DOMParser().parseFromString(pageHtml, "text/html");
   doc.querySelectorAll(NOISE).forEach(n => n.remove());
   const containers = ARTICLE.flatMap(sel => Array.from(doc.querySelectorAll(sel)));
+  // Marked as an article by something more specific than being the page's <main>.
+  const marked = (el: Element) => ARTICLE.some(sel => sel !== "main" && el.matches(sel));
   let best: Element | undefined = containers.find(el => paragraphText(el) > 600);
   if (!best) {
     let top = 0;
@@ -220,7 +222,7 @@ export function extractArticle(pageHtml: string, url: string): string {
     }
     // A short article: no text block stands out, but the page marks its article (a bare <main> may hold
     // just a notice such as "enable JavaScript", so it does not count here).
-    if (top < 300) best = containers.find(el => el.localName !== "main" && (el.textContent ?? "").trim().length > 0);
+    if (top < 300) best = containers.find(el => marked(el) && (el.textContent ?? "").trim().length > 0);
   }
   return best ? sanitize(best.innerHTML, url) : "";
 }
