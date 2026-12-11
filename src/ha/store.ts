@@ -23,6 +23,8 @@ export const devices = signal<Device[]>([]);
 export const entityRegistry = signal<EntityRegEntry[]>([]);
 /** Count of entities in the current subscription (all of them while the editor browses). */
 export const entityCount = signal(0);
+/** Every weather entity HA has, registered or not (a template weather may lack a unique id). */
+export const weatherIds = signal<string[]>([]);
 /** HA's own UI strings for states, e.g. "component.light.entity_component._.state.on". */
 export const haStrings = signal<Record<string, string>>({});
 /** http(s) address of HA ("" in demo mode), for pictures HA serves by path. */
@@ -131,11 +133,12 @@ export function watchEntities(ids: string[] | null) {
 }
 
 export async function loadMeta(c: Connection, language: string) {
-  const [a, f, d, e] = await Promise.all([
+  const [a, f, d, e, st] = await Promise.all([
     c.call<Area[]>({ type: "config/area_registry/list" }).catch(() => []),
     c.call<Floor[]>({ type: "config/floor_registry/list" }).catch(() => []),
     c.call<Device[]>({ type: "config/device_registry/list" }).catch(() => []),
     c.call<{ entities: EntityRegEntry[] }>({ type: "config/entity_registry/list_for_display" }).catch(() => ({ entities: [] })),
+    c.call<{ entity_id: string }[]>({ type: "get_states" }).catch(() => []),
   ]);
   if (conn !== c) return;
   batch(() => {
@@ -143,6 +146,7 @@ export async function loadMeta(c: Connection, language: string) {
     floors.value = f;
     devices.value = d;
     entityRegistry.value = e.entities;
+    weatherIds.value = st.map(x => x.entity_id).filter(id => id.startsWith("weather.")).sort();
   });
   await loadStrings(c, language);
 }

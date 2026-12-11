@@ -13,6 +13,7 @@ import type { Theme } from "../themes";
 import { tileCtx, tileType } from "../tiles/registry";
 import { Clock } from "./Clock";
 import { trackDrag } from "./drag";
+import { props as weProps } from "../we";
 import { openTile } from "./Details";
 
 export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean; starter: boolean; canEdit: boolean }) {
@@ -55,7 +56,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
 
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
-  useFitHeight(sectionsRef, view?.id, isEditing);
+  useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}`, isEditing);
   const tracks = useTracks(sectionsRef, board.columns, view?.id);
   return (
     <div
@@ -259,7 +260,9 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
     const fit = () => {
       el.style.zoom = "1";
       const top = el.getBoundingClientRect().top;
-      const room = window.innerHeight * 0.93 - top;
+      // Room down to the taskbar (its height is a wallpaper property), with a small margin.
+      const safe = parseFloat(getComputedStyle(el).getPropertyValue("--safe-bottom")) || 48;
+      const room = window.innerHeight * 0.98 - safe - top;
       const need = el.scrollHeight;
       el.style.zoom = need > room && room > 0 ? String(Math.max(0.5, room / need)) : "1";
     };

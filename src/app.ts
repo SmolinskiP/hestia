@@ -5,7 +5,7 @@ import { loadConfig, watchConfig } from "./config/storage";
 import { HaCallError, HaConnection, httpBase, type Connection, type Unsubscribe } from "./ha/connection";
 import { DemoConnection } from "./ha/demo";
 import type { HassEntity } from "./ha/entities";
-import { areas, attach, detach, devices, entityCount, entityRegistry, haBase, loadMeta } from "./ha/store";
+import { areas, attach, detach, devices, entity, entityCount, entityRegistry, haBase, loadMeta } from "./ha/store";
 import { t } from "./i18n";
 
 export type Mode = "setup" | "demo" | "live";
@@ -160,12 +160,14 @@ async function loadBoard(conn: Connection, wanted: string, myRun: number): Promi
   step(2, { state: "ok", result: b.name.toUpperCase() });
 
   // The entities step completes when the first subscription batch arrives.
-  const ids = boardEntities(b).length;
+  const own = boardEntities(b);
+  const ids = own.length;
   const since = Date.now();
   const check = () => {
     if (myRun !== run) return;
     // Entities missing from HA never arrive, so stop waiting after a moment.
-    if (entityCount.value >= ids || Date.now() - since > 3000) {
+    // Weather and sun.sun share the subscription, so count only the board's own entities.
+    if (own.filter(id => entity(id).peek()).length >= ids || Date.now() - since > 3000) {
       step(1, { state: "ok", result: String(entityCount.value) });
       bootDone.value = true;
     } else setTimeout(check, 50);

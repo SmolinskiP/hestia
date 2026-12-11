@@ -41,9 +41,9 @@ body.theme-blueprint {
     linear-gradient(90deg, rgba(var(--bp-ink-rgb), 0.16) 1px, transparent 1px) 0 0 / calc(var(--bp-grid) * 5) calc(var(--bp-grid) * 5),
     linear-gradient(rgba(var(--bp-ink-rgb), 0.07) 1px, transparent 1px) 0 0 / var(--bp-grid) var(--bp-grid),
     linear-gradient(90deg, rgba(var(--bp-ink-rgb), 0.07) 1px, transparent 1px) 0 0 / var(--bp-grid) var(--bp-grid); }
-.theme-blueprint .bd-frame { inset: 1.2vmin; border: 2px solid var(--ink-2); outline: 1px solid var(--ink-3); outline-offset: 0.5vmin; }
+.theme-blueprint .bd-frame { inset: 1.2vmin 1.2vmin calc(var(--safe-bottom, 48px) + 1.2vmin); border: 2px solid var(--ink-2); outline: 1px solid var(--ink-3); outline-offset: 0.5vmin; }
 /* Title block in the lower right corner, as on every drawing. */
-.theme-blueprint .bd-block { right: 1.2vmin; bottom: 1.2vmin; width: 19rem; height: 4.2rem; border-left: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); opacity: var(--notes, 1);
+.theme-blueprint .bd-block { right: 1.2vmin; bottom: calc(var(--safe-bottom, 48px) + 1.2vmin); width: 19rem; height: 4.2rem; border-left: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); opacity: var(--notes, 1);
   background:
     linear-gradient(var(--ink-3), var(--ink-3)) 0 50% / 100% 1px no-repeat,
     linear-gradient(var(--ink-3), var(--ink-3)) 62% 0 / 1px 100% no-repeat; }

@@ -6,12 +6,18 @@ import { status } from "../ha/store";
 import { t } from "../i18n";
 import { activeValues, getTheme } from "../themes";
 import { weather } from "../weather";
-import { WeatherLayer, type WeatherLevel } from "../weather/layer";
+import { amounts, WeatherLayer, type WeatherLevel } from "../weather/layer";
 import { props } from "../we";
 import { Backdrop } from "./Backdrop";
 import { BoardView } from "./Board";
 import { Boot, bootReplay } from "./Boot";
 import { DetailsWindow } from "./Details";
+
+/** Calm, dry weather has nothing to draw, so no canvas runs for it. */
+function drawsSomething(wx: NonNullable<typeof weather.value>, level: WeatherLevel): boolean {
+  const a = amounts(wx, level);
+  return wx.lightning || a.rain + a.snow + a.hail + a.fog + a.wind > 0;
+}
 
 export function App() {
   const p = props.value;
@@ -46,7 +52,7 @@ export function App() {
   return (
     <>
       <Backdrop theme={theme} effects={s.effects} />
-      {s.effects && wx && level !== "off" && <WeatherLayer wx={wx} level={level} style={theme.weatherStyle ?? "soft"} />}
+      {s.effects && wx && level !== "off" && drawsSomething(wx, level) && <WeatherLayer wx={wx} level={level} style={theme.weatherStyle ?? "soft"} />}
       <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": p.anchor === "full" ? "94vw" : `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)`, "--board-top": `${Math.min(20, Math.max(0, Number(p.top) || 0))}vh` }}>
         {mode.value === "setup" ? (
           <Notice title={t("setup.title")} lines={[t("setup.body"), t("setup.token")]} />

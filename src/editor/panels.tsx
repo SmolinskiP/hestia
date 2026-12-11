@@ -5,7 +5,7 @@ import { config } from "../app";
 import { MAX_TILE_ROWS, type Tile } from "../config/model";
 import { targets } from "../config/targets";
 import { domainOf, type HassEntity } from "../ha/entities";
-import { areas, connection, devices, entity, entityRegistry } from "../ha/store";
+import { areas, connection, devices, entity, entityRegistry, weatherIds } from "../ha/store";
 import { t, type MsgKey } from "../i18n";
 import { play } from "../sound";
 import { getTheme, themes, themeValues, type Theme, type ThemeOption, type ThemeValues } from "../themes";
@@ -663,7 +663,7 @@ function SettingsPanel() {
       <Row label={t("settings.weather")}>
         <Chips
           value={s.weather ?? ""}
-          options={[{ value: "", label: t("settings.weather_auto") }, ...entityRegistry.value.filter(e => e.ei.startsWith("weather.")).map(e => ({ value: e.ei, label: entityLabel(e.ei) }))]}
+          options={[{ value: "", label: t("settings.weather_auto") }, ...weatherIds.value.map(id => ({ value: id, label: entityLabel(id) }))]}
           onPick={v => set({ weather: v })}
         />
       </Row>

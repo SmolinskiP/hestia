@@ -80,8 +80,15 @@ function WeatherTile({ tile, ent, ctx }: TileProps) {
   const items = useForecast(tile.entity, type, String(ent?.last_updated ?? ""));
   const a = (ent?.attributes ?? {}) as HassEntity["attributes"];
   const unit = String(a.temperature_unit ?? "°");
-  const now = Date.now();
-  const upcoming = items.filter(f => new Date(f.datetime).getTime() > now - (type === "hourly" ? 3600e3 : 0)).slice(0, count);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  // Hourly entries expire with their hour; daily ones name a day and stay until it ends.
+  const upcoming = items
+    .filter(f => {
+      const d = new Date(f.datetime);
+      return type === "hourly" ? d.getTime() > now.getTime() - 3600e3 : new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() >= today;
+    })
+    .slice(0, count);
   const t0 = typeof a.temperature === "number" ? a.temperature : undefined;
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class={`tile--weather wx-cond-${ent?.state ?? "unknown"}`}>

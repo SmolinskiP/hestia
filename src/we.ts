@@ -12,6 +12,8 @@ export interface WallpaperProps {
   width: number;
   /** Gap above the board, % of the screen height. */
   top: number;
+  /** Height of the Windows taskbar in px: nothing important is drawn under it. */
+  taskbar: number;
   scale: number;
   language: string;
   /** Audio sensitivity in percent, for the music visualizer. */
@@ -30,6 +32,7 @@ const defaults: WallpaperProps = {
   anchor: "full",
   width: 55,
   top: 2,
+  taskbar: 48,
   scale: 100,
   language: "auto",
   audiogain: 100,

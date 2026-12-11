@@ -2,7 +2,7 @@
 // a kind of sky, how hard it falls, wind, cloud cover and where the sun is.
 import { computed } from "@preact/signals";
 import { settings } from "../editor/state";
-import { entity, entityRegistry } from "../ha/store";
+import { entity, weatherIds } from "../ha/store";
 
 export type WxKind = "clear" | "partly" | "cloudy" | "fog" | "rain" | "pour" | "snow" | "sleet" | "hail" | "storm" | "wind";
 
@@ -49,7 +49,9 @@ export function readWeather(w: { state: string; attributes: Record<string, unkno
   const k = KINDS[w.state];
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
   const cover = num(w.attributes.cloud_coverage);
-  const elevation = num(sun?.attributes.elevation) ?? (sun ? (sun.state === "above_horizon" ? 30 : -20) : new Date().getHours() >= 7 && new Date().getHours() < 19 ? 30 : -20);
+  const sunKnown = sun?.state === "above_horizon" || sun?.state === "below_horizon";
+  const hour = new Date().getHours();
+  const elevation = (sunKnown ? num(sun?.attributes.elevation) : undefined) ?? (sunKnown ? (sun!.state === "above_horizon" ? 30 : -20) : hour >= 7 && hour < 19 ? 30 : -20);
   // Wind in km/h whatever the entity reports (m/s, mph, kn).
   const unit = String(w.attributes.wind_speed_unit ?? "km/h");
   const factor = unit === "m/s" ? 3.6 : unit === "mph" ? 1.609 : unit === "kn" ? 1.852 : 1;
@@ -62,8 +64,8 @@ export function readWeather(w: { state: string; attributes: Record<string, unkno
     clouds: Math.max(cover !== undefined ? Math.min(1, Math.max(0, cover / 100)) : k.clouds, k.precip > 0 || k.lightning ? 0.85 : 0),
     wind: (num(w.attributes.wind_speed) ?? 0) * factor,
     elevation,
-    azimuth: num(sun?.attributes.azimuth) ?? 180,
-    night: w.state === "clear-night" || (sun ? sun.state === "below_horizon" : elevation < 0),
+    azimuth: (sunKnown ? num(sun?.attributes.azimuth) : undefined) ?? 180,
+    night: w.state === "clear-night" || (sunKnown ? sun!.state === "below_horizon" : elevation < 0),
     temperature: num(w.attributes.temperature),
   };
 }
@@ -72,7 +74,7 @@ export function readWeather(w: { state: string; attributes: Record<string, unkno
 export const weatherEntityId = computed(() => {
   const chosen = settings.value.weather;
   if (chosen) return chosen;
-  return entityRegistry.value.find(e => e.ei.startsWith("weather."))?.ei ?? "";
+  return weatherIds.value[0] ?? "";
 });
 
 export const weather = computed<Wx | null>(() => {

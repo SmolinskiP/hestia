@@ -71,11 +71,15 @@ function vars(v: ThemeValues, dark: boolean, wx: Wx | null): Record<string, stri
 function ambient(backdrop: HTMLElement): () => void {
   const layer = backdrop.querySelector<HTMLElement>(".bd-clouds");
   if (!layer) return () => {};
+  let key = "";
   const stop = effect(() => {
     const wx = weather.value;
     const k = Number(activeValues.value.clouds ?? 100) / 100;
     const n = Math.round((2 + (wx?.clouds ?? 0.25) * 12) * k);
-    const speed = 1 + (wx?.wind ?? 8) / 15;
+    const speed = 1 + Math.round((wx?.wind ?? 8) / 5) / 3;
+    // A sun update (elevation, azimuth) must not reshuffle clouds already drifting.
+    if (`${n}/${speed}` === key) return;
+    key = `${n}/${speed}`;
     layer.replaceChildren(
       ...Array.from({ length: n }, (_, i) => {
         const c = document.createElement("div");

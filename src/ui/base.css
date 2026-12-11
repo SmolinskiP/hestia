@@ -24,7 +24,7 @@ p { margin: 0 0 0.8em; }
 .anchor-full .notice { left: 50%; transform: translateX(-50%); }
 
 /* Its own stacking context, so a selected tile (z-index 5) never rises above the windows (z-index 4). */
-.board { top: var(--board-top, 2vh); width: var(--board-w); max-height: calc(93vh - var(--board-top, 2vh)); display: flex; flex-direction: column; z-index: 1; }
+.board { top: var(--board-top, 2vh); width: var(--board-w); max-height: calc(98vh - var(--safe-bottom, 48px) - var(--board-top, 2vh)); display: flex; flex-direction: column; z-index: 1; }
 .board-head { display: flex; align-items: center; flex: none; }
 .board-title { display: flex; align-items: center; flex: 1; min-width: 0; }
 .board-views { display: flex; }
@@ -56,7 +56,7 @@ p { margin: 0 0 0.8em; }
 
 /* Over the board's column but sized to the screen, so tall windows are never cut by a short board. */
 /* The bottom padding keeps windows clear of the Windows taskbar, which sits on top of the wallpaper. */
-.details-scrim { top: 0; bottom: 0; width: var(--board-w); z-index: 4; display: flex; align-items: center; justify-content: center; padding: 4vh 0 calc(3.5rem + 2vh); }
+.details-scrim { top: 0; bottom: 0; width: var(--board-w); z-index: 4; display: flex; align-items: center; justify-content: center; padding: 4vh 0 calc(var(--safe-bottom, 48px) + 2vh); }
 .details { position: relative; width: min(32rem, 92%); max-height: 100%; display: flex; flex-direction: column; }
 .details-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ui-line) transparent; min-height: 0; }
 .details-body::-webkit-scrollbar { width: 0.55rem; }
@@ -88,7 +88,7 @@ p { margin: 0 0 0.8em; }
 .boot-dots { flex: 1 1 2rem; }
 
 .notice { top: 20vh; width: min(42rem, var(--board-w)); }
-.status-line { bottom: 3vh; display: flex; align-items: center; }
+.status-line { bottom: calc(var(--safe-bottom, 48px) + 1.5vh); display: flex; align-items: center; }
 
 /* ---------- editor and keyboard ----------
    Shared by every theme. They look right in any theme through these tokens, which each theme sets:

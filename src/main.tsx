@@ -31,7 +31,7 @@ effect(() => {
   void weather.value;
   const apply = () => {
     const sun = entity("sun.sun").peek();
-    const dark = isDarkNow(s.variant, new Date(), sun ? sun.state === "above_horizon" : undefined);
+    const dark = isDarkNow(s.variant, new Date(), sun?.state === "above_horizon" ? true : sun?.state === "below_horizon" ? false : undefined);
     const wx = values.weather !== "off" ? weatherClasses(weather.peek()) : "";
     document.body.className = `theme-${theme.id} variant-${dark ? "dark" : "light"}` + (s.effects ? "" : " no-fx") + wx;
     const vars = theme.vars?.(values, dark, weather.peek()) ?? {};
@@ -44,6 +44,8 @@ effect(() => {
   if (s.variant === "auto") variantTimer = setInterval(apply, 60000);
 });
 effect(() => document.documentElement.style.setProperty("--scale", String(props.value.scale / 100)));
+// The backdrop and the board both keep clear of the taskbar.
+effect(() => document.documentElement.style.setProperty("--safe-bottom", `${Math.min(200, Math.max(0, Number(props.value.taskbar) || 0))}px`));
 // View-only or a hidden edit button on this PC ends an open edit without saving.
 effect(() => setEditLock(props.value.readonly || props.value.lockedit));
 effect(() => {

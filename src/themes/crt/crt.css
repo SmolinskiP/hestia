@@ -47,7 +47,7 @@ body.theme-crt.variant-light { --glow: 0 0 0.15rem rgba(var(--ph-rgb), 0.35); }
 .theme-crt .bd-glass { inset: 0; background: radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, calc(0.65 * var(--curve-k))) 100%), radial-gradient(ellipse 40% 25% at 22% 12%, rgba(255, 255, 255, calc(0.05 * var(--curve-k))), transparent 70%); }
 .theme-crt.variant-light .bd-glass { background: radial-gradient(ellipse 120% 100% at 50% 50%, transparent 60%, rgba(60, 40, 0, calc(0.25 * var(--curve-k))) 100%); }
 /* The rim: rounded corners of the tube in the bezel. */
-.theme-crt .bd-rim { inset: 0; border-radius: calc(5vmin * var(--curve-k)); box-shadow: 0 0 0 10vmin #050403, inset 0 0 calc(4vmin * var(--curve-k)) calc(1vmin * var(--curve-k)) rgba(0, 0, 0, 0.85); }
+.theme-crt .bd-rim { inset: 0 0 var(--safe-bottom, 48px); border-radius: calc(5vmin * var(--curve-k)); box-shadow: 0 0 0 10vmin #050403, inset 0 0 calc(4vmin * var(--curve-k)) calc(1vmin * var(--curve-k)) rgba(0, 0, 0, 0.85); }
 .theme-crt.variant-light .bd-rim { box-shadow: 0 0 0 10vmin #2a2a26, inset 0 0 calc(3vmin * var(--curve-k)) rgba(60, 40, 0, 0.3); }
 body.theme-crt:not(.no-fx)[style*="--flicker: 1"] .stage { animation: crt-flicker 0.11s steps(2) infinite; }
 @keyframes crt-flicker { 50% { opacity: 0.975; } }

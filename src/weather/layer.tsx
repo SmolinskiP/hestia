@@ -104,6 +104,15 @@ export function WeatherLayer({ wx, level, style }: { wx: Wx; level: WeatherLevel
         } else g.fillRect(x, y, d.k === "s" ? 3 : 2, d.k === "s" ? 3 : 2);
       }
       for (const b of bands) for (let y = b.y; y < b.y + b.h; y += 4) for (let x = (y / 4) % 2 ? 0 : 2; x < w; x += 4) g.fillRect(x, y, 1, 1);
+      // Wind as still pen strokes with a curl at the end.
+      g.lineWidth = 1.2;
+      for (const s of gusts) {
+        g.beginPath();
+        g.moveTo(s.x, s.y);
+        g.quadraticCurveTo(s.x + s.len * 0.6, s.y - 6, s.x + s.len, s.y);
+        g.arc(s.x + s.len, s.y - 7, 7, Math.PI / 2, -Math.PI / 2, true);
+        g.stroke();
+      }
     };
 
     const drawDrop = (d: Drop) => {
@@ -249,7 +258,7 @@ export function WeatherLayer({ wx, level, style }: { wx: Wx; level: WeatherLevel
       mo.disconnect();
       window.removeEventListener("resize", resize);
     };
-  }, [wx.kind, wx.precip, Math.round(wx.wind / 10), wx.lightning, level, style]);
+  }, [wx.kind, wx.precip, Math.round(wx.wind / 10), wx.wind > 35, wx.lightning, level, style]);
 
   return <canvas class={`wx-layer wx-style-${style}`} ref={ref} aria-hidden="true" />;
 }
