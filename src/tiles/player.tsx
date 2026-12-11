@@ -9,7 +9,9 @@ import type { TileProps, TileType } from "./types";
 
 // HA's MediaPlayerEntityFeature bits; a service needs every bit of one of its masks.
 const NEEDS: Record<string, number[]> = {
-  media_play_pause: [16385, 1],
+  media_play_pause: [16385],
+  media_play: [16384],
+  media_pause: [1],
   media_previous_track: [16],
   media_next_track: [32],
   volume_set: [4],
@@ -33,11 +35,13 @@ function cover(ent: HassEntity | undefined): string {
 }
 
 function transport(ent: HassEntity | undefined, run: (s: string) => void, usable: boolean) {
-  const can = playerServices(ent, ["media_previous_track", "media_play_pause", "media_next_track"]);
   const playing = ent?.state === "playing";
+  // The combined action needs both bits; a player that can only play or only pause gets that one.
+  const toggle = playerServices(ent, ["media_play_pause"]).length ? "media_play_pause" : playing ? "media_pause" : "media_play";
+  const can = playerServices(ent, ["media_previous_track", toggle, "media_next_track"]);
   return [
     { key: "media_previous_track", glyph: "⏮" },
-    { key: "media_play_pause", glyph: playing ? "⏸" : "▶" },
+    { key: toggle, glyph: playing ? "⏸" : "▶" },
     { key: "media_next_track", glyph: "⏭" },
   ]
     .filter(b => can.includes(b.key))
@@ -139,7 +143,7 @@ export const playerTile: TileType = {
     { key: "cover", label: "editor.opt.cover", kind: "bool", default: true },
     { key: "volume", label: "editor.opt.volume", kind: "bool", default: true },
   ],
-  services: ["media_play_pause", "media_previous_track", "media_next_track", "volume_set", "volume_mute", "turn_on", "turn_off", "select_source"],
+  services: ["media_play_pause", "media_play", "media_pause", "media_previous_track", "media_next_track", "volume_set", "volume_mute", "turn_on", "turn_off", "select_source"],
   servicesFor: playerServices,
   Component: PlayerTile,
   Details: PlayerDetails,

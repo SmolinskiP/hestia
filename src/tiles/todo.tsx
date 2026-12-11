@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { askText } from "../editor/Keyboard";
+import { askText, cancelAsk } from "../editor/Keyboard";
 import { isUnavailable } from "../ha/entities";
 import { connection, status } from "../ha/store";
 import { t } from "../i18n";
@@ -54,13 +54,25 @@ function TodoTile({ tile, ent, ctx }: TileProps) {
   const tick = (i: TodoItem) => void ctx.act("update_item", { item: i.uid, status: i.status === "completed" ? "needs_action" : "completed" }).catch(() => {});
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--todo">
-      {data ? <Items items={data} done={tile.options.done === true} usable={usable} tick={tick} /> : <div class="cal-empty">…</div>}
+      {data ? <Items items={data} done={tile.options.done === true} usable={usable && supports(ent, UPDATE)} tick={tick} /> : <div class="cal-empty">…</div>}
     </TileFrame>
   );
 }
 
+// HA's TodoListEntityFeature bits.
+const CREATE = 1;
+const DELETE = 2;
+const UPDATE = 4;
+
+function supports(ent: TileProps["ent"], bit: number): boolean {
+  const f = ent?.attributes.supported_features;
+  return typeof f !== "number" || (f & bit) === bit;
+}
+
 function TodoDetails({ tile, ent, ctx }: TileProps) {
   const usable = !ctx.readOnly && !isUnavailable(ent);
+  // The keyboard's question goes away with this window.
+  useEffect(() => cancelAsk, []);
   const data = useItems(tile.entity);
   const tick = (i: TodoItem) => void ctx.act("update_item", { item: i.uid, status: i.status === "completed" ? "needs_action" : "completed" }).catch(() => {});
   const add = async () => {
@@ -69,12 +81,14 @@ function TodoDetails({ tile, ent, ctx }: TileProps) {
   };
   return (
     <div class="details-todo">
-      <Items items={data ?? []} done={true} usable={usable} tick={tick} />
+      <Items items={data ?? []} done={true} usable={usable && supports(ent, UPDATE)} tick={tick} />
       <div class="details-chips">
-        <button class="chip" disabled={!usable} onClick={add}>
-          + {t("todo.add")}
-        </button>
-        {data?.some(i => i.status === "completed") && (
+        {supports(ent, CREATE) && (
+          <button class="chip" disabled={!usable} onClick={add}>
+            + {t("todo.add")}
+          </button>
+        )}
+        {supports(ent, DELETE) && data?.some(i => i.status === "completed") && (
           <button class="chip" disabled={!usable} onClick={() => void ctx.act("remove_completed_items").catch(() => {})}>
             {t("todo.clear_done")}
           </button>

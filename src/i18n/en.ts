@@ -194,6 +194,8 @@ export const en = {
   "action.open_valve": "Open",
   "action.close_valve": "Close",
   "action.media_play_pause": "Play / pause",
+  "action.media_play": "Play",
+  "action.media_pause": "Pause",
   "action.media_next_track": "Next",
   "action.media_previous_track": "Previous",
   "action.volume_up": "Volume up",

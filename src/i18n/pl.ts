@@ -196,6 +196,8 @@ export const pl: Messages = {
   "action.open_valve": "Otwórz",
   "action.close_valve": "Zamknij",
   "action.media_play_pause": "Odtwórz / pauza",
+  "action.media_play": "Odtwórz",
+  "action.media_pause": "Pauza",
   "action.media_next_track": "Następny",
   "action.media_previous_track": "Poprzedni",
   "action.volume_up": "Głośniej",

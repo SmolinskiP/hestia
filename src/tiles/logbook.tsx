@@ -25,8 +25,15 @@ function useLog(ids: string[], hours: number): LogEntry[] | undefined {
     if (!ids.length || !conn) return;
     // Loading until HA's first answer, which may also say there is nothing.
     setLog(null);
-    const start = new Date(Date.now() - hours * 3600000).toISOString();
-    return conn.subscribe<{ events?: LogEntry[] }>({ type: "logbook/event_stream", start_time: start, entity_ids: ids }, e => {
+    // A getter, so a resubscription after a reconnect asks for the period as it is then.
+    const msg = {
+      type: "logbook/event_stream",
+      entity_ids: ids,
+      get start_time() {
+        return new Date(Date.now() - hours * 3600000).toISOString();
+      },
+    };
+    return conn.subscribe<{ events?: LogEntry[] }>(msg, e => {
       const add = (Array.isArray(e?.events) ? e.events : []).filter(x => typeof x.when === "number" && x.entity_id);
       setLog(prev => {
         const seen = new Set((prev?.key === key ? prev.list : []).map(x => `${x.entity_id}@${x.when}`));
@@ -35,7 +42,14 @@ function useLog(ids: string[], hours: number): LogEntry[] | undefined {
       });
     });
   }, [key, hours, conn]);
-  return log && log.key === key ? log.list : undefined;
+  // The period rolls forward even when nothing happens: drop what fell out of it, checked each minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  const from = (now - hours * 3600000) / 1000;
+  return log && log.key === key ? log.list.filter(x => x.when >= from) : undefined;
 }
 
 function when(ts: number): string {

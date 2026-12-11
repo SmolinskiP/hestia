@@ -35,7 +35,8 @@ function SelectTile(p: TileProps) {
   const { tile, ent, ctx } = p;
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--select">
-      {tile.options.chips === false || tile.size.h < 2 ? <div class="tile-state">{ent?.state ?? "—"}</div> : <Choices {...p} />}
+      <div class="tile-state">{ent?.state ?? "—"}</div>
+      {tile.options.chips !== false && tile.size.h >= 2 && <Choices {...p} />}
     </TileFrame>
   );
 }

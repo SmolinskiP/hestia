@@ -17,7 +17,7 @@ import { allowedServices, tileType, tileTypes } from "../tiles/registry";
 import type { TileType } from "../tiles/types";
 import { bootReplay } from "../ui/Boot";
 import { Slider } from "../ui/Slider";
-import { Keyboard, askText, cancelAsk } from "./Keyboard";
+import { askText, cancelAsk } from "./Keyboard";
 import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateTile } from "./ops";
 import { change, draft, editBoardId, editedBoard, editing } from "./state";
 
@@ -49,7 +49,6 @@ export function EditorLayer() {
       {p?.kind === "tile" && <TileEditor key={`${p.view}/${p.section}/${p.tile ?? "new"}`} view={p.view} section={p.section} tileId={p.tile} />}
       {p?.kind === "settings" && <SettingsPanel />}
       {p?.kind === "boards" && <BoardsPanel />}
-      <Keyboard />
     </>
   );
 }

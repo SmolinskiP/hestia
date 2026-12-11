@@ -1,3 +1,4 @@
+import { Keyboard } from "../editor/Keyboard";
 import { useEffect, useState } from "preact/hooks";
 import { bootDone, bootSteps, isStarterBoard, mode, type BootStep } from "../app";
 import { EditorLayer } from "../editor/panels";
@@ -62,6 +63,7 @@ export function App() {
           <>
             <BoardView board={b} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value && !editing.value} canEdit={canEdit} />
             {editing.value ? <EditorLayer /> : <DetailsWindow readOnly={p.readonly} />}
+            <Keyboard />
           </>
         ) : null}
         <StatusLine />

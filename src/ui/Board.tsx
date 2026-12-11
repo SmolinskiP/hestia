@@ -59,13 +59,17 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown.value}`, isEditing);
   const fit = useTracks(sectionsRef, board.columns, view?.id);
-  useRowGap(sectionsRef, view?.id);
   const tracks = fit;
   // Masonry: every section drops into the lowest of the columns, so a tall one fills its column
-  // while short ones stack beside it. Heights are estimated from the tiles (half a tile row per slot).
+  // while short ones stack beside it. Rows are ROW px slots; a section takes its rendered height plus
+  // the theme's gap, estimated from its tiles until it has been measured.
   const sections = view?.sections ?? [];
+  const measured = useSectionHeights(sectionsRef, [view?.id, sections.map(s => s.id).join(), isEditing, tracks]);
   const placed = masonry(
-    sections.map(s => ({ span: s.span, slots: (s.title || isEditing ? 1 : 0) + 2 * tileRows([...s.tiles.map(x => x.size), ...(isEditing ? [{ w: 1, h: 1 }] : [])], board.tileColumns) + (isEditing ? 2 : 0) || 1 })),
+    sections.map(s => {
+      const est = (s.title || isEditing ? 30 : 0) + 72 * tileRows([...s.tiles.map(x => x.size), ...(isEditing ? [{ w: 1, h: 1 }] : [])], board.tileColumns) + 24;
+      return { span: s.span, slots: Math.max(1, Math.ceil(((measured.h[s.id] ?? est) + measured.gap) / ROW)) };
+    }),
     tracks,
   );
   const bottom = placed.reduce((a, p) => Math.max(a, p.row + p.rows), 0);
@@ -134,7 +138,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
           <SectionView key={s.id} view={view.id} section={s} index={i} place={placed[i]} count={view.sections.length} maxSpan={spanCap} editSpan={editCap} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
         ))}
         {isEditing && view && (
-          <button class="ed-add-section" style={{ gridColumn: "1 / -1", gridRow: `${bottom + 1}` }} onClick={() => addSection(view.id)}>
+          <button class="ed-add-section" style={{ gridColumn: "1 / -1", gridRow: `${bottom + 1} / span ${Math.ceil(48 / ROW)}` }} onClick={() => addSection(view.id)}>
             + {t("editor.section_add")}
           </button>
         )}
@@ -243,13 +247,38 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
  * Masonry rows are slots with no gap between them; the space between stacked sections comes from
  * their margin, as wide as the theme's gap between columns.
  */
-function useRowGap(ref: { current: HTMLElement | null }, viewKey: unknown) {
+/** Height of one masonry row, in px of the sections' own layout. */
+const ROW = 4;
+
+/**
+ * Each section's rendered height (offsetHeight: layout px, the same with the board zoomed to fit)
+ * and the theme's gap between columns, which also separates stacked sections. Re-measured as they resize.
+ */
+function useSectionHeights(ref: { current: HTMLElement | null }, deps: unknown[]): { h: Record<string, number>; gap: number } {
+  const [state, setState] = useState<{ h: Record<string, number>; gap: number }>({ h: {}, gap: 16 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.rowGap = "0px";
-    el.style.setProperty("--sec-gap", getComputedStyle(el).columnGap || "1rem");
-  }, [viewKey, document.body.className]);
+    const sections = () => Array.from(el.children).filter((c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains("section"));
+    const measure = () => {
+      // A theme whose sections stack further apart than they sit side by side says so in --sec-gap (rem).
+      const cs = getComputedStyle(el);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const own = parseFloat(cs.getPropertyValue("--sec-gap"));
+      const gap = Number.isFinite(own) ? own * rem : parseFloat(cs.columnGap) || 16;
+      const h: Record<string, number> = {};
+      for (const s of sections()) if (s.dataset.section) h[s.dataset.section] = s.offsetHeight;
+      setState(prev => {
+        const same = prev.gap === gap && Object.keys(h).length === Object.keys(prev.h).length && Object.entries(h).every(([k, v]) => Math.abs((prev.h[k] ?? -99) - v) < 1);
+        return same ? prev : { h, gap };
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const s of sections()) ro.observe(s);
+    return () => ro.disconnect();
+  }, [...deps, document.body.className]);
+  return state;
 }
 
 /** How many section columns fit: the set number, or as many as Auto fits, measured at full size. */

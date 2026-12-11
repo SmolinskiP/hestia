@@ -46,7 +46,7 @@ const SEEDS: Seed[] = [
   ["image.robot_map", "2026-12-10T18:55:00+00:00", { friendly_name: "Map", entity_picture: MAP_SVG }, "living"],
   ["cover.living_blind", "open", { friendly_name: "Blind", current_position: 60, device_class: "shade", supported_features: 15 }, "living"],
   ["cover.bedroom_blind", "closed", { friendly_name: "Bedroom blind", current_position: 0, device_class: "shade", supported_features: 15 }, "living"],
-  ["media_player.kitchen_speaker", "playing", { friendly_name: "Kitchen speaker", media_title: "Weightless Signal", media_artist: "Demo Artist", media_album_name: "Preview", volume_level: 0.35, is_volume_muted: false, source: "Radio", source_list: ["Radio", "Spotify", "AUX"], supported_features: 152509 }, "kitchen"],
+  ["media_player.kitchen_speaker", "playing", { friendly_name: "Kitchen speaker", media_title: "Weightless Signal", media_artist: "Demo Artist", media_album_name: "Preview", volume_level: 0.35, is_volume_muted: false, source: "Radio", source_list: ["Radio", "Spotify", "AUX"], supported_features: 152509 | 2048 }, "kitchen"],
   ["input_select.house_mode", "Home", { friendly_name: "House mode", options: ["Home", "Away", "Night", "Cleaning"] }, "living"],
   ["input_number.alarm_volume", "40", { friendly_name: "Alarm volume", min: 0, max: 100, step: 5, unit_of_measurement: "%" }, "office"],
   ["todo.shopping", "3", { friendly_name: "Shopping list", supported_features: 15 }, "kitchen"],

@@ -63,7 +63,7 @@ body.theme-blueprint {
 .theme-blueprint .clock-time { font-size: 2.6rem; font-weight: 300; letter-spacing: 0.06em; }
 .theme-blueprint .clock-date { margin-top: 0.3rem; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
 
-.theme-blueprint .board-sections { gap: 1.6rem 1.2rem; counter-reset: dwg; }
+.theme-blueprint .board-sections { gap: 1.6rem 1.2rem; --sec-gap: 1.6; counter-reset: dwg; }
 .theme-blueprint .section { border: 1.5px solid var(--ink); background: rgba(0, 0, 0, 0.04); counter-increment: dwg; margin-top: 0.6rem; }
 .theme-blueprint.variant-light .section { background: rgba(255, 255, 255, 0.6); }
 /* A dimension line above the panel with arrowheads and the drawing number. */

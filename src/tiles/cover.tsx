@@ -33,7 +33,6 @@ function position(ent: HassEntity | undefined): number | undefined {
 
 function controls(ent: HassEntity | undefined, run: (s: string, d?: Record<string, unknown>) => void, usable: boolean) {
   const can = coverServices(ent, ["open_cover", "stop_cover", "close_cover"]);
-  const moving = ent?.state === "opening" || ent?.state === "closing";
   const items = [
     { key: "open_cover", glyph: "▲", active: ent?.state === "opening" },
     { key: "stop_cover", glyph: "■", active: false },
@@ -41,12 +40,12 @@ function controls(ent: HassEntity | undefined, run: (s: string, d?: Record<strin
   ];
   return items
     .filter(b => can.includes(b.key))
-    .map(b => ({ ...b, label: actionLabel(b.key), disabled: !usable || (b.key === "stop_cover" && !moving && ent?.state !== "open"), run: () => run(b.key) }));
+    .map(b => ({ ...b, label: actionLabel(b.key), disabled: !usable, run: () => run(b.key) }));
 }
 
 /** A blind or shade: its position on a bar you can drag, with open, stop and close. */
 function CoverTile({ tile, ent, ctx }: TileProps) {
-  const usable = !ctx.readOnly && !isUnavailable(ent) && coverServices(ent, ["open_cover", "close_cover"]).length > 0;
+  const usable = !ctx.readOnly && !isUnavailable(ent);
   const pos = position(ent);
   const canSet = coverServices(ent, ["set_cover_position"]).length > 0 && pos !== undefined;
   const run = (s: string, d?: Record<string, unknown>) => void ctx.act(s, d).catch(() => {});
