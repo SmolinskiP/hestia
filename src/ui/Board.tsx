@@ -15,7 +15,7 @@ import { Clock } from "./Clock";
 import { trackDrag } from "./drag";
 import { props as weProps } from "../we";
 import { openTile } from "./Details";
-import { balancedTracks } from "./layout";
+import { masonry, tileRows, type Placed } from "./layout";
 
 export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean; starter: boolean; canEdit: boolean }) {
   const { board, theme, readOnly, starter } = props;
@@ -59,7 +59,16 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown.value}`, isEditing);
   const fit = useTracks(sectionsRef, board.columns, view?.id);
-  const tracks = board.columns ? fit : balancedTracks((view?.sections ?? []).map(s => s.span), fit);
+  useRowGap(sectionsRef, view?.id);
+  const tracks = fit;
+  // Masonry: every section drops into the lowest of the columns, so a tall one fills its column
+  // while short ones stack beside it. Heights are estimated from the tiles (half a tile row per slot).
+  const sections = view?.sections ?? [];
+  const placed = masonry(
+    sections.map(s => ({ span: s.span, slots: (s.title || isEditing ? 1 : 0) + 2 * tileRows([...s.tiles.map(x => x.size), ...(isEditing ? [{ w: 1, h: 1 }] : [])], board.tileColumns) + (isEditing ? 2 : 0) || 1 })),
+    tracks,
+  );
+  const bottom = placed.reduce((a, p) => Math.max(a, p.row + p.rows), 0);
   // A section spans at most 8 columns (the model's limit); the editor may widen one up to what fits.
   const spanCap = Math.min(tracks, 8);
   const editCap = Math.min(fit, 8);
@@ -122,10 +131,10 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
         onPointerDown={e => isEditing && e.target === e.currentTarget && (selected.value = null)}
       >
         {view?.sections.map((s, i) => (
-          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} maxSpan={spanCap} editSpan={editCap} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
+          <SectionView key={s.id} view={view.id} section={s} index={i} place={placed[i]} count={view.sections.length} maxSpan={spanCap} editSpan={editCap} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
         ))}
         {isEditing && view && (
-          <button class="ed-add-section" onClick={() => addSection(view.id)}>
+          <button class="ed-add-section" style={{ gridColumn: "1 / -1", gridRow: `${bottom + 1}` }} onClick={() => addSection(view.id)}>
             + {t("editor.section_add")}
           </button>
         )}
@@ -230,6 +239,19 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
   );
 }
 
+/**
+ * Masonry rows are slots with no gap between them; the space between stacked sections comes from
+ * their margin, as wide as the theme's gap between columns.
+ */
+function useRowGap(ref: { current: HTMLElement | null }, viewKey: unknown) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.rowGap = "0px";
+    el.style.setProperty("--sec-gap", getComputedStyle(el).columnGap || "1rem");
+  }, [viewKey, document.body.className]);
+}
+
 /** How many section columns fit: the set number, or as many as Auto fits, measured at full size. */
 function useTracks(ref: { current: HTMLElement | null }, columns: number, viewKey: unknown): number {
   const [auto, setAuto] = useState(1);
@@ -287,13 +309,17 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
   }, [viewKey, editing]);
 }
 
-function SectionView(props: { view: string; section: Section; index: number; count: number; maxSpan: number; editSpan: number; tileCols: number; readOnly: boolean; editing: boolean }) {
+function SectionView(props: { view: string; section: Section; index: number; place: Placed; count: number; maxSpan: number; editSpan: number; tileCols: number; readOnly: boolean; editing: boolean }) {
   const span = Math.min(props.section.span, props.maxSpan);
   const { view, section, index, editing } = props;
   const over = drag.value?.over;
   const dropEnd = over?.section === section.id && over.before === null;
   return (
-    <section class={"section" + (dropEnd ? " is-drop-end" : "")} data-section={section.id} style={{ gridColumn: `span ${span}`, "--n": index }}>
+    <section
+      class={"section" + (dropEnd ? " is-drop-end" : "")}
+      data-section={section.id}
+      style={{ gridColumn: `${props.place.col + 1} / span ${props.place.span}`, gridRow: `${props.place.row + 1} / span ${props.place.rows}`, "--n": index }}
+    >
       {editing ? (
         <div class="section-head ed-section-head">
           <button

@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { balancedTracks } from "../src/ui/layout";
+import { masonry, tileRows } from "../src/ui/layout";
 
-describe("balancedTracks", () => {
-  it("spreads equal sections over even rows", () => {
-    expect(balancedTracks(Array(8).fill(1), 5)).toBe(4);
-    expect(balancedTracks(Array(7).fill(1), 4)).toBe(4);
+describe("tileRows", () => {
+  it("packs tiles in order like CSS grid", () => {
+    expect(tileRows([{ w: 3, h: 1 }, { w: 3, h: 1 }, { w: 3, h: 1 }], 6)).toBe(2);
+    expect(tileRows([{ w: 6, h: 3 }, { w: 6, h: 2 }], 6)).toBe(5);
+    expect(tileRows([{ w: 3, h: 2 }, { w: 3, h: 1 }, { w: 3, h: 1 }], 6)).toBe(2);
   });
-  it("keeps all columns when one row is enough", () => {
-    expect(balancedTracks([1, 1, 1], 5)).toBe(5);
-    expect(balancedTracks(Array(9).fill(1), 10)).toBe(10);
+});
+
+describe("masonry", () => {
+  it("drops each section into the lowest column", () => {
+    const p = masonry([{ span: 1, slots: 20 }, { span: 1, slots: 8 }, { span: 1, slots: 10 }, { span: 1, slots: 4 }], 3);
+    expect(p.map(x => [x.col, x.row])).toEqual([[0, 0], [1, 0], [2, 0], [1, 8]]);
   });
-  it("never adds a row for mixed spans", () => {
-    expect(balancedTracks([2, 3, 2], 5)).toBe(5);
-  });
-  it("keeps a span that fits", () => {
-    expect(balancedTracks([4, 1, 1], 5)).toBe(4);
+  it("places wide sections where their columns are lowest", () => {
+    const p = masonry([{ span: 1, slots: 10 }, { span: 2, slots: 4 }, { span: 1, slots: 3 }], 3);
+    expect(p.map(x => [x.col, x.row])).toEqual([[0, 0], [1, 0], [1, 4]]);
   });
 });

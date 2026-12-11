@@ -38,6 +38,8 @@ p { margin: 0 0 0.8em; }
   align-items: start;
   min-height: 0;
 }
+/* Masonry: sections sit on slot rows (placed by the board), spaced by their own margin. */
+.board-sections > .section { margin-bottom: var(--sec-gap, 1rem); }
 /* Automatic columns: as many sections side by side as fit, so a wide board fills the screen. */
 .section { position: relative; min-width: 0; }
 .section-head { display: flex; align-items: center; }
