@@ -430,19 +430,30 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
     const x0 = e.clientX;
     const y0 = e.clientY;
     const name = (e.currentTarget as HTMLElement).parentElement?.querySelector(".tile-name")?.textContent ?? "";
+    // The board scrolls under a held tile (edge scrolling): the slot under the pointer changes without a move.
+    const scroller = (e.currentTarget as HTMLElement).closest<HTMLElement>(".board-sections");
+    const onScroll = () => {
+      const dv = drag.value;
+      if (dv) drag.value = { ...dv, over: dropTarget(dv.x, dv.y) };
+    };
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
+    const unhook = () => scroller?.removeEventListener("scroll", onScroll);
     active.current = trackDrag(e, {
       move: (x, y) => {
         if (!drag.value && Math.hypot(x - x0, y - y0) < 6) return;
         drag.value = { path, x, y, name, over: dropTarget(x, y) };
       },
-      up: () => {
+      up: (x, y) => {
+        unhook();
         active.current = null;
         const dd = drag.value;
         drag.value = null;
         if (dd) {
-          if (dd.over) {
+          // Where it is dropped now, not where the last move saw it.
+          const over = dropTarget(x, y) ?? dd.over;
+          if (over) {
             play("select");
-            moveTile(path, dd.over.section, dd.over.before);
+            moveTile(path, over.section, over.before);
           }
           return;
         }
@@ -450,6 +461,7 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
         selected.value = isSelected ? null : path;
       },
       cancel: () => {
+        unhook();
         active.current = null;
         drag.value = null;
       },

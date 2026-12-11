@@ -380,7 +380,7 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 
 .tile--number .tile-state small { font-size: 0.6em; opacity: 0.65; }
 
-.todo-list { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.4rem; overflow: hidden; min-height: 0; }
+.todo-list { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.4rem; overflow-y: auto; scrollbar-width: none; min-height: 0; }
 .todo-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.22rem 0; background: none; border: 0; color: inherit; font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; min-width: 0; }
 .todo-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .todo-item:disabled { cursor: default; }
@@ -389,7 +389,7 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .todo-item.is-done .todo-check { background: currentColor; opacity: 0.45; }
 .details-todo .todo-list { max-height: none; }
 
-.log-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.4rem; overflow: hidden; min-height: 0; font-size: 0.76rem; }
+.log-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.4rem; overflow-y: auto; scrollbar-width: none; min-height: 0; font-size: 0.76rem; }
 .log-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: baseline; }
 .log-time { opacity: 0.55; font-size: 0.68rem; white-space: nowrap; }
 .log-name, .log-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
