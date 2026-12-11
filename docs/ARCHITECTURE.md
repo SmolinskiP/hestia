@@ -212,7 +212,7 @@ więc działają w każdym języku, który ma HA.
 - **Źródło:** encja `weather.*` wybrana w ustawieniach (domyślnie pierwsza z HA) i `sun.sun` (wysokość i azymut słońca). `src/weather` sprowadza je do: rodzaju nieba, siły opadu, zachmurzenia, wiatru, dnia/nocy. Obie encje są subskrybowane obok encji tablicy.
 - **Każdy motyw reaguje:** opcja „Efekty pogody” (wył. / subtelne / pełne) dokładana automatycznie do ustawień każdego motywu. Warstwa canvas nad tłem rysuje deszcz, śnieg, grad, mgłę, podmuchy i błyskawice w stylu motywu (`weatherStyle`: soft, streak, glyph, pixel, cross, ink) i kolorze `--wx-rgb`. E-ink rysuje nieruchomy szkic. Body dostaje klasy `wx-rain`, `wx-night`, `wx-dusk`, `wx-storm`…, z których CSS motywu może korzystać.
 - **„Jasny/ciemny: wg pory dnia”** idzie za słońcem z HA, gdy jest dostępne.
-- **Motyw „Pogoda”:** kolor nieba liczony z wysokości słońca i zachmurzenia, słońce i księżyc na swoich miejscach, gwiazdy w pogodne noce, chmury płynące z wiatrem, mgła; szklane karty.
+- **Motyw „Weather”:** kolor nieba liczony z wysokości słońca i zachmurzenia, słońce i księżyc na swoich miejscach, gwiazdy w pogodne noce, chmury płynące z wiatrem, mgła; szklane karty.
 - **Kafelek „Pogoda”:** temperatura, warunki, wilgotność, wiatr i prognoza (`weather.get_forecasts`, dzienna lub godzinowa).
 
 ## Retro CRT, E-ink, Blueprint

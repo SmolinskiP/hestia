@@ -94,7 +94,7 @@ function ambient(backdrop: HTMLElement): () => void {
 
 export const sky: Theme = {
   id: "sky",
-  label: "Pogoda",
+  label: "Weather",
   typeCps: 0,
   switchCoverMs: 200,
   backdrop: ["bd-sky", "bd-stars", "bd-horizon", "bd-moon", "bd-sun", "bd-clouds", "bd-fog"],
