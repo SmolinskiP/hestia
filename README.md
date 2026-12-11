@@ -4,7 +4,7 @@ Home Assistant on your desktop. Hestia is a [Wallpaper Engine](https://www.wallp
 that shows and controls your home with live tiles, laid out like a Home Assistant dashboard and edited
 right on the wallpaper.
 
-![Cyber theme](docs/img/cyber.jpg)
+![Hestia showcase](docs/media/hestia.gif)
 
 ## Features
 
@@ -25,8 +25,14 @@ right on the wallpaper.
 
 | | |
 |---|---|
-| ![Archive](docs/img/archive.jpg) | ![Hacker](docs/img/hacker.jpg) |
-| ![Glass](docs/img/glass.jpg) | ![Weather](docs/img/weather.jpg) |
+| ![Archive theme](docs/media/archive-home.jpg) | ![Glass theme](docs/media/glass-home.jpg) |
+| ![Weather theme](docs/media/weather-home.jpg) | ![Robot card](docs/media/archive-robot.jpg) |
+| ![Cameras](docs/media/glass-security.jpg) | ![Energy card in the editor](docs/media/onyx-energy-editor.jpg) |
+| ![Chart details](docs/media/glass-chart.jpg) | ![Robot map](docs/media/robot-map.jpg) |
+
+Every theme has its own settings:
+
+![Theme settings: Hacker, Retro CRT, Cyber, Blueprint](docs/media/theme-settings.jpg)
 
 ## Setup
 
