@@ -3,7 +3,7 @@ import { archiveSounds } from "./sounds";
 // (https://github.com/CalebFrums/yorha-terminal, MIT, (c) 2026 CalebFrums) - see THIRD_PARTY_NOTICES.md.
 import type { Theme } from "..";
 import { activeValues, type ThemeValues } from "../values";
-import { fromHsl, parseHex, rgbVar, toHex, withLightness, toHsl } from "../color";
+import { contrast, fromHsl, parseHex, rgbVar, toHex, withLightness, toHsl } from "../color";
 import "./archive.css";
 
 function grainTexture(): string {
@@ -74,8 +74,10 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
     out["--bg"] = toHex(withLightness(paper, l - 5));
     out["--hl-text"] = toHex(paper);
     out["--accent-rgb"] = rgbVar(accent);
-    // Warnings stay red but always contrast with the paper: deep on light paper, pale on dark paper.
-    out["--warn-rgb"] = rgbVar(fromHsl(6, 65, l > 55 ? 34 : 80));
+    // Warnings stay red but always contrast with the paper: deep or pale, whichever reads better on it.
+    const deep = fromHsl(6, 65, 34);
+    const pale = fromHsl(6, 65, 82);
+    out["--warn-rgb"] = rgbVar(contrast(deep, paper) >= contrast(pale, paper) ? deep : pale);
   }
   return out;
 }

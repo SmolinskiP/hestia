@@ -254,10 +254,10 @@ body.theme-onyx .tile.tile--image.no-name { padding: 0; }
 .theme-onyx .tile--image.no-name .tile-image { border-radius: inherit; }
 
 /* Charts: glowing lines over a fading area. */
-.theme-onyx .tile-chart svg { overflow: visible; }
+.theme-onyx .tile-chart svg { overflow: visible; --area-top: calc(0.2 + 0.3 * var(--glow-k)); --area-bottom: 0; }
 .theme-onyx .tile-chart-grid { stroke: var(--line); stroke-dasharray: 3 4; }
 .theme-onyx .tile-chart-line { stroke-width: 1.8; filter: drop-shadow(0 0 calc(3px * var(--glow-k)) currentColor); }
-.theme-onyx .tile-chart-area { fill: var(--grad); opacity: 1; --area-top: calc(0.2 + 0.3 * var(--glow-k)); --area-bottom: 0; }
+.theme-onyx .tile-chart-area { fill: var(--grad); opacity: 1; }
 .theme-onyx .series-0 { color: var(--accent); }
 .theme-onyx .series-1 { color: var(--accent2); }
 .theme-onyx .series-2 { color: #f5a524; }

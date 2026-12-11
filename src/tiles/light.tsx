@@ -14,12 +14,21 @@ function LightTile({ tile, ent, ctx }: TileProps) {
   const [drag, setDrag] = useState<number | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const active = useRef<(() => void) | null>(null);
+  // A drag that ends elsewhere on the tile produces a click there; it must not toggle the light.
+  const dragged = useRef(false);
   useEffect(() => () => active.current?.(), []);
   const usable = !ctx.readOnly && !isUnavailable(ent);
+  const barShown = dimmable && on;
+  // The bar goes away when the light is switched off mid-drag: the drag ends with it.
+  useEffect(() => {
+    if (!barShown) active.current?.();
+  }, [barShown]);
 
+  const last = useRef(pct);
   const pctAt = (x: number) => {
-    const r = bar.current!.getBoundingClientRect();
-    return Math.max(1, Math.min(100, Math.round(((x - r.left) / r.width) * 100)));
+    if (!bar.current) return last.current;
+    const r = bar.current.getBoundingClientRect();
+    return (last.current = Math.max(1, Math.min(100, Math.round(((x - r.left) / r.width) * 100))));
   };
 
   const onDown = (e: PointerEvent) => {
@@ -27,16 +36,19 @@ function LightTile({ tile, ent, ctx }: TileProps) {
     e.stopPropagation();
     e.preventDefault();
     setDrag(pctAt(e.clientX));
-    active.current = trackDrag({
+    dragged.current = true;
+    active.current = trackDrag(e, {
       move: x => setDrag(pctAt(x)),
       up: x => {
         active.current = null;
         ctx.act("turn_on", { brightness_pct: pctAt(x) }).catch(() => {});
         setDrag(null);
+        setTimeout(() => (dragged.current = false), 0);
       },
       cancel: () => {
         active.current = null;
         setDrag(null);
+        dragged.current = false;
       },
     });
   };
@@ -48,18 +60,17 @@ function LightTile({ tile, ent, ctx }: TileProps) {
       ent={ent}
       ctx={ctx}
       on={on}
-      onClick={usable ? () => ctx.act("toggle").catch(() => {}) : undefined}
+      onClick={usable ? () => !dragged.current && ctx.act("toggle").catch(() => {}) : undefined}
       style={rgb ? { "--tile-color": `rgb(${rgb.join(",")})` } : undefined}
     >
       <div class="tile-state">
         {on && dimmable ? `${shown}%` : stateLabel(ent)}
       </div>
-      {dimmable && on && (
+      {barShown && (
         <div
           class={"tile-bar" + (drag !== null ? " is-dragging" : "")}
           ref={bar}
           onPointerDown={onDown}
-          onPointerUp={e => e.stopPropagation()}
           onClick={e => e.stopPropagation()}
         >
           <div class="tile-bar-fill" style={{ width: `${shown}%` }} />

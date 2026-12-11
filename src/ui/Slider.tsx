@@ -44,7 +44,7 @@ export function Slider(props: {
           if (props.disabled || e.button !== 0 || active.current) return;
           e.preventDefault();
           setDrag(at(e.clientX));
-          active.current = trackDrag({
+          active.current = trackDrag(e, {
             move: x => setDrag(at(x)),
             up: x => {
               active.current = null;

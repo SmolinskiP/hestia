@@ -1,6 +1,7 @@
 // Follows one press until release by listening on the window. Pointer capture is not used: inside
 // Wallpaper Engine it drops the moves of a held button, so sliders could be clicked but not dragged.
-// Mouse events are listened to as well, for hosts that deliver only those while a button is held.
+// Only the pointer that started the drag counts (a second finger changes nothing); for a mouse press,
+// plain mouse events count too, for hosts that deliver only those while a button is held.
 
 export interface DragHandlers {
   move(x: number, y: number): void;
@@ -8,16 +9,19 @@ export interface DragHandlers {
   cancel?(): void;
 }
 
-export function trackDrag(h: DragHandlers): () => void {
+export function trackDrag(start: PointerEvent, h: DragHandlers): () => void {
+  const id = start.pointerId;
+  const mouse = start.pointerType === "mouse";
   let done = false;
-  const onMove = (e: PointerEvent | MouseEvent) => !done && h.move(e.clientX, e.clientY);
+  const mine = (e: PointerEvent | MouseEvent) => (e instanceof PointerEvent ? e.pointerId === id : mouse);
+  const onMove = (e: PointerEvent | MouseEvent) => !done && mine(e) && h.move(e.clientX, e.clientY);
   const onUp = (e: PointerEvent | MouseEvent) => {
-    if (done) return;
+    if (done || !mine(e)) return;
     stop();
     h.up(e.clientX, e.clientY);
   };
-  const onCancel = () => {
-    if (done) return;
+  const onCancel = (e?: Event) => {
+    if (done || (e instanceof PointerEvent && e.pointerId !== id)) return;
     stop();
     h.cancel?.();
   };
@@ -36,5 +40,5 @@ export function trackDrag(h: DragHandlers): () => void {
   window.addEventListener("mouseup", onUp);
   window.addEventListener("pointercancel", onCancel);
   window.addEventListener("blur", onCancel);
-  return onCancel;
+  return () => onCancel();
 }

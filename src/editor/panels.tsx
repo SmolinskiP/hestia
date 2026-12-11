@@ -176,7 +176,8 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
   const ok = (type.needsEntity === false || !!work.entity) && !(type.options ?? []).some(o => (o.kind === "target" || o.kind === "text") && !work.options[o.key]);
   const commit = () => {
     // A button keeps the action it shows, so later feature changes cannot reinterpret it.
-    const shown = work.type === "button" && !work.options.action ? defaultAction(work.entity, work.entity ? entity(work.entity).value : undefined) : undefined;
+    const known = work.entity ? (entity(work.entity).value ?? allStates.value?.find(e => e.entity_id === work.entity)) : undefined;
+    const shown = work.type === "button" && !work.options.action ? defaultAction(work.entity, known) : undefined;
     if (shown) work.options.action = shown;
     if (existing) updateTile({ view, section, tile: existing.id }, tile => Object.assign(tile, work));
     else addTile(view, section, work);

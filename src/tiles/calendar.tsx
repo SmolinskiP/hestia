@@ -73,7 +73,10 @@ function Agenda({ events, today, days }: { events: CalEvent[]; today: Date; days
   );
 }
 
-function Month({ events, today, month, pick, picked, onShift, readOnly }: { events: CalEvent[]; today: Date; month: Date; pick(d: Date): void; picked: Date; onShift(n: number): void; readOnly: boolean }) {
+/** Browsing the calendar changes nothing in HA, so it works in view-only mode; it never reaches the tile (details). */
+const own = { onPointerDown: (e: Event) => e.stopPropagation() };
+
+function Month({ events, today, month, pick, picked, onShift }: { events: CalEvent[]; today: Date; month: Date; pick(d: Date): void; picked: Date; onShift(n: number): void }) {
   const first = new Date(month.getFullYear(), month.getMonth(), 1);
   const lead = (first.getDay() - weekStart() + 7) % 7;
   const start = addDays(first, -lead);
@@ -85,9 +88,9 @@ function Month({ events, today, month, pick, picked, onShift, readOnly }: { even
   return (
     <div class="cal-month">
       <div class="cal-month-head">
-        <button class="cal-nav" disabled={readOnly} onClick={() => onShift(-1)} aria-label="previous">‹</button>
+        <button class="cal-nav" {...own} onClick={e => (e.stopPropagation(), onShift(-1))} aria-label="previous">‹</button>
         <span class="cal-month-title">{title}</span>
-        <button class="cal-nav" disabled={readOnly} onClick={() => onShift(1)} aria-label="next">›</button>
+        <button class="cal-nav" {...own} onClick={e => (e.stopPropagation(), onShift(1))} aria-label="next">›</button>
       </div>
       <div class="cal-grid">
         {names.map((n, i) => (
@@ -101,7 +104,7 @@ function Month({ events, today, month, pick, picked, onShift, readOnly }: { even
             (d.getTime() === today.getTime() ? " is-today" : "") +
             (d.getTime() === picked.getTime() ? " is-picked" : "");
           return (
-            <button class={cls} key={d.getTime()} disabled={readOnly} onClick={() => pick(d)}>
+            <button class={cls} key={d.getTime()} {...own} onClick={e => (e.stopPropagation(), pick(d))}>
               <span class="cal-num">{d.getDate()}</span>
               <span class="cal-marks">
                 {cals.map(c => (
@@ -112,7 +115,7 @@ function Month({ events, today, month, pick, picked, onShift, readOnly }: { even
           );
         })}
       </div>
-      <div class="cal-picked">
+      <div class="cal-picked" {...own} onClick={e => e.stopPropagation()}>
         <div class="cal-day-head">{dayLabel(picked, today)}</div>
         {dayEvents.length ? dayEvents.map((e, i) => <EventRow key={i} e={e} day={picked} />) : <div class="cal-empty">{t("calendar.empty_day")}</div>}
       </div>
@@ -131,13 +134,14 @@ function CalendarTile({ tile, ent, ctx }: TileProps) {
   const mode = tile.options.mode === "month" ? "month" : "agenda";
   const days = typeof tile.options.days === "number" ? Math.min(31, Math.max(1, Math.round(tile.options.days))) : 7;
   const today = startOfDay(new Date());
-  const [shift, setShift] = useState(0);
+  // The month browsed to, kept as a date so it stays put when the real month changes; null follows today.
+  const [browse, setBrowse] = useState<Date | null>(null);
   const [picked, setPicked] = useState<Date | null>(null);
-  const month = new Date(today.getFullYear(), today.getMonth() + shift, 1);
+  const month = browse ?? new Date(today.getFullYear(), today.getMonth(), 1);
   const from = mode === "month" ? addDays(month, -7) : today;
   const to = mode === "month" ? new Date(month.getFullYear(), month.getMonth() + 1, 8) : addDays(today, days);
   const { events, failed } = useEvents(ids, from, to);
-  const sel = picked ?? (shift === 0 ? today : month);
+  const sel = picked ?? (month.getMonth() === today.getMonth() && month.getFullYear() === today.getFullYear() ? today : month);
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class={`tile--calendar is-${mode}`}>
       {failed && <div class="cal-empty">{t("calendar.failed")}</div>}
@@ -149,14 +153,16 @@ function CalendarTile({ tile, ent, ctx }: TileProps) {
             month={month}
             picked={sel}
             pick={setPicked}
-            readOnly={ctx.readOnly}
             onShift={n => {
-              setShift(s => s + n);
+              const next = new Date(month.getFullYear(), month.getMonth() + n, 1);
+              setBrowse(next.getMonth() === today.getMonth() && next.getFullYear() === today.getFullYear() ? null : next);
               setPicked(null);
             }}
           />
         ) : (
-          <Agenda events={events} today={today} days={days} />
+          <div class="cal-scroll" {...own} onClick={e => e.stopPropagation()}>
+            <Agenda events={events} today={today} days={days} />
+          </div>
         ))}
     </TileFrame>
   );

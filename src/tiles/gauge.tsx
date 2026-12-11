@@ -28,12 +28,11 @@ export function gaugeFraction(value: number, min: number, max: number): number {
 
 /** A 270° arc open at the bottom; the value sits in its middle (placed by CSS). */
 function GaugeRing({ frac, value, min, max }: { frac: number; value: number; min: number; max: number }) {
-  const r = 42;
-  const len = 2 * Math.PI * r * 0.75;
+  // The circle counts as 100 units; the arc is 75 of them, starting at the lower left.
   return (
     <svg class="tile-ring" viewBox="0 0 100 100" role="meter" aria-valuenow={value} aria-valuemin={min} aria-valuemax={max}>
-      <circle class="tile-ring-track" cx="50" cy="50" r={r} pathLength={len} stroke-dasharray={`${len} ${len}`} transform="rotate(135 50 50)" />
-      <circle class="tile-ring-fill" cx="50" cy="50" r={r} pathLength={len} stroke-dasharray={`${(frac * len).toFixed(2)} ${len}`} transform="rotate(135 50 50)" />
+      <circle class="tile-ring-track" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 50 50)" />
+      <circle class="tile-ring-fill" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray={`${(frac * 75).toFixed(2)} 100`} transform="rotate(135 50 50)" />
     </svg>
   );
 }

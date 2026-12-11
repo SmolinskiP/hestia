@@ -365,7 +365,7 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
     const x0 = e.clientX;
     const y0 = e.clientY;
     const name = (e.currentTarget as HTMLElement).parentElement?.querySelector(".tile-name")?.textContent ?? "";
-    active.current = trackDrag({
+    active.current = trackDrag(e, {
       move: (x, y) => {
         if (!drag.value && Math.hypot(x - x0, y - y0) < 6) return;
         drag.value = { path, x, y, name, over: dropTarget(x, y) };
