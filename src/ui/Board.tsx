@@ -57,11 +57,14 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown.value}`, isEditing);
-  const tracks = useTracks(sectionsRef, board.columns, view?.id);
+  const fit = useTracks(sectionsRef, board.columns, view?.id);
+  // Auto spreads the sections over even rows: 8 sections where 5 fit become 4 + 4, not 5 + 3.
+  const units = (view?.sections ?? []).reduce((a, s) => a + Math.min(Math.max(1, s.span || 1), fit), 0);
+  const tracks = board.columns ? fit : units > fit ? Math.ceil(units / Math.ceil(units / fit)) : fit;
   return (
     <div
       class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "") + (board.columns ? "" : " cols-auto")}
-      style={board.columns ? { "--cols": board.columns } : undefined}
+      style={{ "--cols": tracks }}
     >
       <header class="board-head">
         {isEditing ? (

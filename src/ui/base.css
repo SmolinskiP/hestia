@@ -39,7 +39,6 @@ p { margin: 0 0 0.8em; }
   min-height: 0;
 }
 /* Automatic columns: as many sections side by side as fit, so a wide board fills the screen. */
-.board.cols-auto .board-sections { grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); }
 .section { position: relative; min-width: 0; }
 .section-head { display: flex; align-items: center; }
 .section-tiles { display: grid; grid-template-columns: repeat(var(--tile-cols, 4), minmax(0, 1fr)); }
