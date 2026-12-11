@@ -250,3 +250,4 @@ body.theme-glass .tile.tile--image.no-name { padding: 0; }
 
 body.theme-glass { --wx-rgb: 255, 255, 255; }
 body.theme-glass:not(.variant-dark) { --wx-rgb: 70, 90, 130; }
+.theme-glass .share-seg, .theme-glass .share-row i { opacity: 1; }

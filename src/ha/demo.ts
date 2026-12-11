@@ -44,6 +44,15 @@ const SEEDS: Seed[] = [
   ["sensor.robot_side_brush", "27", { friendly_name: "Side brush", unit_of_measurement: "h" }, "living"],
   ["sensor.robot_filter", "0", { friendly_name: "Filter", unit_of_measurement: "h" }, "living"],
   ["image.robot_map", "2026-12-10T18:55:00+00:00", { friendly_name: "Map", entity_picture: MAP_SVG }, "living"],
+  ["cover.living_blind", "open", { friendly_name: "Blind", current_position: 60, device_class: "shade", supported_features: 15 }, "living"],
+  ["cover.bedroom_blind", "closed", { friendly_name: "Bedroom blind", current_position: 0, device_class: "shade", supported_features: 15 }, "living"],
+  ["media_player.kitchen_speaker", "playing", { friendly_name: "Kitchen speaker", media_title: "Weightless Signal", media_artist: "Demo Artist", media_album_name: "Preview", volume_level: 0.35, is_volume_muted: false, source: "Radio", source_list: ["Radio", "Spotify", "AUX"], supported_features: 152509 }, "kitchen"],
+  ["input_select.house_mode", "Home", { friendly_name: "House mode", options: ["Home", "Away", "Night", "Cleaning"] }, "living"],
+  ["input_number.alarm_volume", "40", { friendly_name: "Alarm volume", min: 0, max: 100, step: 5, unit_of_measurement: "%" }, "office"],
+  ["todo.shopping", "3", { friendly_name: "Shopping list", supported_features: 15 }, "kitchen"],
+  ["sensor.savings_broker", "3388", { friendly_name: "Broker", unit_of_measurement: "PLN" }, "office"],
+  ["sensor.savings_pension", "4048", { friendly_name: "Pension", unit_of_measurement: "PLN" }, "office"],
+  ["sensor.savings_crypto", "1520", { friendly_name: "Crypto", unit_of_measurement: "PLN" }, "office"],
 ];
 
 const AREAS: Record<string, Record<string, string>> = {
@@ -67,6 +76,13 @@ export class DemoConnection implements Connection {
   /** Demo boards edited in the wallpaper live here until it restarts. */
   private userData: unknown;
   private userDataSubs = new Set<(e: { value: unknown }) => void>();
+  private todo = [
+    { uid: "1", summary: "Milk", status: "needs_action" },
+    { uid: "2", summary: "Coffee beans", status: "needs_action" },
+    { uid: "3", summary: "Bread", status: "needs_action" },
+    { uid: "4", summary: "Batteries (AA)", status: "completed" },
+  ];
+  private todoSubs = new Set<(e: { items: unknown[] }) => void>();
 
   constructor(private readonly language: string) {
     const now = Date.now() / 1000;
@@ -107,6 +123,24 @@ export class DemoConnection implements Connection {
       this.userDataSubs.add(cb);
       queueMicrotask(() => cb({ value: this.userValue() }));
       return () => this.userDataSubs.delete(cb);
+    }
+    if (msg.type === "todo/item/subscribe") {
+      const cb = onEvent as (e: { items: unknown[] }) => void;
+      this.todoSubs.add(cb);
+      queueMicrotask(() => cb({ items: this.todo }));
+      return () => this.todoSubs.delete(cb);
+    }
+    if (msg.type === "logbook/event_stream") {
+      const ids = (msg.entity_ids as string[] | undefined) ?? [];
+      const now = Date.now() / 1000;
+      const events = ids.flatMap((id, i) => {
+        const e = this.states.get(id);
+        if (!e) return [];
+        const alt = e.state === "on" ? "off" : e.state === "off" ? "on" : e.state;
+        return [0, 1, 2].map(k => ({ entity_id: id, state: k % 2 ? alt : e.state, when: now - (i * 900 + k * 2700 + 300) }));
+      });
+      queueMicrotask(() => (onEvent as (e: unknown) => void)({ events }));
+      return () => {};
     }
     if (msg.type !== "subscribe_entities") return () => {};
     const sub = { ids: (msg.entity_ids as string[] | undefined) ?? null, cb: onEvent as (e: any) => void };
@@ -189,6 +223,33 @@ export class DemoConnection implements Connection {
       setTimeout(() => this.set(id, state, { status }), 60);
       if (service === "return_to_base") setTimeout(() => this.set(id, "docked", { status: "Charging" }), 4000);
       return;
+    }
+    if (domain === "cover") {
+      const pos = typeof data.position === "number" ? data.position : service === "open_cover" ? 100 : service === "close_cover" ? 0 : Number(e.attributes.current_position ?? 0);
+      setTimeout(() => this.set(id, pos > 0 ? "open" : "closed", { current_position: pos }), 60);
+      return;
+    }
+    if (domain === "media_player") {
+      const a: Record<string, unknown> = {};
+      let state = e.state;
+      if (service === "media_play_pause") state = e.state === "playing" ? "paused" : "playing";
+      if (service === "turn_off") state = "off";
+      if (service === "turn_on") state = "idle";
+      if (typeof data.volume_level === "number") a.volume_level = data.volume_level;
+      if (typeof data.is_volume_muted === "boolean") a.is_volume_muted = data.is_volume_muted;
+      if (typeof data.source === "string") a.source = data.source;
+      if (service === "media_next_track" || service === "media_previous_track") a.media_title = service === "media_next_track" ? "Next Signal" : "Weightless Signal";
+      setTimeout(() => this.set(id, state, a), 60);
+      return;
+    }
+    if (service === "select_option" && typeof data.option === "string") return void setTimeout(() => this.set(id, data.option as string), 60);
+    if (service === "set_value" && typeof data.value === "number") return void setTimeout(() => this.set(id, String(data.value)), 60);
+    if (domain === "todo") {
+      if (service === "update_item") this.todo = this.todo.map(i => (i.uid === data.item ? { ...i, status: String(data.status) } : i));
+      if (service === "add_item") this.todo = [...this.todo, { uid: String(Date.now()), summary: String(data.item), status: "needs_action" }];
+      if (service === "remove_completed_items") this.todo = this.todo.filter(i => i.status !== "completed");
+      for (const cb of this.todoSubs) cb({ items: this.todo });
+      return void this.set(id, String(this.todo.filter(i => i.status === "needs_action").length));
     }
     const on = service === "toggle" ? e.state !== "on" : service === "turn_on";
     const attrs: Record<string, unknown> = {};
@@ -382,6 +443,41 @@ function demoConfig(lang: string): Config {
               },
             ],
           },
+          {
+            id: "devices",
+            name: pl ? "Urządzenia" : "Devices",
+            sections: [
+              {
+                id: "dev-controls",
+                title: pl ? "Sterowanie" : "Controls",
+                span: 1,
+                tiles: [
+                  { id: "blind", type: "cover", entity: "cover.living_blind", size: { w: 4, h: 1 }, options: {} },
+                  { id: "blind2", type: "cover", entity: "cover.bedroom_blind", size: { w: 4, h: 1 }, options: {} },
+                  { id: "mode", type: "select", entity: "input_select.house_mode", size: { w: 4, h: 2 }, options: {} },
+                  { id: "alarm", type: "number", entity: "input_number.alarm_volume", size: { w: 4, h: 1 }, options: {} },
+                ],
+              },
+              {
+                id: "dev-media",
+                title: pl ? "Muzyka i lista" : "Music and list",
+                span: 1,
+                tiles: [
+                  { id: "speaker", type: "media_player", entity: "media_player.kitchen_speaker", size: { w: 4, h: 2 }, options: {} },
+                  { id: "shopping", type: "todo", entity: "todo.shopping", size: { w: 4, h: 3 }, options: {} },
+                ],
+              },
+              {
+                id: "dev-log",
+                title: pl ? "Zdarzenia i udziały" : "Events and shares",
+                span: 1,
+                tiles: [
+                  { id: "log", type: "logbook", entity: "switch.tv", size: { w: 4, h: 3 }, options: { entities: ["light.living_ceiling", "cover.living_blind", "input_boolean.focus"] } },
+                  { id: "savings", type: "share", entity: "sensor.savings_broker", size: { w: 4, h: 3 }, options: { entities: ["sensor.savings_pension", "sensor.savings_crypto"] } },
+                ],
+              },
+            ],
+          }
         ],
       },
     ],

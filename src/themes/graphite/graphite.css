@@ -239,3 +239,4 @@ body.theme-graphite .tile.tile--image.no-name { padding: 0; }
 /* ---------- weather ---------- */
 
 body.theme-graphite { --wx-rgb: var(--fg-rgb); }
+.theme-graphite .share-seg, .theme-graphite .share-row i { opacity: 1; }

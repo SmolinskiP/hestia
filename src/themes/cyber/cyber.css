@@ -302,3 +302,4 @@ body.theme-cyber .tile.tile--image.no-name { padding: 0; }
 /* ---------- weather ---------- */
 
 body.theme-cyber { --wx-rgb: var(--c2-rgb); }
+.theme-cyber .share-seg, .theme-cyber .share-row i { opacity: 1; }

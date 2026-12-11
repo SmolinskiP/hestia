@@ -355,3 +355,58 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .wx-lo { opacity: 0.5; }
 .tile--button.is-armed { outline: 2px solid var(--warn, #d9534f); outline-offset: -2px; }
 .tile--button.is-armed .tile-name { color: var(--warn, #d9534f); }
+
+/* Small action buttons inside tiles (blinds, players). Themes restyle them; this is the neutral look. */
+.tile-btns { display: flex; gap: 0.3rem; flex: none; }
+.tile-btn { min-width: 1.9rem; height: 1.6rem; padding: 0 0.4rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 0.72rem; line-height: 1; cursor: pointer; opacity: 0.75; }
+.tile-btn:hover:not(:disabled) { opacity: 1; }
+.tile-btn.is-active { color: inherit; box-shadow: inset 0 0 0 99px rgba(127, 127, 127, 0.35); background: transparent; }
+.tile-btn:disabled { cursor: default; opacity: 0.3; }
+.tile-bar.is-static { cursor: default; }
+
+.tile-cover-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+
+.tile-player { display: flex; gap: 0.8rem; flex: 1; min-height: 0; margin-top: 0.4rem; }
+.tile-player .tile-media-thumb { max-height: 7rem; }
+.tile-player .tile-media-info { justify-content: center; }
+.tile-player .tile-btns { margin-top: 0.3rem; }
+.tile--player .tile-bar { margin-top: 0.4rem; }
+.details-player-cover { display: block; width: 100%; max-height: 14rem; object-fit: contain; }
+
+.tile-choices { gap: 0.3rem; margin-top: 0.4rem; overflow: hidden; align-content: flex-start; }
+.tile-choices .chip { font-size: 0.68rem; }
+
+.tile--number .tile-state small { font-size: 0.6em; opacity: 0.65; }
+
+.todo-list { display: flex; flex-direction: column; gap: 0.1rem; margin-top: 0.4rem; overflow: hidden; min-height: 0; }
+.todo-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.22rem 0; background: none; border: 0; color: inherit; font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; min-width: 0; }
+.todo-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-item:disabled { cursor: default; }
+.todo-check { flex: none; width: 0.8rem; height: 0.8rem; border: 1px solid currentColor; opacity: 0.7; }
+.todo-item.is-done span { text-decoration: line-through; opacity: 0.45; }
+.todo-item.is-done .todo-check { background: currentColor; opacity: 0.45; }
+.details-todo .todo-list { max-height: none; }
+
+.log-list { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.4rem; overflow: hidden; min-height: 0; font-size: 0.76rem; }
+.log-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: baseline; }
+.log-time { opacity: 0.55; font-size: 0.68rem; white-space: nowrap; }
+.log-name, .log-what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-what { opacity: 0.75; }
+
+.tile-share { display: flex; align-items: center; gap: 1rem; flex: 1; min-height: 0; margin-top: 0.3rem; }
+.tile-share-ring { position: relative; height: 100%; max-height: 10rem; aspect-ratio: 1; flex: none; }
+.tile-share-ring svg { width: 100%; height: 100%; display: block; }
+.tile-share-ring circle { fill: none; stroke-width: 9; }
+.tile-share-ring .tile-ring-track { stroke: currentColor; opacity: 0.12; }
+.share-seg { stroke: currentColor; transition: stroke-dasharray 0.4s ease; }
+.share-seg.series-1, .share-row.series-1 i { opacity: 0.72; }
+.share-seg.series-2, .share-row.series-2 i { opacity: 0.5; }
+.share-seg.series-3, .share-row.series-3 i { opacity: 0.32; }
+.tile-share-total { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; white-space: nowrap; }
+.tile-share-total small { font-size: 0.65em; opacity: 0.65; margin-left: 0.2em; }
+.tile-share-legend { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; flex: 1; font-size: 0.78rem; }
+.share-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 0.5rem; align-items: baseline; }
+.share-row i { grid-row: 1 / 3; align-self: center; width: 0.6rem; height: 0.6rem; background: currentColor; }
+.share-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.share-row small { grid-column: 2 / 4; opacity: 0.55; font-size: 0.68rem; }
+.tile--select, .tile--todo, .tile--logbook, .tile--share, .tile--player { justify-content: flex-start; }
