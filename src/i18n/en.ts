@@ -296,6 +296,8 @@ export const en = {
   "theme.opt.refresh_flash": "Refresh flash",
   "theme.opt.grid": "Grid",
   "theme.opt.notes": "Drawing notes",
+  "button.confirm": "Sure? Click again",
+  "editor.opt.confirm": "Ask to confirm",
 };
 
 export type Messages = typeof en;

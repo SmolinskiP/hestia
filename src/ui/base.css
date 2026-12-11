@@ -354,3 +354,5 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .wx-item { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; flex: 1; font-size: 0.72rem; }
 .wx-when { opacity: 0.6; text-transform: capitalize; white-space: nowrap; }
 .wx-lo { opacity: 0.5; }
+.tile--button.is-armed { outline: 2px solid var(--warn, #d9534f); outline-offset: -2px; }
+.tile--button.is-armed .tile-name { color: var(--warn, #d9534f); }

@@ -298,4 +298,6 @@ export const pl: Messages = {
   "theme.opt.refresh_flash": "Mignięcie przy odświeżeniu",
   "theme.opt.grid": "Siatka",
   "theme.opt.notes": "Opisy rysunku",
+  "button.confirm": "Na pewno? Kliknij ponownie",
+  "editor.opt.confirm": "Pytaj o potwierdzenie",
 };

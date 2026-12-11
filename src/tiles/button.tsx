@@ -1,4 +1,6 @@
+import { useEffect, useState } from "preact/hooks";
 import { domainOf, type HassEntity } from "../ha/entities";
+import { t } from "../i18n";
 import { actionLabel, stateLabel, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
@@ -71,15 +73,28 @@ function ButtonTile({ tile, ent, ctx }: TileProps) {
   const action = saved ?? defaultAction(tile.entity, ent);
   const usable = !!action && services.includes(action);
   const custom = typeof tile.options.name === "string" && tile.options.name ? tile.options.name : undefined;
-  const label = custom ?? (action ? actionLabel(action) : "—");
+  // With a confirmation the first click only arms the button; a second one within 4 s runs it.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const id = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(id);
+  }, [armed]);
+  const confirm = tile.options.confirm === true;
+  const label = armed ? t("button.confirm") : custom ?? (action ? actionLabel(action) : "—");
+  const run = () => {
+    if (confirm && !armed) return setArmed(true);
+    setArmed(false);
+    void ctx.act(action!).catch(() => {});
+  };
   return (
     <TileFrame
       tile={tile}
       ent={ent}
       ctx={ctx}
       name={label}
-      class={"tile--button" + (usable ? "" : " is-unsupported")}
-      onClick={usable && !ctx.readOnly ? () => void ctx.act(action).catch(() => {}) : undefined}
+      class={"tile--button" + (usable ? "" : " is-unsupported") + (armed ? " is-armed" : "")}
+      onClick={usable && !ctx.readOnly ? run : undefined}
     >
       {tile.options.showState === true && <div class="tile-state tile-sub">{stateLabel(ent)}</div>}
     </TileFrame>
@@ -97,6 +112,7 @@ export const buttonTile: TileType = {
   options: [
     { key: "action", label: "editor.opt.action", kind: "action" },
     { key: "showState", label: "editor.opt.show_state", kind: "bool", default: false },
+    { key: "confirm", label: "editor.opt.confirm", kind: "bool", default: false },
   ],
   Component: ButtonTile,
 };
