@@ -449,8 +449,8 @@ function TileSlot(props: { view: string; section: string; tile: Tile; next: stri
         const dd = drag.value;
         drag.value = null;
         if (dd) {
-          // Where it is dropped now, not where the last move saw it.
-          const over = dropTarget(x, y) ?? dd.over;
+          // Where it is dropped now, not where the last move saw it; a release on no slot drops nothing.
+          const over = dropTarget(x, y);
           if (over) {
             play("select");
             moveTile(path, over.section, over.before);

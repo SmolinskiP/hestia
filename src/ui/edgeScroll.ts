@@ -89,6 +89,7 @@ export function installEdgeScroll() {
   document.addEventListener("mousedown", down, true);
   window.addEventListener("pointerup", up, true);
   window.addEventListener("mouseup", up, true);
+  window.addEventListener("pointercancel", up, true);
   document.addEventListener("pointerleave", () => (v = 0));
   window.addEventListener("blur", () => {
     v = 0;

@@ -14,7 +14,11 @@ function copyStatic() {
   // dev.local.js (gitignored) can preset the HA URL and token while testing; never in release builds.
   html = html.replace("<!--DEV-->", dev ? '<script src="dev.local.js"></script>' : "");
   writeFileSync(`${out}/index.html`, html);
-  cpSync("static/project.json", `${out}/project.json`);
+  // A dev copy is told apart from the release one in Wallpaper Engine's list.
+  const project = JSON.parse(readFileSync("static/project.json", "utf8"));
+  if (dev) project.title += " (dev)";
+  writeFileSync(`${out}/project.json`, JSON.stringify(project, null, "\t"));
+  if (existsSync("static/preview.jpg")) cpSync("static/preview.jpg", `${out}/preview.jpg`);
   cpSync("LICENSE", `${out}/LICENSE`);
   cpSync("THIRD_PARTY_NOTICES.md", `${out}/THIRD_PARTY_NOTICES.md`);
   if (dev && existsSync("dev.local.js")) cpSync("dev.local.js", `${out}/dev.local.js`);

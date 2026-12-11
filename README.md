@@ -1,7 +1,60 @@
-# HA Wallpaper
+# Hestia — Home Assistant Wallpaper
 
-Home Assistant on your desktop: a Wallpaper Engine web wallpaper with live tiles and themes.
-Work in progress — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Home Assistant on your desktop. Hestia is a [Wallpaper Engine](https://www.wallpaperengine.io/) web wallpaper
+that shows and controls your home with live tiles, laid out like a Home Assistant dashboard and edited
+right on the wallpaper.
+
+![Cyber theme](docs/img/cyber.jpg)
+
+## Features
+
+- **Tiles** for lights (brightness, colour), switches, fans and automations, covers, media players, cameras
+  (live picture, pan/tilt arrows), sensors with charts, gauges and rings, weather with a forecast,
+  calendars, to-do lists, the logbook, buttons for scripts and scenes, selects, numbers, RSS news with
+  a built-in article reader, images and maps, text, and links between cards and boards.
+- **Editor on the wallpaper**: boards, cards, sections and tiles, drag and drop, undo/redo, an on-screen
+  keyboard (Wallpaper Engine passes no keystrokes to wallpapers). Nothing is saved until you press Done.
+- **Ten themes**: Archive, Glass, Graphite, Onyx, Weather, Hacker, Cyber, Retro CRT, E-ink and Blueprint.
+  Each has its own colours, effects, boot sequence, sounds and settings, and any of them can react to the
+  weather from Home Assistant.
+- **Stored in Home Assistant**: boards and settings live in Home Assistant, so every PC shows the same ones.
+  Each monitor can show a different board.
+- **Now playing** from Wallpaper Engine's media integration, with an audio visualizer.
+- A board heading that shows the board name, your own text, or a field from a JSON or XML document on the
+  web (a daily quote by default).
+
+| | |
+|---|---|
+| ![Archive](docs/img/archive.jpg) | ![Hacker](docs/img/hacker.jpg) |
+| ![Glass](docs/img/glass.jpg) | ![Weather](docs/img/weather.jpg) |
+
+## Setup
+
+1. Subscribe to the wallpaper on the Steam Workshop and apply it.
+2. In Home Assistant, create a long-lived access token: your profile > Security > Long-lived access tokens.
+   Wallpaper Engine stores properties in plain text, so create the token for a separate Home Assistant
+   user made for the wallpaper.
+3. In the wallpaper's properties enter the Home Assistant address (for example `http://192.168.1.10:8123`)
+   and the token.
+4. Press the pencil next to the clock to edit. The first board is made from your Home Assistant areas.
+
+Without an address the wallpaper runs a demo with made-up data.
+
+### Wallpaper properties
+
+| Property | What it does |
+|---|---|
+| Home Assistant address, token | The connection. Empty address = demo. |
+| View only | Shows the home without switching anything. |
+| Board name for this monitor | Picks a board per monitor; empty = the first one. |
+| Hide the edit button on this PC | Locks the layout on this PC. |
+| Board position, width, size, gap above, taskbar height | Where the board sits on the screen. |
+| Language | Auto, English or Polish. |
+| Sound folder | Your own sound files, named after the sound: `select`, `confirm`, `open`, `close`, `tab`, `boot`, `bootline`, `error`, `cursor`, `back`, `key`. |
+| Audio sensitivity, boost quiet audio | The Now playing visualizer. |
+
+Theme, effects, boot sequence, sounds, clock format and weather are set in the wallpaper itself
+(edit mode > Settings) and saved in Home Assistant.
 
 ## Development
 
@@ -11,7 +64,7 @@ npm test            # unit tests
 npm run typecheck
 npm run build       # release build into dist/
 npm run we          # dev build into dist-dev/, copy to myprojects/ha-wallpaper-dev, open on a monitor
-npm run we -- --release   # release build into myprojects/ha-wallpaper (wiped first, no dev files)
+npm run we -- --release   # release build into myprojects/hestia (wiped first, no dev files)
 ```
 
 `npm run we` reads `we.local.json` (not committed):
@@ -27,7 +80,7 @@ have to type the address and token into the wallpaper's properties while testing
 window.HAW_DEV = { haurl: "http://192.168.1.10:8123", hatoken: "..." };
 ```
 
-Without an address the wallpaper runs in demo mode with made-up data.
+Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
 
