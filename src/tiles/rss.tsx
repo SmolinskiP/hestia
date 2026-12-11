@@ -24,6 +24,10 @@ function useFeeds(urls: string[], minutes: number): { items: FeedItem[]; failed:
   const key = urls.join(" ");
   const [data, setData] = useState<{ key: string; items: FeedItem[]; failed: number } | null>(null);
   useEffect(() => {
+    if (!urls.length) {
+      setData({ key, items: [], failed: 0 });
+      return;
+    }
     const ctl = new AbortController();
     const got: (FeedItem[] | null | undefined)[] = urls.map(() => undefined);
     const publish = () => {

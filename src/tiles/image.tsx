@@ -75,9 +75,16 @@ function useVisible(): boolean {
  * they change. A live camera uses HA's MJPEG stream of the same picture instead. `moved` keeps it live
  * for a while after the camera turns.
  */
-function usePicture(ent: TileProps["ent"], refresh: number, alwaysLive = false): [string, () => void] {
+function usePicture(ent: TileProps["ent"], refresh: number, alwaysLive = false): [string, () => void, () => boolean] {
   const [tick, setTick] = useState(0);
   const [liveUntil, setLiveUntil] = useState(0);
+  // A stream that fails falls back to snapshots, and is tried again a minute later.
+  const [streamBroken, setStreamBroken] = useState(false);
+  useEffect(() => {
+    if (!streamBroken) return;
+    const t = setTimeout(() => setStreamBroken(false), 60000);
+    return () => clearTimeout(t);
+  }, [streamBroken]);
   const visible = useVisible();
   useEffect(() => {
     if (!liveUntil) return;
@@ -92,25 +99,33 @@ function usePicture(ent: TileProps["ent"], refresh: number, alwaysLive = false):
   }, [camera, refresh]);
   const moved = () => setLiveUntil(Date.now() + LIVE_AFTER_MOVE_MS);
   const pic = typeof ent?.attributes.entity_picture === "string" ? ent.attributes.entity_picture : "";
-  if (!pic) return ["", moved];
-  if (pic.startsWith("data:")) return [pic, moved];
+  const live = camera && visible && !streamBroken && (alwaysLive || !!liveUntil) && pic.includes("/api/camera_proxy/");
+  /** For the picture's onError: true when it was the stream (now replaced by snapshots), false when the picture itself failed. */
+  const failed = () => {
+    if (!live) return false;
+    setStreamBroken(true);
+    return true;
+  };
+  if (!pic) return ["", moved, failed];
+  if (pic.startsWith("data:")) return [pic, moved, failed];
   const url = haUrl(pic);
-  if (camera && visible && (alwaysLive || liveUntil) && url.includes("/api/camera_proxy/")) return [url.replace("/api/camera_proxy/", "/api/camera_proxy_stream/"), moved];
-  return [url + (url.includes("?") ? "&" : "?") + "_=" + (camera ? tick : ent!.state), moved];
+  if (live) return [url.replace("/api/camera_proxy/", "/api/camera_proxy_stream/"), moved, failed];
+  return [url + (url.includes("?") ? "&" : "?") + "_=" + (camera ? tick : ent!.state), moved, failed];
 }
 
 /** A picture from HA: a camera, or an image entity such as a vacuum's map. */
 function ImageTile({ tile, ent, ctx }: TileProps) {
   const refresh = typeof tile.options.refresh === "number" ? tile.options.refresh : 10;
-  const [src, kick] = usePicture(ent, refresh, tile.options.live === true);
+  const [src, kick, streamFailed] = usePicture(ent, refresh, tile.options.live === true);
   const fit = tile.options.fit === "cover" ? "cover" : "contain";
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class={"tile--image" + (tile.options.showName === true ? "" : " no-name")}>
       <div class="tile-image">
-        {src && !failed ? <img src={src} alt="" style={{ objectFit: fit }} draggable={false} onError={() => setFailed(true)} /> : <span class="tile-empty">{t("tile.no_picture")}</span>}
-        <Ptz tile={tile} ctx={ctx} onMoved={kick} />
+        {src && !failed ? <img src={src} alt="" style={{ objectFit: fit }} draggable={false} onError={() => streamFailed() || setFailed(true)} /> : <span class="tile-empty">{t("tile.no_picture")}</span>}
+        {/* Up and down need two rows; a one-row tile keeps the arrows for its enlarged view. */}
+        {tile.size.h >= 2 && <Ptz tile={tile} ctx={ctx} onMoved={kick} />}
       </div>
     </TileFrame>
   );
@@ -119,11 +134,11 @@ function ImageTile({ tile, ent, ctx }: TileProps) {
 function ImageDetails({ tile, ent, ctx }: TileProps) {
   const refresh = typeof tile.options.refresh === "number" ? tile.options.refresh : 10;
   // The enlarged picture of a camera is always live.
-  const [src, kick] = usePicture(ent, refresh, true);
+  const [src, kick, streamFailed] = usePicture(ent, refresh, true);
   return (
     <div class="details-image">
       <div class="details-image-frame">
-        {src ? <img src={src} alt="" draggable={false} /> : <span class="tile-empty">{t("tile.no_picture")}</span>}
+        {src ? <img src={src} alt="" draggable={false} onError={streamFailed} /> : <span class="tile-empty">{t("tile.no_picture")}</span>}
         <Ptz tile={tile} ctx={ctx} onMoved={kick} />
       </div>
       <LastChanged ts={ent?.last_changed} />

@@ -10,6 +10,7 @@ export function isWebUrl(u: string): boolean {
 /** The body of a web address and where it ended up after redirects; throws on errors, other schemes and timeouts. */
 export async function fetchDoc(url: string, signal?: AbortSignal): Promise<{ text: string; url: string }> {
   if (!isWebUrl(url)) throw new Error("not a web address");
+  if (signal?.aborted) throw new Error("aborted");
   const ctl = new AbortController();
   const stop = () => ctl.abort();
   signal?.addEventListener("abort", stop);
@@ -217,8 +218,9 @@ export function extractArticle(pageHtml: string, url: string): string {
         best = el;
       }
     }
-    // A short article: no text block stands out, but the page marks its article.
-    if (top < 300) best = containers.find(el => (el.textContent ?? "").trim().length > 0);
+    // A short article: no text block stands out, but the page marks its article (a bare <main> may hold
+    // just a notice such as "enable JavaScript", so it does not count here).
+    if (top < 300) best = containers.find(el => el.localName !== "main" && (el.textContent ?? "").trim().length > 0);
   }
   return best ? sanitize(best.innerHTML, url) : "";
 }

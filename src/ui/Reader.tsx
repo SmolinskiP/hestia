@@ -45,6 +45,8 @@ export function useEdgeScroll(ref: { current: HTMLElement | null }, key: unknown
       if (!v) return;
       // Fractions add up here; scrollTop alone would round small steps away.
       at += (v * Math.min(100, now - (last || now))) / 1000;
+      // Held at an end, it stays there, so turning back starts at once.
+      at = Math.min(Math.max(0, at), Math.max(0, el.scrollHeight - el.clientHeight));
       last = now;
       el.scrollTop = at;
       raf = requestAnimationFrame(tick);
