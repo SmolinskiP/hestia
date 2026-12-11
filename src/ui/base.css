@@ -13,6 +13,8 @@ p { margin: 0 0 0.8em; }
 .backdrop > * { position: fixed; pointer-events: none; }
 
 .stage { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+:root { --status-room: 0px; }
+:root.has-status { --status-room: calc(2.6rem + 1.5vh); }
 .board, .notice, .status-line, .details-scrim { position: absolute; pointer-events: auto; }
 .anchor-right .board, .anchor-right .notice, .anchor-right .status-line, .anchor-right .details-scrim { right: 4vw; }
 .anchor-left .board, .anchor-left .notice, .anchor-left .status-line, .anchor-left .details-scrim { left: 4vw; }
@@ -24,7 +26,7 @@ p { margin: 0 0 0.8em; }
 .anchor-full .notice { left: 50%; transform: translateX(-50%); }
 
 /* Its own stacking context, so a selected tile (z-index 5) never rises above the windows (z-index 4). */
-.board { top: var(--board-top, 2vh); width: var(--board-w); max-height: calc(98vh - var(--safe-bottom, 48px) - var(--board-top, 2vh)); display: flex; flex-direction: column; z-index: 1; }
+.board { top: var(--board-top, 2vh); width: var(--board-w); max-height: calc(98vh - var(--safe-bottom, 48px) - var(--status-room) - var(--board-top, 2vh)); display: flex; flex-direction: column; z-index: 1; }
 .board-head { display: flex; align-items: center; flex: none; }
 .board-title { display: flex; align-items: center; flex: 1; min-width: 0; }
 .board-views { display: flex; }

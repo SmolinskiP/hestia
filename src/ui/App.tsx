@@ -103,6 +103,10 @@ function StatusLine() {
   const m = mode.value;
   const text =
     m === "demo" ? t("status.demo") : s === "connecting" ? t("status.connecting") : s === "disconnected" ? t("status.disconnected") : "";
+  // The board keeps clear of the badge while it is shown.
+  useEffect(() => {
+    document.documentElement.classList.toggle("has-status", !!text);
+  }, [!!text]);
   if (!text) return null;
   return (
     <div class={`status-line status-${m === "demo" ? "demo" : s}`}>

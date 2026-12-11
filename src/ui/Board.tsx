@@ -1,12 +1,12 @@
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { navigate, viewRequest } from "../app";
+import { mode, navigate, viewRequest } from "../app";
 import { MAX_TILE_ROWS, type Board, type Section, type Tile } from "../config/model";
 import { askText } from "../editor/Keyboard";
 import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, setColumns, setTileColumns, updateSection, type TilePath } from "../editor/ops";
 import { openPanel } from "../editor/panels";
 import { beginEdit, canRedo, canUndo, cancelEdit, conflict, editing, redo, saveEdit, saveError, saving, undo } from "../editor/state";
-import { entity } from "../ha/store";
+import { entity, status } from "../ha/store";
 import { t } from "../i18n";
 import { play } from "../sound";
 import type { Theme } from "../themes";
@@ -56,7 +56,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
 
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
-  useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}`, isEditing);
+  useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown()}`, isEditing);
   const tracks = useTracks(sectionsRef, board.columns, view?.id);
   return (
     <div
@@ -248,6 +248,11 @@ function useTracks(ref: { current: HTMLElement | null }, columns: number, viewKe
   return Math.min(columns || auto, 8);
 }
 
+/** Whether the connection badge is up (it takes room at the bottom); read through status signals. */
+function statusShown(): boolean {
+  return mode.value === "demo" || status.value === "connecting" || status.value === "disconnected";
+}
+
 function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, editing: boolean) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -261,8 +266,16 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
       el.style.zoom = "1";
       const top = el.getBoundingClientRect().top;
       // Room down to the taskbar (its height is a wallpaper property), with a small margin.
-      const safe = parseFloat(getComputedStyle(el).getPropertyValue("--safe-bottom")) || 48;
-      const room = window.innerHeight * 0.98 - safe - top;
+      const cs = getComputedStyle(el);
+      const px = (name: string) => {
+        const probe = document.createElement("div");
+        probe.style.cssText = `position:absolute;visibility:hidden;height:${cs.getPropertyValue(name) || "0px"}`;
+        document.body.appendChild(probe);
+        const h = probe.offsetHeight;
+        probe.remove();
+        return h;
+      };
+      const room = window.innerHeight * 0.98 - px("--safe-bottom") - px("--status-room") - top;
       const need = el.scrollHeight;
       el.style.zoom = need > room && room > 0 ? String(Math.max(0.5, room / need)) : "1";
     };

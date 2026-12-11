@@ -1,8 +1,8 @@
 // The weather outside, read from a HA weather entity and sun.sun, reduced to what themes need:
 // a kind of sky, how hard it falls, wind, cloud cover and where the sun is.
-import { computed } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import { settings } from "../editor/state";
-import { entity, weatherIds } from "../ha/store";
+import { entity, entityRegistry, weatherIds } from "../ha/store";
 
 export type WxKind = "clear" | "partly" | "cloudy" | "fog" | "rain" | "pour" | "snow" | "sleet" | "hail" | "storm" | "wind";
 
@@ -74,12 +74,19 @@ export function readWeather(w: { state: string; attributes: Record<string, unkno
 export const weatherEntityId = computed(() => {
   const chosen = settings.value.weather;
   if (chosen) return chosen;
-  return weatherIds.value[0] ?? "";
+  // Live states first; the registry also knows entities that have not published a state yet.
+  return weatherIds.value[0] ?? entityRegistry.value.find(e => e.ei.startsWith("weather."))?.ei ?? "";
 });
+
+/** The hour, ticking each minute: without a sun entity day and night come from the clock. */
+const hour = signal(new Date().getHours());
+setInterval(() => (hour.value = new Date().getHours()), 60000);
 
 export const weather = computed<Wx | null>(() => {
   const id = weatherEntityId.value;
-  return id ? readWeather(entity(id).value, entity("sun.sun").value) : null;
+  const sun = entity("sun.sun").value;
+  if (sun?.state !== "above_horizon" && sun?.state !== "below_horizon") void hour.value;
+  return id ? readWeather(entity(id).value, sun) : null;
 });
 
 /** Entities the wallpaper subscribes to besides the board's own, so the sky stays current. */
