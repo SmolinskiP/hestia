@@ -3,7 +3,7 @@ import { seriesLabels } from "../tiles/chart";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { config } from "../app";
-import { DEFAULT_HEADER, MAX_TILE_ROWS, type Header, type Tile } from "../config/model";
+import { DEFAULT_HEADER, MAX_TILE_ROWS, normalizeHeader, type Header, type Tile } from "../config/model";
 import { targets } from "../config/targets";
 import { domainOf, type HassEntity } from "../ha/entities";
 import { areas, connection, devices, entity, entityRegistry, weatherIds } from "../ha/store";
@@ -729,7 +729,7 @@ function SettingsPanel() {
 function HeadingRows() {
   const b = editedBoard.value;
   if (!b) return null;
-  const h: Header = b.header ?? { kind: "name" };
+  const h: Header = normalizeHeader(b.header);
   const setH = (next: Header) => changeBoard(x => (x.header = next));
   const ask = async (label: string, value: string) => (await askText(label, value))?.trim() ?? null;
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { Board } from "../config/model";
+import { normalizeHeader, type Board } from "../config/model";
 import { fetchText, fullText, parseDoc, pickText, type Doc } from "../net/web";
 import { openReading } from "./Reader";
 
@@ -26,7 +26,7 @@ function useDoc(url: string | undefined, minutes: number): Doc | null {
 
 /** The board's heading: its name, a text of its own, or a field of a document on the web (a click shows all of it). */
 export function BoardHeading({ board }: { board: Board }) {
-  const h = board.header ?? { kind: "name" };
+  const h = normalizeHeader(board.header);
   const doc = useDoc(h.kind === "url" ? h.url : undefined, h.refresh ?? 60);
   const field = h.field ?? "";
   const web = h.kind === "url" && doc ? pickText(doc, field) : "";

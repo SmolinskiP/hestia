@@ -16,9 +16,11 @@ export interface Reading {
 /** The text window: a quote, or an article from a feed. */
 export const reading = signal<Reading | null>(null);
 
-export function openReading(r: Reading) {
+/** Opens the window with `r`; returns it, so a later update can check the window still shows it. */
+export function openReading(r: Reading): Reading {
   if (!reading.value) play("open");
   reading.value = r;
+  return r;
 }
 
 /** Share of the window's height, at its top and bottom, where the pointer scrolls it. */
@@ -30,7 +32,7 @@ const SPEED = 900;
  * Wallpaper Engine passes no mouse wheel to a wallpaper, so the pointer scrolls: near the bottom of
  * the text it moves down, near the top up, faster the closer it is to the edge.
  */
-function useEdgeScroll(ref: { current: HTMLElement | null }, key: unknown) {
+export function useEdgeScroll(ref: { current: HTMLElement | null }, key: unknown) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

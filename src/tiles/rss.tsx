@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { lang, t } from "../i18n";
-import { extractArticle, fetchText, parseFeed, sanitize, type FeedItem } from "../net/web";
-import { openReading, reading } from "../ui/Reader";
+import { extractArticle, fetchDoc, isWebUrl, parseFeed, sanitize, type FeedItem } from "../net/web";
+import { openReading, reading, useEdgeScroll } from "../ui/Reader";
+import { useRef } from "preact/hooks";
 import { hm } from "../ui/time";
 import { TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
@@ -14,26 +15,42 @@ export function feedUrls(v: unknown): string[] {
   return [...new Set(s.split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u)))].slice(0, 8);
 }
 
-/** Every feed's entries, newest first, downloaded again every `minutes`; a feed that fails is left out. */
+/**
+ * Every feed's entries, newest first, downloaded again every `minutes`. Each feed shows as soon as it
+ * arrives; one that fails or stalls (downloads time out) is left out, and a round starts only when the
+ * previous one has ended.
+ */
 function useFeeds(urls: string[], minutes: number): { items: FeedItem[]; failed: number } | null {
   const key = urls.join(" ");
   const [data, setData] = useState<{ key: string; items: FeedItem[]; failed: number } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
+    const got: (FeedItem[] | null | undefined)[] = urls.map(() => undefined);
+    const publish = () => {
+      if (ctl.signal.aborted) return;
+      const done = got.filter(x => x !== undefined);
+      if (!done.length) return;
+      setData({ key, items: done.flatMap(x => x ?? []).sort((a, b) => b.when - a.when), failed: done.filter(x => x === null).length });
+    };
+    let busy = false;
     const load = async () => {
-      const got = await Promise.all(
-        urls.map(u =>
-          fetchText(u, ctl.signal)
-            .then(x => parseFeed(x, u))
+      if (busy) return;
+      busy = true;
+      await Promise.all(
+        urls.map((u, i) =>
+          fetchDoc(u, ctl.signal)
+            .then(d => parseFeed(d.text, d.url))
             .catch(e => {
               if (!ctl.signal.aborted) console.warn("feed", u, e?.message ?? e);
               return null;
+            })
+            .then(items => {
+              got[i] = items;
+              publish();
             }),
         ),
       );
-      if (ctl.signal.aborted) return;
-      const items = got.flatMap(x => x ?? []).sort((a, b) => b.when - a.when);
-      setData({ key, items, failed: got.filter(x => x === null).length });
+      busy = false;
     };
     load();
     const id = setInterval(load, minutes * 60000);
@@ -56,22 +73,29 @@ function when(ms: number): string {
 async function read(item: FeedItem) {
   const meta = [item.source, when(item.when)].filter(Boolean).join(" · ");
   const fallback = sanitize(item.html, item.link);
-  openReading({ title: item.title, meta, html: fallback, loading: true });
+  // Only web pages are fetched; a feed can name any address.
+  if (!isWebUrl(item.link)) return openReading({ title: item.title, meta, html: fallback });
+  const open = openReading({ title: item.title, meta, html: fallback, loading: true });
   let html = "";
   try {
-    html = extractArticle(await fetchText(item.link), item.link);
+    const page = await fetchDoc(item.link);
+    html = extractArticle(page.text, page.url);
   } catch (e) {
     console.warn("article", item.link, (e as Error)?.message ?? e);
   }
-  // Only if this article is still the one open.
-  if (reading.value?.title === item.title) reading.value = { title: item.title, meta, html: html || fallback };
+  // Only into the window this click opened, if it is still open.
+  if (reading.value === open) reading.value = { title: item.title, meta, html: html || fallback };
 }
 
 /** News from RSS/Atom feeds; a click opens the article. */
 function RssTile({ tile, ent, ctx }: TileProps) {
   const o = tile.options;
-  const count = typeof o.count === "number" ? o.count : 8;
-  const data = useFeeds(feedUrls(o.feeds), typeof o.refresh === "number" ? o.refresh : 30);
+  const num = (v: unknown, min: number, max: number, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
+  const count = num(o.count, 2, 30, 8);
+  const data = useFeeds(feedUrls(o.feeds), num(o.refresh, 5, 240, 30));
+  // Entries that don't fit scroll into view with the pointer at the list's edges.
+  const list = useRef<HTMLDivElement>(null);
+  useEdgeScroll(list, data?.items.length ?? 0);
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--rss">
       {!data ? (
@@ -79,7 +103,7 @@ function RssTile({ tile, ent, ctx }: TileProps) {
       ) : data.items.length === 0 ? (
         <div class="cal-empty">{t(data.failed ? "rss.failed" : "rss.empty")}</div>
       ) : (
-        <div class="rss-list">
+        <div class="rss-list" ref={list}>
           {data.items.slice(0, count).map(it => (
             <button
               key={it.link + it.when}

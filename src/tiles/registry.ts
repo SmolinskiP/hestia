@@ -60,5 +60,14 @@ export function tileCtx(tile: Tile, readOnly: boolean, openDetails: () => void =
         throw e;
       });
     },
+    press(buttonId) {
+      if (readOnly) return Promise.reject(new Error("read-only"));
+      if (!isEntityId(buttonId) || domainOf(buttonId) !== "button" || !type.buttonsFor?.(tile).includes(buttonId)) return Promise.reject(new Error(`not allowed: ${buttonId}`));
+      play("select");
+      return callService("button", "press", buttonId).catch(e => {
+        play("error");
+        throw e;
+      });
+    },
   };
 }

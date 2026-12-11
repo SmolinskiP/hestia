@@ -1,10 +1,31 @@
 // Documents from the web: quotes, feeds and articles the wallpaper shows.
 
-/** The body of a URL as text; throws on a network error or a status outside 2xx. */
+/** How long a download may take before it counts as failed. */
+const TIMEOUT_MS = 20000;
+
+export function isWebUrl(u: string): boolean {
+  return /^https?:\/\//i.test(u);
+}
+
+/** The body of a web address and where it ended up after redirects; throws on errors, other schemes and timeouts. */
+export async function fetchDoc(url: string, signal?: AbortSignal): Promise<{ text: string; url: string }> {
+  if (!isWebUrl(url)) throw new Error("not a web address");
+  const ctl = new AbortController();
+  const stop = () => ctl.abort();
+  signal?.addEventListener("abort", stop);
+  const timer = setTimeout(stop, TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return { text: await r.text(), url: r.url || url };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+  }
+}
+
 export async function fetchText(url: string, signal?: AbortSignal): Promise<string> {
-  const r = await fetch(url, { signal, cache: "no-cache" });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.text();
+  return (await fetchDoc(url, signal)).text;
 }
 
 export type Doc = { kind: "json"; value: unknown } | { kind: "xml"; doc: Document } | { kind: "text"; text: string };
@@ -38,7 +59,9 @@ export function pickText(d: Doc, field: string): string {
   const f = field.trim();
   if (d.kind === "json") {
     const v = f ? jsonPath(d.value, f) : d.value;
-    return typeof v === "string" || typeof v === "number" ? String(v) : "";
+    if (typeof v === "string" || typeof v === "number") return String(v);
+    // No field: the document itself, as text.
+    return !f && v !== undefined ? JSON.stringify(v) : "";
   }
   if (d.kind === "xml") {
     try {
@@ -81,16 +104,20 @@ function child(el: Element, ...names: string[]): Element | undefined {
   return Array.from(el.children).find(c => names.includes(c.localName) || names.includes(c.tagName));
 }
 
-/** The entries of an RSS 2.0, RSS 1.0 or Atom feed, with the feed's own name as their source. */
+/**
+ * The entries of an RSS 2.0, RSS 1.0 or Atom feed, with the feed's own name as their source; `url` is
+ * where it was downloaded from (after redirects), for relative links. Throws when it is not a feed.
+ */
 export function parseFeed(xml: string, url: string): FeedItem[] {
   const doc = new DOMParser().parseFromString(xml, "text/xml");
-  if (doc.querySelector("parsererror")) return [];
   const root = doc.documentElement;
+  if (doc.querySelector("parsererror") || !["rss", "feed", "RDF"].includes(root?.localName ?? "")) throw new Error("not a feed");
   const channel = child(root, "channel") ?? root;
   const name = text(child(channel, "title")) || hostOf(url);
   // "Feed name - tagline" reads as just the name.
   const source = name.split(/\s+[-–|:]\s+/)[0]!.trim() || hostOf(url);
-  const entries = Array.from(doc.getElementsByTagName("item")).concat(Array.from(doc.getElementsByTagName("entry")));
+  // By local name in any namespace, so prefixed feeds (atom:entry, rss:item) count too.
+  const entries = Array.from(doc.getElementsByTagNameNS("*", "item")).concat(Array.from(doc.getElementsByTagNameNS("*", "entry")));
   return entries.map(e => {
     const linkEl = Array.from(e.children).filter(c => c.localName === "link");
     const atomLink = linkEl.find(l => (l.getAttribute("rel") ?? "alternate") === "alternate" && l.getAttribute("href"));
@@ -179,8 +206,8 @@ const NOISE = "script, style, nav, aside, form, footer, .share, .sharing, .socia
 export function extractArticle(pageHtml: string, url: string): string {
   const doc = new DOMParser().parseFromString(pageHtml, "text/html");
   doc.querySelectorAll(NOISE).forEach(n => n.remove());
-  const known = ARTICLE.flatMap(sel => Array.from(doc.querySelectorAll(sel))).find(el => paragraphText(el) > 600);
-  let best: Element | undefined = known;
+  const containers = ARTICLE.flatMap(sel => Array.from(doc.querySelectorAll(sel)));
+  let best: Element | undefined = containers.find(el => paragraphText(el) > 600);
   if (!best) {
     let top = 0;
     for (const el of Array.from(doc.body?.querySelectorAll("*") ?? [])) {
@@ -190,7 +217,8 @@ export function extractArticle(pageHtml: string, url: string): string {
         best = el;
       }
     }
-    if (top < 300) best = undefined;
+    // A short article: no text block stands out, but the page marks its article.
+    if (top < 300) best = containers.find(el => (el.textContent ?? "").trim().length > 0);
   }
   return best ? sanitize(best.innerHTML, url) : "";
 }

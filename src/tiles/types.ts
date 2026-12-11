@@ -11,6 +11,8 @@ export interface TileCtx {
   openDetails(): void;
   /** Navigation tiles: "view:<id>" or "board:<id>". */
   navigate(target: string): void;
+  /** Presses a button entity the tile type names for this tile (a camera's move buttons). */
+  press(buttonId: string): Promise<unknown>;
 }
 
 /**
@@ -52,6 +54,8 @@ export interface TileType {
   description: MsgKey;
   /** False for tiles that do not show an entity (navigation, text, the Wallpaper Engine player). */
   needsEntity?: boolean;
+  /** Button entities, besides its own entity, a tile of this type may press. */
+  buttonsFor?(tile: Tile): string[];
   options?: OptionField[];
   /** Domains this tile is meant for; null = any. */
   domains: string[] | null;

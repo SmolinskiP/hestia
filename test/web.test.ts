@@ -11,6 +11,9 @@ describe("web documents", () => {
   it("shows the title, the field, then the other texts", () => {
     expect(fullText(quote, "quote")).toEqual({ title: "DIGNITY", parts: ["“Q” —SENECA", "Long text"] });
   });
+  it("shows a JSON document whole when no field is set", () => {
+    expect(pickText(parseDoc('{"a":1}'), "")).toBe('{"a":1}');
+  });
   it("takes plain text whole", () => {
     expect(pickText(parseDoc("  hello  "), "x")).toBe("hello");
   });

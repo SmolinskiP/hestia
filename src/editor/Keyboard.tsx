@@ -26,7 +26,7 @@ export function askText(label: string, value = ""): Promise<string | null> {
 
 const LETTERS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const ACCENTS = ["ąćęłńóśźż", "äöüßéèêàç", "ñõãíìúùýå", "øæœšžčřď"];
-const SYMBOLS = ["1234567890", "-_.,:;/\|", "()[]&@#%+=", "!?'\"*~°"];
+const SYMBOLS = ["1234567890", "-_.,:;/\|", "()[]&@#%+=", "!?'\"*~°<>"];
 type Layer = "abc" | "acc" | "sym";
 
 export function Keyboard() {

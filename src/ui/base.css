@@ -432,9 +432,21 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 
 /* News feed tile. */
 .tile--rss { justify-content: flex-start; }
-.rss-list { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; min-height: 0; overflow: hidden; }
+.rss-list { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.4rem; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .rss-item { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 0.05rem; min-width: 0; }
 .rss-meta { font-size: 0.66rem; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rss-meta b { font-weight: 600; }
 .rss-title { font-size: 0.8rem; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .rss-item:hover .rss-title { text-decoration: underline; }
+
+/* Camera move arrows over the picture, shown on hover. */
+.tile-image, .details-image-frame { position: relative; }
+.ptz { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.tile:hover .ptz, .details-image-frame:hover .ptz { opacity: 1; }
+.ptz-btn { all: unset; pointer-events: auto; cursor: pointer; position: absolute; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; font-size: 0.9rem; color: #fff; background: rgba(0, 0, 0, 0.45); border-radius: 50%; }
+.ptz-btn:hover { background: rgba(0, 0, 0, 0.7); }
+.ptz-btn:active { transform: scale(0.92); }
+.ptz-up { top: 0.4rem; left: 50%; margin-left: -1.1rem; }
+.ptz-down { bottom: 0.4rem; left: 50%; margin-left: -1.1rem; }
+.ptz-left { left: 0.4rem; top: 50%; margin-top: -1.1rem; }
+.ptz-right { right: 0.4rem; top: 50%; margin-top: -1.1rem; }
