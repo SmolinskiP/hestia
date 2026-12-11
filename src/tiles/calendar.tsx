@@ -42,8 +42,8 @@ function weekStart(): number {
 
 function EventRow({ e, day }: { e: CalEvent; day: Date }) {
   return (
-    <div class={`cal-event series-${e.cal}` + (e.allDay ? " is-all-day" : "")}>
-      <i class="cal-dot" />
+    <div class={"cal-event" + (e.allDay ? " is-all-day" : "")}>
+      <i class={`cal-dot series-${e.cal}`} />
       <span class="cal-time">{timeLabel(e, day)}</span>
       <span class="cal-summary">{e.summary || "—"}</span>
     </div>

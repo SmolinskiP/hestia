@@ -10,6 +10,8 @@ export interface WallpaperProps {
   soundfolder: string;
   anchor: "full" | "left" | "center" | "right";
   width: number;
+  /** Gap above the board, % of the screen height. */
+  top: number;
   scale: number;
   language: string;
   /** Audio sensitivity in percent, for the music visualizer. */
@@ -27,6 +29,7 @@ const defaults: WallpaperProps = {
   soundfolder: "",
   anchor: "full",
   width: 55,
+  top: 2,
   scale: 100,
   language: "auto",
   audiogain: 100,

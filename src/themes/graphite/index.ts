@@ -43,6 +43,7 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
 }
 
 export const graphite: Theme = {
+  weatherStyle: "soft",
   id: "graphite",
   label: "Grafit",
   typeCps: 0,

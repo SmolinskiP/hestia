@@ -235,3 +235,7 @@ body.theme-graphite .tile.tile--image.no-name { padding: 0; }
 .theme-graphite .tile-media-title { font-weight: 600; }
 .theme-graphite .tile-media-time .tile-bar-fill { background: var(--fg); }
 .theme-graphite .tile-media-viz { color: var(--accent); opacity: 0.85; }
+
+/* ---------- weather ---------- */
+
+body.theme-graphite { --wx-rgb: var(--fg-rgb); }

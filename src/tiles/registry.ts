@@ -4,6 +4,7 @@ import { domainOf, type HassEntity } from "../ha/entities";
 import { callService, entity } from "../ha/store";
 import { buttonTile } from "./button";
 import { calendarTile } from "./calendar";
+import { weatherTile } from "./weather";
 import { chartTile } from "./chart";
 import { entityTile } from "./entity";
 import { gaugeTile } from "./gauge";
@@ -17,7 +18,7 @@ import { navTile } from "./nav";
 import { switchTile } from "./switch";
 import type { TileCtx, TileType } from "./types";
 
-export const tileTypes = new Map<string, TileType>([lightTile, switchTile, sensorTile, entityTile, buttonTile, gaugeTile, rowsTile, chartTile, calendarTile, imageTile, mediaTile, textTile, navTile].map(t => [t.type, t]));
+export const tileTypes = new Map<string, TileType>([lightTile, switchTile, sensorTile, entityTile, buttonTile, gaugeTile, rowsTile, chartTile, calendarTile, weatherTile, imageTile, mediaTile, textTile, navTile].map(t => [t.type, t]));
 
 export function allowedServices(type: TileType, domain: string, ent?: HassEntity): string[] {
   const all = Array.isArray(type.services) ? type.services : (type.services[domain] ?? []);

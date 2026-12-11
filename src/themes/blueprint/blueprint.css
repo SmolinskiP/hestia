@@ -1,0 +1,212 @@
+/* Blueprint: white line work on blueprint blue (blue on white in the light variant). Panels are framed
+   drawings with a dimension line and a drawing number, tiles are dashed boxes, what is on is hatched. */
+
+body.theme-blueprint {
+  --bp-paper: #1d4f91;
+  --bp-ink-rgb: 236, 244, 255;
+  --bp-grid: 1.5rem;
+  --ink: rgb(var(--bp-ink-rgb));
+  --ink-2: rgba(var(--bp-ink-rgb), 0.68);
+  --ink-3: rgba(var(--bp-ink-rgb), 0.3);
+  --hatch: repeating-linear-gradient(-45deg, rgba(var(--bp-ink-rgb), 0.22) 0 1.5px, transparent 1.5px 7px);
+  --fg-rgb: var(--bp-ink-rgb);
+  --fg: var(--ink);
+  --wx-rgb: var(--bp-ink-rgb);
+  --font: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+
+  --ui-fg: var(--ink);
+  --ui-fg-2: var(--ink-2);
+  --ui-line: var(--ink-2);
+  --ui-bg: var(--bp-paper);
+  --ui-hl: var(--bp-paper);
+  --ui-accent: var(--ink);
+  --ui-radius: 0;
+  --ui-solid: var(--bp-paper);
+  --tile-accent: var(--ink);
+
+  background: var(--bp-paper);
+  color: var(--ink);
+  font-family: var(--font);
+  letter-spacing: 0.03em;
+  font-feature-settings: "tnum";
+}
+
+/* ---------- drawing sheet ---------- */
+
+.theme-blueprint .bd-paper { inset: 0; background: radial-gradient(ellipse 90% 80% at 50% 40%, rgba(255, 255, 255, 0.06), transparent 70%), var(--bp-paper); }
+.theme-blueprint.variant-light .bd-paper { background: var(--bp-paper); }
+.theme-blueprint .bd-grid { inset: 0;
+  background:
+    linear-gradient(rgba(var(--bp-ink-rgb), 0.16) 1px, transparent 1px) 0 0 / calc(var(--bp-grid) * 5) calc(var(--bp-grid) * 5),
+    linear-gradient(90deg, rgba(var(--bp-ink-rgb), 0.16) 1px, transparent 1px) 0 0 / calc(var(--bp-grid) * 5) calc(var(--bp-grid) * 5),
+    linear-gradient(rgba(var(--bp-ink-rgb), 0.07) 1px, transparent 1px) 0 0 / var(--bp-grid) var(--bp-grid),
+    linear-gradient(90deg, rgba(var(--bp-ink-rgb), 0.07) 1px, transparent 1px) 0 0 / var(--bp-grid) var(--bp-grid); }
+.theme-blueprint .bd-frame { inset: 1.2vmin; border: 2px solid var(--ink-2); outline: 1px solid var(--ink-3); outline-offset: 0.5vmin; }
+/* Title block in the lower right corner, as on every drawing. */
+.theme-blueprint .bd-block { right: 1.2vmin; bottom: 1.2vmin; width: 19rem; height: 4.2rem; border-left: 2px solid var(--ink-2); border-top: 2px solid var(--ink-2); opacity: var(--notes, 1);
+  background:
+    linear-gradient(var(--ink-3), var(--ink-3)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--ink-3), var(--ink-3)) 62% 0 / 1px 100% no-repeat; }
+.theme-blueprint .bd-block::before { content: "HOME ASSISTANT\A WALLPAPER"; white-space: pre; position: absolute; left: 0.6rem; top: 0.35rem; font: 600 0.7rem/1.45 var(--font); letter-spacing: 0.12em; color: var(--ink); }
+.theme-blueprint .bd-block::after { content: "DWG HA-01\A SCALE 1:1"; white-space: pre; position: absolute; left: 64%; top: 0.35rem; font: 500 0.66rem/1.5 var(--font); letter-spacing: 0.1em; color: var(--ink-2); }
+
+/* ---------- board ---------- */
+
+.theme-blueprint .board-head { gap: 1.4rem; margin-bottom: 1.6rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--ink); }
+.theme-blueprint .board-title { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.theme-blueprint .board-title .sq { width: 0.9rem; height: 0.9rem; margin-right: 0.7rem; border: 2px solid var(--ink); border-radius: 50%; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat; }
+.theme-blueprint .board-views { gap: 0.3rem; }
+.theme-blueprint .board-view { height: 1.9rem; padding: 0 0.8rem; border: 1px dashed transparent; font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.theme-blueprint .board-view:hover { color: var(--ink); border-color: var(--ink-3); }
+.theme-blueprint .board-view.is-active { color: var(--ink); border: 1px solid var(--ink); background: var(--hatch); }
+.theme-blueprint .clock { text-align: right; line-height: 1; }
+.theme-blueprint .clock-time { font-size: 2.6rem; font-weight: 300; letter-spacing: 0.06em; }
+.theme-blueprint .clock-date { margin-top: 0.3rem; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+
+.theme-blueprint .board-sections { gap: 1.6rem 1.2rem; counter-reset: dwg; }
+.theme-blueprint .section { border: 1.5px solid var(--ink); background: rgba(0, 0, 0, 0.04); counter-increment: dwg; margin-top: 0.6rem; }
+.theme-blueprint.variant-light .section { background: rgba(255, 255, 255, 0.6); }
+/* A dimension line above the panel with arrowheads and the drawing number. */
+.theme-blueprint .section::before { content: ""; position: absolute; left: 0; right: 0; top: -0.8rem; height: 0; border-top: 1px solid var(--ink-2); opacity: var(--notes, 1); pointer-events: none; }
+.theme-blueprint .section::after { content: "A-" counter(dwg, decimal-leading-zero); position: absolute; left: 50%; top: -1.32rem; padding: 0 0.4rem; transform: translateX(-50%); background: var(--bp-paper); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--ink-2); opacity: var(--notes, 1); pointer-events: none; }
+.theme-blueprint .section-head { padding: 0.75rem 0.95rem 0; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.theme-blueprint .section-head::before { content: ""; width: 0.55rem; height: 0.55rem; margin-right: 0.5rem; border: 1.5px solid var(--ink); transform: rotate(45deg); flex: none; }
+.theme-blueprint .section-tiles { gap: 0.5rem; padding: 0.7rem 0.8rem 0.85rem; grid-auto-rows: 4.4rem; }
+
+/* ---------- tiles ---------- */
+
+.theme-blueprint .tile { padding: 0.55rem 0.7rem; border: 1px dashed var(--ink-2); background: transparent; transition: background 0.2s, border-color 0.2s; }
+.theme-blueprint .tile.is-clickable:hover { border-style: solid; border-color: var(--ink); }
+.theme-blueprint .tile-marker { display: none; }
+.theme-blueprint .tile-name { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.theme-blueprint .tile-state { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.theme-blueprint .tile-value { font-size: 1.6rem; font-weight: 300; letter-spacing: 0.04em; }
+.theme-blueprint .tile-unit { margin-left: 0.25em; font-size: 0.72rem; color: var(--ink-2); }
+.theme-blueprint .tile.is-on { border: 1.5px solid var(--ink); background: var(--hatch); }
+.theme-blueprint .tile.is-on::before { content: "ON"; position: absolute; right: 0.6rem; top: 0.5rem; padding: 0 0.3rem; border: 1px solid var(--ink); font-size: 0.58rem; letter-spacing: 0.12em; }
+.theme-blueprint .tile.is-unavailable { opacity: 0.4; }
+.theme-blueprint .tile-pulse { inset: 0; animation: bp-mark 0.6s ease-out 1; }
+@keyframes bp-mark { from { box-shadow: inset 0 0 0 2px var(--ink); } }
+
+/* Bars as a measured line: ticks along it, a solid run for the value. */
+.theme-blueprint .tile-bar { height: 0.55rem; background: repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 10%) 0 100% / 100% 50% no-repeat; border-bottom: 1px solid var(--ink-2); overflow: visible; }
+.theme-blueprint .tile-bar-fill { top: 35%; bottom: 0; background: var(--ink); }
+.theme-blueprint .tile-bar-fill::after { content: ""; position: absolute; right: -1px; top: -0.35rem; bottom: -0.15rem; width: 1px; background: var(--ink); }
+.theme-blueprint .tile-gauge.is-segmented .tile-bar-fill { -webkit-mask: none; mask: none; background: var(--hatch), transparent; border: 1px solid var(--ink); }
+.theme-blueprint .tile-toggle { right: 0.7rem; top: 50%; width: 2.5rem; height: 1.15rem; margin-top: -0.575rem; border: 1.5px solid var(--ink-2); border-radius: 999px; }
+.theme-blueprint .tile-toggle i { position: absolute; left: 0.15rem; top: 0.15rem; width: 0.6rem; height: 0.6rem; border: 1.5px solid var(--ink); border-radius: 50%; }
+.theme-blueprint .tile.is-on .tile-toggle { border-color: var(--ink); }
+.theme-blueprint .tile.is-on .tile-toggle i { left: auto; right: 0.15rem; background: var(--ink); }
+.theme-blueprint .tile.is-on:has(.tile-toggle)::before { display: none; }
+.theme-blueprint .tile-spark { right: 0.6rem; bottom: 0.5rem; width: 44%; height: 42%; }
+.theme-blueprint .tile-spark path { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.theme-blueprint .tile-more { width: 1.4rem; height: 1.4rem; opacity: 0; }
+.theme-blueprint .tile-more::before { content: ""; position: absolute; right: 0.5rem; top: 0.5rem; width: 0.4rem; height: 0.4rem; border-right: 1.5px solid var(--ink); border-top: 1.5px solid var(--ink); }
+.theme-blueprint .tile:hover .tile-more { opacity: 1; }
+
+/* ---------- view switch: a sheet slides over ---------- */
+
+.theme-blueprint .transit { inset: -0.6rem; background: var(--bp-paper); animation: bp-sheet 0.56s cubic-bezier(0.6, 0, 0.4, 1) both; }
+.theme-blueprint .transit::before { content: ""; position: absolute; inset: 0; background: var(--hatch); opacity: 0.6; }
+@keyframes bp-sheet { 0% { clip-path: inset(0 100% 0 0); } 45%, 55% { clip-path: inset(0 0 0 0); } 100% { clip-path: inset(0 0 0 100%); } }
+
+/* ---------- boot ---------- */
+
+.theme-blueprint .boot { background: var(--bp-paper); }
+.theme-blueprint .boot.is-leaving { animation: bp-fade 0.6s ease forwards; }
+@keyframes bp-fade { to { opacity: 0; } }
+.theme-blueprint .boot-bands { display: none; }
+.theme-blueprint .boot-body { left: 50%; top: 50%; width: min(30rem, 84vw); padding: 1.4rem 1.6rem; transform: translate(-50%, -50%); border: 1.5px solid var(--ink); }
+.theme-blueprint .boot-body::before { content: ""; position: absolute; inset: -0.6rem; border: 1px solid var(--ink-3); pointer-events: none; }
+.theme-blueprint .boot-head { margin-bottom: 0.9rem; font-size: 1.1rem; font-weight: 600; letter-spacing: 0.14em; }
+.theme-blueprint .boot-head .sq { display: none; }
+.theme-blueprint .boot-cursor { display: inline-block; width: 2px; height: 1em; margin-left: 0.3em; background: var(--ink); animation: bp-blink 1s steps(1) infinite; }
+@keyframes bp-blink { 50% { opacity: 0; } }
+.theme-blueprint .boot-rule { height: 0; margin-bottom: 0.8rem; border-top: 1px solid var(--ink); }
+.theme-blueprint .boot-row { font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; line-height: 2; color: var(--ink-2); }
+.theme-blueprint .boot-dots { margin: 0 0.6rem; border-bottom: 1px dashed var(--ink-3); }
+.theme-blueprint .boot-result { color: var(--ink); }
+.theme-blueprint .boot-row.is-fail .boot-result { padding: 0 0.3rem; border: 1px solid var(--ink); }
+.theme-blueprint .boot-row.is-final { margin-top: 0.4rem; color: var(--ink); font-weight: 600; }
+
+/* ---------- notices ---------- */
+
+.theme-blueprint .notice { padding: 1.2rem 1.4rem; border: 1.5px solid var(--ink); background: var(--bp-paper); }
+.theme-blueprint .notice-head { display: flex; margin-bottom: 0.7rem; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.theme-blueprint .notice-head .sq { display: none; }
+.theme-blueprint .notice-body { font-size: 0.88rem; line-height: 1.6; color: var(--ink-2); }
+.theme-blueprint .status-line { padding: 0.3rem 0.8rem; border: 1px solid var(--ink-2); background: var(--bp-paper); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.theme-blueprint .status-line .sq { border: 1px solid var(--ink); background: transparent; }
+
+/* ---------- details window ---------- */
+
+.theme-blueprint .details-scrim { background: rgba(0, 10, 30, 0.35); }
+.theme-blueprint.variant-light .details-scrim { background: rgba(20, 40, 80, 0.12); }
+.theme-blueprint .details { border: 1.5px solid var(--ink); background: var(--bp-paper); box-shadow: 0 0 0 0.45rem var(--bp-paper), 0 0 0 calc(0.45rem + 1px) var(--ink-3); }
+.theme-blueprint .details-head { gap: 0.5rem; padding: 0.75rem 0.7rem 0.6rem 1rem; border-bottom: 1px solid var(--ink-2); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.theme-blueprint .details-head .sq { display: none; }
+.theme-blueprint .details-state { font-size: 0.75rem; color: var(--ink-2); }
+.theme-blueprint .details-close { position: relative; width: 1.8rem; height: 1.8rem; border: 1px solid var(--ink-2); }
+.theme-blueprint .details-close::before, .theme-blueprint .details-close::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: 1.5px; background: var(--ink); transform: rotate(45deg); }
+.theme-blueprint .details-close::after { transform: rotate(-45deg); }
+.theme-blueprint .details-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 0.9rem 1rem 1.1rem; }
+.theme-blueprint .details-body > div { display: flex; flex-direction: column; gap: 0.9rem; }
+.theme-blueprint .details-label, .theme-blueprint .slider-label { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+.theme-blueprint .details-note { font-size: 0.75rem; color: var(--ink-2); }
+.theme-blueprint .details-power { gap: 0.7rem; height: 2.6rem; padding: 0 0.9rem; border: 1px dashed var(--ink-2); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+.theme-blueprint .details-power i { width: 0.6rem; height: 0.6rem; border: 1.5px solid var(--ink); border-radius: 50%; }
+.theme-blueprint .details-power.is-on { border: 1.5px solid var(--ink); background: var(--hatch); }
+.theme-blueprint .details-power.is-on i { background: var(--ink); }
+.theme-blueprint .slider { display: flex; flex-direction: column; gap: 0.45rem; }
+.theme-blueprint .slider-value { font-size: 0.8rem; }
+.theme-blueprint .slider-track { height: 0.9rem; margin: 0.3rem 0; background: var(--track, repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 10%)); border-bottom: 1px solid var(--ink-2); }
+.theme-blueprint .slider-fill { bottom: 0; height: 3px; background: var(--ink); }
+.theme-blueprint .slider-track[style] .slider-fill { display: none; }
+.theme-blueprint .slider-thumb { top: 50%; width: 0.9rem; height: 0.9rem; margin: -0.45rem 0 0 -0.45rem; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--bp-paper); }
+.theme-blueprint .slider-thumb::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: var(--ink); }
+.theme-blueprint .details-chips { gap: 0.35rem; flex-direction: row !important; }
+.theme-blueprint .details-chips .details-label { width: 100%; }
+.theme-blueprint .chip { padding: 0.25rem 0.65rem; border: 1px dashed var(--ink-2); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.theme-blueprint .chip.is-active { border: 1px solid var(--ink); background: var(--hatch); }
+.theme-blueprint .details-row { padding: 0.4rem 0; border-bottom: 1px dashed var(--ink-3); font-size: 0.85rem; }
+.theme-blueprint .details-row span:first-child { color: var(--ink-2); }
+.theme-blueprint .details-list { gap: 0 !important; }
+.theme-blueprint .details-big { font-size: 3rem; font-weight: 300; }
+.theme-blueprint .details-chart svg { height: 8.5rem; }
+.theme-blueprint .details-chart path { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+
+/* ---------- editor ---------- */
+
+.theme-blueprint .ed-btn { border: 1px solid var(--ink-2); background: transparent; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.72rem; }
+.theme-blueprint .ed-btn:not(:disabled):hover { border-color: var(--ink); }
+.theme-blueprint .ed-primary { background: var(--hatch); border-color: var(--ink); }
+.theme-blueprint .tile-slot.is-selected .ed-tile { outline-color: var(--ink); outline-style: dashed; }
+.theme-blueprint .ed-ghost { background: var(--bp-paper); border: 1.5px solid var(--ink); color: var(--ink); }
+.theme-blueprint .kb-key { border: 1px solid var(--ink-2); background: var(--bp-paper); }
+.theme-blueprint .kb-key:active, .theme-blueprint .kb-key.is-active, .theme-blueprint .kb-ok { background: var(--hatch), var(--bp-paper); border-color: var(--ink); }
+
+/* ---------- building-block tiles ---------- */
+
+.theme-blueprint .tile--text { border-color: transparent !important; }
+.theme-blueprint .tile--text.is-heading .tile-text { font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.theme-blueprint .tile.tile--button { align-items: center; justify-content: center; text-align: center; border-style: solid; }
+.theme-blueprint .tile.tile--button .tile-name { font-size: 0.8rem; font-weight: 600; color: var(--ink); }
+.theme-blueprint .tile--button.is-clickable:active { background: var(--hatch); }
+.theme-blueprint .tile-image, .theme-blueprint .details-image img, .theme-blueprint .tile-media-thumb { filter: grayscale(1) contrast(1.1); mix-blend-mode: screen; opacity: 0.85; }
+.theme-blueprint.variant-light .tile-image, .theme-blueprint.variant-light .tile-media-thumb { mix-blend-mode: multiply; }
+.theme-blueprint .tile-chart-line { stroke-width: 1.4; }
+.theme-blueprint .tile-chart-area { fill: none; }
+.theme-blueprint .series-0, .theme-blueprint .series-1, .theme-blueprint .series-2, .theme-blueprint .series-3 { color: var(--ink); }
+.theme-blueprint .series-1 .tile-chart-line { stroke-dasharray: 6 4; }
+.theme-blueprint .series-2 .tile-chart-line { stroke-dasharray: 2 3; }
+.theme-blueprint .tile-chart-grid { stroke: var(--ink-3); }
+.theme-blueprint .tile-ring circle { stroke-width: 3; stroke-linecap: butt; }
+.theme-blueprint .tile-ring-track { opacity: 1; stroke: var(--ink-3); stroke-dasharray: 1.5 2 !important; }
+.theme-blueprint .tile-media-viz { color: var(--ink); }
+.theme-blueprint .cal-cell { border: 1px solid transparent; }
+.theme-blueprint .cal-cell.is-today { border-color: var(--ink); }
+.theme-blueprint .cal-cell.is-today .cal-num { text-decoration: none; }
+.theme-blueprint .cal-cell.is-picked { background: var(--hatch); border-color: var(--ink); }
+.theme-blueprint .cal-dot { border-radius: 0; transform: rotate(45deg); }
+.theme-blueprint .wx-icon { stroke-width: 1.3; }
+.theme-blueprint .wx-temp { font-weight: 300; }

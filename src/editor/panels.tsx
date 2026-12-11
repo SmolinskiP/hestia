@@ -660,6 +660,13 @@ function SettingsPanel() {
           {t("settings.boot_show")}
         </button>
       </Row>
+      <Row label={t("settings.weather")}>
+        <Chips
+          value={s.weather ?? ""}
+          options={[{ value: "", label: t("settings.weather_auto") }, ...entityRegistry.value.filter(e => e.ei.startsWith("weather.")).map(e => ({ value: e.ei, label: entityLabel(e.ei) }))]}
+          onPick={v => set({ weather: v })}
+        />
+      </Row>
       <Row label={t("settings.sounds")}>{onOff(s.sounds, "sounds")}</Row>
       {s.sounds && <Slider label={t("settings.volume")} value={s.volume} min={0} max={100} format={v => `${v}%`} onChange={v => set({ volume: v })} />}
       <p class="details-note">{t("settings.note")}</p>

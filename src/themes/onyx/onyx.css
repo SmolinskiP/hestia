@@ -280,7 +280,11 @@ body.theme-onyx .tile.tile--image.no-name { padding: 0; }
 .theme-onyx .cal-cell.is-picked { background: var(--accent); color: var(--accent-fg); box-shadow: var(--glow); }
 .theme-onyx .cal-cell.is-picked .cal-dot { background: var(--accent-fg); }
 .theme-onyx .cal-dot { background: var(--accent); }
-.theme-onyx .series-1 .cal-dot, .theme-onyx .cal-dot.series-1 { background: var(--accent2); opacity: 1; }
-.theme-onyx .series-2 .cal-dot, .theme-onyx .cal-dot.series-2 { background: #f5a524; opacity: 1; }
-.theme-onyx .series-3 .cal-dot, .theme-onyx .cal-dot.series-3 { background: #ec4899; opacity: 1; }
+.theme-onyx .cal-dot.series-1 { background: var(--accent2); opacity: 1; }
+.theme-onyx .cal-dot.series-2 { background: #f5a524; opacity: 1; }
+.theme-onyx .cal-dot.series-3 { background: #ec4899; opacity: 1; }
 .theme-onyx .cal-picked { border-top-color: var(--line); }
+
+/* ---------- weather ---------- */
+
+body.theme-onyx { --wx-rgb: var(--fg-rgb); }

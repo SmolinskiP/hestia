@@ -116,6 +116,14 @@
 				"text": "ui_haw_audioauto",
 				"type": "bool",
 				"value": true
+			},
+			"top": {
+				"order": 125,
+				"max": 20,
+				"min": 0,
+				"text": "ui_haw_top",
+				"type": "slider",
+				"value": 2
 			}
 		},
 		"localization": {
@@ -135,7 +143,8 @@
 				"ui_haw_scale": "Size (%)",
 				"ui_haw_language": "Language",
 				"ui_haw_audiogain": "Audio sensitivity (%) - raise it when the visualizer barely moves",
-				"ui_haw_audioauto": "Boost quiet audio automatically"
+				"ui_haw_audioauto": "Boost quiet audio automatically",
+				"ui_haw_top": "Gap above the board (%)"
 			},
 			"pl-pl": {
 				"ui_haw_haurl": "Adres Home Assistanta, np. http://192.168.1.10:8123 (puste = tryb demo)",
@@ -153,7 +162,8 @@
 				"ui_haw_scale": "Rozmiar (%)",
 				"ui_haw_language": "Język",
 				"ui_haw_audiogain": "Czułość dźwięku (%) - zwiększ, gdy wizualizacja ledwo się rusza",
-				"ui_haw_audioauto": "Automatycznie wzmacniaj cichy dźwięk"
+				"ui_haw_audioauto": "Automatycznie wzmacniaj cichy dźwięk",
+				"ui_haw_top": "Odstęp tablicy od góry (%)"
 			}
 		}
 	},

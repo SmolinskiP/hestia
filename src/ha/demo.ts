@@ -35,6 +35,8 @@ const SEEDS: Seed[] = [
   ["input_boolean.focus", "off", { friendly_name: "Focus mode" }, "office"],
   ["sensor.office_power", "312", { friendly_name: "PC power", unit_of_measurement: "W", device_class: "power" }, "office"],
   ["sensor.office_co2", "780", { friendly_name: "CO₂", unit_of_measurement: "ppm", device_class: "co2" }, "office"],
+  ["weather.home", "partlycloudy", { friendly_name: "Home", temperature: 6.4, temperature_unit: "°C", humidity: 78, wind_speed: 14, wind_speed_unit: "km/h", cloud_coverage: 45, supported_features: 3 }, "living"],
+  ["sun.sun", "above_horizon", { friendly_name: "Sun", elevation: 18, azimuth: 160 }, "living"],
   ["calendar.home", "off", { friendly_name: "Home", supported_features: 3 }, "office"],
   ["calendar.birthdays", "off", { friendly_name: "Birthdays", supported_features: 3 }, "office"],
   ["vacuum.robot", "docked", { friendly_name: "Robot", battery_level: 100, fan_speed: "max", status: "Charging", cleaned_area: 32, cleaning_time: 41 }, "living"],
@@ -70,6 +72,17 @@ export class DemoConnection implements Connection {
     const now = Date.now() / 1000;
     for (const [id, state, attributes] of SEEDS) {
       this.states.set(id, { entity_id: id, state, attributes, last_changed: now - 3600, last_updated: now - 60 });
+    }
+    // Any sky can be previewed: #wx=rainy, #sun=-10 (elevation), #wind=60 in the address.
+    const q = new URLSearchParams(typeof location !== "undefined" ? location.hash.slice(1) : "");
+    const w = this.states.get("weather.home")!;
+    if (q.get("wx")) w.state = q.get("wx")!;
+    if (q.get("wind")) w.attributes = { ...w.attributes, wind_speed: Number(q.get("wind")) };
+    if (q.get("sun")) {
+      const sun = this.states.get("sun.sun")!;
+      const el = Number(q.get("sun"));
+      sun.state = el > 0 ? "above_horizon" : "below_horizon";
+      sun.attributes = { ...sun.attributes, elevation: el, azimuth: el > 0 ? 200 : 300 };
     }
   }
 
@@ -135,6 +148,7 @@ export class DemoConnection implements Connection {
         return this.history(msg.entity_ids as string[]) as T;
       case "call_service":
         if (msg.domain === "calendar" && msg.service === "get_events") return { response: this.events((msg.target as { entity_id: string[] }).entity_id) } as T;
+        if (msg.domain === "weather" && msg.service === "get_forecasts") return { response: { "weather.home": { forecast: this.forecast((msg.service_data as { type: string }).type) } } } as T;
         this.service(msg.domain as string, msg.service as string, (msg.target as { entity_id: string }).entity_id, (msg.service_data ?? {}) as Record<string, unknown>);
         return null as T;
       default:
@@ -198,6 +212,21 @@ export class DemoConnection implements Connection {
       const step = e.attributes.device_class === "power" ? 25 : e.attributes.device_class === "co2" ? 15 : 0.1;
       if (Math.random() < 0.35) this.set(e.entity_id, (v + (Math.random() - 0.5) * 2 * step).toFixed(step < 1 ? 1 : 0));
     }
+  }
+
+  private forecast(type: string) {
+    const conds = ["partlycloudy", "rainy", "cloudy", "snowy", "sunny", "sunny", "partlycloudy", "fog"];
+    const hourly = type === "hourly";
+    const start = new Date();
+    start.setMinutes(0, 0, 0);
+    if (!hourly) start.setHours(12);
+    return Array.from({ length: 8 }, (_, i) => {
+      const d = new Date(start);
+      if (hourly) d.setHours(d.getHours() + i + 1);
+      else d.setDate(d.getDate() + i);
+      const base = 6 + Math.sin(i / 1.6) * 3;
+      return { datetime: d.toISOString(), condition: conds[i % conds.length], temperature: Math.round(base * 10) / 10, ...(hourly ? {} : { templow: Math.round((base - 5) * 10) / 10 }), precipitation: i % 3 === 1 ? 1.2 : 0 };
+    });
   }
 
   /** A few events around today, so the calendar tile has something to show. */
@@ -295,6 +324,7 @@ function demoConfig(lang: string): Config {
                 title: pl ? "Plan" : "Agenda",
                 span: 1,
                 tiles: [
+                  { id: "weather", type: "weather", entity: "weather.home", size: { w: 4, h: 3 }, options: {} },
                   { id: "agenda", type: "calendar", entity: "calendar.home", size: { w: 4, h: 4 }, options: { entities: ["calendar.birthdays"], days: 7 } },
                   { id: "month", type: "calendar", entity: "calendar.home", size: { w: 4, h: 6 }, options: { entities: ["calendar.birthdays"], mode: "month" } },
                 ],

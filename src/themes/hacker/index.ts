@@ -38,6 +38,7 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
 }
 
 export const hacker: Theme = {
+  weatherStyle: "glyph",
   id: "hacker",
   label: "Hacker",
   typeCps: 110,

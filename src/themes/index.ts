@@ -6,6 +6,10 @@ import { cyber } from "./cyber";
 import { glass } from "./glass";
 import { graphite } from "./graphite";
 import { onyx } from "./onyx";
+import { sky } from "./sky";
+import { crt } from "./crt";
+import { eink } from "./eink";
+import { blueprint } from "./blueprint";
 import { hacker } from "./hacker";
 
 /** One setting a theme offers (shown in the settings panel under the theme picker). */
@@ -25,6 +29,8 @@ export interface ThemeOption {
   choices?: { value: string; label: MsgKey }[];
 }
 
+import type { Wx } from "../weather";
+import type { WeatherLevel, WeatherStyle } from "../weather/layer";
 export type { ThemeValues } from "./values";
 import type { ThemeValues } from "./values";
 export { activeValues } from "./values";
@@ -51,7 +57,11 @@ export interface Theme {
   /** Settings of this theme alone (colours, effect strength), saved per theme. */
   options?: ThemeOption[];
   /** CSS variables set on <body> from the option values, for the light or dark variant. */
-  vars?(v: ThemeValues, dark: boolean): Record<string, string>;
+  vars?(v: ThemeValues, dark: boolean, wx: Wx | null): Record<string, string>;
+  /** How rain, snow and fog are drawn over this theme (colour from `--wx-rgb`, else `--fg-rgb`). */
+  weatherStyle?: WeatherStyle;
+  /** Starting strength of the weather effects; every theme gets the option. */
+  weatherDefault?: WeatherLevel;
 }
 
 /** A saved value checked against its option; anything invalid falls back to the default. */
@@ -79,15 +89,36 @@ export function themeValues(theme: Theme, saved: Record<string, unknown> | undef
 
 
 
-export const themes: Record<string, Theme> = { archive, glass, graphite, onyx, hacker, cyber };
+export const themes: Record<string, Theme> = { archive, glass, graphite, onyx, sky, hacker, cyber, crt, eink, blueprint };
+
+// Every theme reacts to the weather, each in its own style; how strongly is one of its options.
+for (const th of Object.values(themes)) {
+  if (th.options?.some(o => o.key === "weather")) continue;
+  th.options = [
+    ...(th.options ?? []),
+    {
+      key: "weather",
+      label: "theme.opt.weather",
+      kind: "choice",
+      default: th.weatherDefault ?? "subtle",
+      choices: [
+        { value: "off", label: "theme.opt.wx_off" },
+        { value: "subtle", label: "theme.opt.wx_subtle" },
+        { value: "full", label: "theme.opt.wx_full" },
+      ],
+    },
+  ];
+}
 
 export function getTheme(id: string): Theme {
   return Object.hasOwn(themes, id) ? themes[id] : archive;
 }
 
-export function isDarkNow(variant: string, now = new Date()): boolean {
+/** "auto" follows the sun when HA knows it (sun.sun), else the clock. */
+export function isDarkNow(variant: string, now = new Date(), sunUp?: boolean): boolean {
   if (variant === "dark") return true;
   if (variant === "light") return false;
+  if (sunUp !== undefined) return !sunUp;
   const h = now.getHours();
   return h < 7 || h >= 19;
 }

@@ -83,6 +83,7 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
 }
 
 export const archive: Theme = {
+  weatherStyle: "streak",
   id: "archive",
   label: "Archive",
   typeCps: 60,

@@ -55,6 +55,7 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
 }
 
 export const cyber: Theme = {
+  weatherStyle: "streak",
   id: "cyber",
   label: "Cyber",
   typeCps: 140,

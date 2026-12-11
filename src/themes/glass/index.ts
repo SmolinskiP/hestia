@@ -28,6 +28,7 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
 const CLOUDS = ["#8ec5ff", "#ffb3d1", "#b8f2d8", "#ffd59e", "#c7b8ff", "#9ee7ff", "#ffadad"];
 
 export const glass: Theme = {
+  weatherStyle: "soft",
   id: "glass",
   label: "Glass",
   typeCps: 0,

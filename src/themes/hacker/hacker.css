@@ -263,3 +263,7 @@ body.theme-hacker[style*="--scan-k: 0"] .bd-lines, body.theme-hacker[style*="--s
 .theme-hacker .tile-media-thumb .duo-hi { background: rgb(var(--fg-rgb)); mix-blend-mode: multiply; }
 .theme-hacker .tile-media-thumb .duo-lo { background: rgb(var(--bg-rgb)); mix-blend-mode: lighten; }
 .theme-hacker .tile-media-viz { opacity: 0.8; filter: drop-shadow(0 0 3px rgba(var(--fg-rgb), 0.6)); }
+
+/* ---------- weather ---------- */
+
+body.theme-hacker { --wx-rgb: var(--rain-rgb); }

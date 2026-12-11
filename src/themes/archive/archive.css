@@ -482,3 +482,7 @@ body.theme-archive.glitching .stage { animation: arc-jitter 0.28s steps(3) 1; }
 .theme-archive.variant-dark .tile-media-thumb .duo-hi { background: #cdc8b0; }
 .theme-archive.variant-dark .tile-media-thumb .duo-lo { background: #1d1c18; }
 .theme-archive .tile.is-on .tile-media-thumb .duo-hi { background: rgb(var(--paper-rgb)); }
+
+/* ---------- weather ---------- */
+
+body.theme-archive { --wx-rgb: var(--ink-rgb); }

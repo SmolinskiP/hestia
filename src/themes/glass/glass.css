@@ -245,3 +245,8 @@ body.theme-glass .tile.tile--image.no-name { padding: 0; }
 .theme-glass .tile-media-title { font-weight: 600; }
 .theme-glass .tile-media-time .tile-bar-fill { background: var(--fg); }
 .theme-glass .tile-media-viz { color: var(--accent); opacity: 0.8; }
+
+/* ---------- weather ---------- */
+
+body.theme-glass { --wx-rgb: 255, 255, 255; }
+body.theme-glass:not(.variant-dark) { --wx-rgb: 70, 90, 130; }

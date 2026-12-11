@@ -1,0 +1,93 @@
+// The weather outside, read from a HA weather entity and sun.sun, reduced to what themes need:
+// a kind of sky, how hard it falls, wind, cloud cover and where the sun is.
+import { computed } from "@preact/signals";
+import { settings } from "../editor/state";
+import { entity, entityRegistry } from "../ha/store";
+
+export type WxKind = "clear" | "partly" | "cloudy" | "fog" | "rain" | "pour" | "snow" | "sleet" | "hail" | "storm" | "wind";
+
+export interface Wx {
+  kind: WxKind;
+  /** HA's own condition, e.g. "lightning-rainy". */
+  condition: string;
+  /** Lightning flashes (storms). */
+  lightning: boolean;
+  /** 0-1: how much falls (0 for dry skies). */
+  precip: number;
+  /** 0-1 */
+  clouds: number;
+  /** km/h */
+  wind: number;
+  /** Degrees above the horizon; negative at night. */
+  elevation: number;
+  /** Degrees, 90 = east, 270 = west. */
+  azimuth: number;
+  night: boolean;
+  temperature?: number;
+}
+
+const KINDS: Record<string, { kind: WxKind; precip: number; clouds: number; lightning?: boolean }> = {
+  sunny: { kind: "clear", precip: 0, clouds: 0.05 },
+  "clear-night": { kind: "clear", precip: 0, clouds: 0.05 },
+  partlycloudy: { kind: "partly", precip: 0, clouds: 0.45 },
+  cloudy: { kind: "cloudy", precip: 0, clouds: 0.9 },
+  fog: { kind: "fog", precip: 0, clouds: 0.8 },
+  rainy: { kind: "rain", precip: 0.5, clouds: 0.9 },
+  pouring: { kind: "pour", precip: 1, clouds: 1 },
+  snowy: { kind: "snow", precip: 0.6, clouds: 0.9 },
+  "snowy-rainy": { kind: "sleet", precip: 0.6, clouds: 0.95 },
+  hail: { kind: "hail", precip: 0.7, clouds: 1 },
+  lightning: { kind: "storm", precip: 0, clouds: 1, lightning: true },
+  "lightning-rainy": { kind: "storm", precip: 0.8, clouds: 1, lightning: true },
+  windy: { kind: "wind", precip: 0, clouds: 0.3 },
+  "windy-variant": { kind: "wind", precip: 0, clouds: 0.7 },
+  exceptional: { kind: "cloudy", precip: 0, clouds: 0.9 },
+};
+
+export function readWeather(w: { state: string; attributes: Record<string, unknown> } | undefined, sun: { state: string; attributes: Record<string, unknown> } | undefined): Wx | null {
+  if (!w || !KINDS[w.state]) return null;
+  const k = KINDS[w.state];
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+  const cover = num(w.attributes.cloud_coverage);
+  const elevation = num(sun?.attributes.elevation) ?? (sun ? (sun.state === "above_horizon" ? 30 : -20) : new Date().getHours() >= 7 && new Date().getHours() < 19 ? 30 : -20);
+  // Wind in km/h whatever the entity reports (m/s, mph, kn).
+  const unit = String(w.attributes.wind_speed_unit ?? "km/h");
+  const factor = unit === "m/s" ? 3.6 : unit === "mph" ? 1.609 : unit === "kn" ? 1.852 : 1;
+  return {
+    kind: k.kind,
+    condition: w.state,
+    lightning: !!k.lightning,
+    precip: k.precip,
+    // Whatever the reported cover, rain, snow and storms come from a closed sky.
+    clouds: Math.max(cover !== undefined ? Math.min(1, Math.max(0, cover / 100)) : k.clouds, k.precip > 0 || k.lightning ? 0.85 : 0),
+    wind: (num(w.attributes.wind_speed) ?? 0) * factor,
+    elevation,
+    azimuth: num(sun?.attributes.azimuth) ?? 180,
+    night: w.state === "clear-night" || (sun ? sun.state === "below_horizon" : elevation < 0),
+    temperature: num(w.attributes.temperature),
+  };
+}
+
+/** The weather entity in use: the one chosen in the settings, else the first one HA has. */
+export const weatherEntityId = computed(() => {
+  const chosen = settings.value.weather;
+  if (chosen) return chosen;
+  return entityRegistry.value.find(e => e.ei.startsWith("weather."))?.ei ?? "";
+});
+
+export const weather = computed<Wx | null>(() => {
+  const id = weatherEntityId.value;
+  return id ? readWeather(entity(id).value, entity("sun.sun").value) : null;
+});
+
+/** Entities the wallpaper subscribes to besides the board's own, so the sky stays current. */
+export function weatherEntities(): string[] {
+  const id = weatherEntityId.value;
+  return id ? [id, "sun.sun"] : ["sun.sun"];
+}
+
+/** Body classes for theme CSS: `wx-rain`, `wx-night`, `wx-dusk`, `wx-storm`... */
+export function weatherClasses(w: Wx | null): string {
+  if (!w) return "";
+  return ` wx wx-${w.kind}` + (w.night ? " wx-night" : " wx-day") + (Math.abs(w.elevation) < 8 ? " wx-dusk" : "") + (w.lightning ? " wx-lightning" : "") + (w.wind > 35 ? " wx-windy" : "");
+}

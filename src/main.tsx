@@ -3,7 +3,8 @@ import { render } from "preact";
 import { config, configLoaded, start } from "./app";
 import { boardEntities, DEFAULT_SETTINGS } from "./config/model";
 import { cancelEdit, rememberSettings, setEditLock, settings, shownBoard } from "./editor/state";
-import { watchEntities } from "./ha/store";
+import { entity, watchEntities } from "./ha/store";
+import { weather, weatherClasses, weatherEntities } from "./weather";
 import { lang, resolveLanguage } from "./i18n";
 import { configureSound, fileUrl, setSoundFiles } from "./sound";
 import { archive } from "./themes/archive";
@@ -25,10 +26,15 @@ effect(() => {
   const theme = getTheme(s.theme);
   const values = themeValues(theme, s.themes?.[theme.id]);
   activeValues.value = values;
+  // Read here so a sunrise, sunset or change of weather re-applies the classes.
+  void entity("sun.sun").value;
+  void weather.value;
   const apply = () => {
-    const dark = isDarkNow(s.variant);
-    document.body.className = `theme-${theme.id} variant-${dark ? "dark" : "light"}` + (s.effects ? "" : " no-fx");
-    const vars = theme.vars?.(values, dark) ?? {};
+    const sun = entity("sun.sun").peek();
+    const dark = isDarkNow(s.variant, new Date(), sun ? sun.state === "above_horizon" : undefined);
+    const wx = values.weather !== "off" ? weatherClasses(weather.peek()) : "";
+    document.body.className = `theme-${theme.id} variant-${dark ? "dark" : "light"}` + (s.effects ? "" : " no-fx") + wx;
+    const vars = theme.vars?.(values, dark, weather.peek()) ?? {};
     for (const k of themeVars) if (!(k in vars)) document.body.style.removeProperty(k);
     for (const [k, v] of Object.entries(vars)) document.body.style.setProperty(k, v);
     themeVars = Object.keys(vars);
@@ -49,7 +55,7 @@ effect(() => {
 // Only the entities of the board on screen (the draft's while editing) are subscribed.
 effect(() => {
   const b = shownBoard.value;
-  watchEntities(b ? boardEntities(b) : []);
+  watchEntities([...new Set([...(b ? boardEntities(b) : []), ...weatherEntities()])]);
 });
 
 effect(() => {

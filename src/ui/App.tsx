@@ -4,7 +4,9 @@ import { EditorLayer } from "../editor/panels";
 import { editing, settings, shownBoard } from "../editor/state";
 import { status } from "../ha/store";
 import { t } from "../i18n";
-import { getTheme } from "../themes";
+import { activeValues, getTheme } from "../themes";
+import { weather } from "../weather";
+import { WeatherLayer, type WeatherLevel } from "../weather/layer";
 import { props } from "../we";
 import { Backdrop } from "./Backdrop";
 import { BoardView } from "./Board";
@@ -15,6 +17,8 @@ export function App() {
   const p = props.value;
   const s = settings.value;
   const theme = getTheme(s.theme);
+  const wx = weather.value;
+  const level = (activeValues.value.weather ?? "off") as WeatherLevel;
   const [bootShown, setBootShown] = useState(s.boot);
   const b = shownBoard.value;
   const canEdit = !p.readonly && !p.lockedit && status.value === "ready";
@@ -42,7 +46,8 @@ export function App() {
   return (
     <>
       <Backdrop theme={theme} effects={s.effects} />
-      <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": p.anchor === "full" ? "94vw" : `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)` }}>
+      {s.effects && wx && level !== "off" && <WeatherLayer wx={wx} level={level} style={theme.weatherStyle ?? "soft"} />}
+      <div class={`stage anchor-${p.anchor}`} style={{ "--board-w": p.anchor === "full" ? "94vw" : `min(${p.width}vw, ${p.anchor === "center" ? 96 : 92}vw)`, "--board-top": `${Math.min(20, Math.max(0, Number(p.top) || 0))}vh` }}>
         {mode.value === "setup" ? (
           <Notice title={t("setup.title")} lines={[t("setup.body"), t("setup.token")]} />
         ) : status.value === "auth_invalid" ? (

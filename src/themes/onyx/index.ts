@@ -33,6 +33,7 @@ function vars(v: ThemeValues, dark: boolean): Record<string, string> {
 }
 
 export const onyx: Theme = {
+  weatherStyle: "soft",
   id: "onyx",
   label: "Onyx",
   typeCps: 0,

@@ -24,7 +24,7 @@ p { margin: 0 0 0.8em; }
 .anchor-full .notice { left: 50%; transform: translateX(-50%); }
 
 /* Its own stacking context, so a selected tile (z-index 5) never rises above the windows (z-index 4). */
-.board { top: 7vh; width: var(--board-w); max-height: 86vh; display: flex; flex-direction: column; z-index: 1; }
+.board { top: var(--board-top, 2vh); width: var(--board-w); max-height: calc(93vh - var(--board-top, 2vh)); display: flex; flex-direction: column; z-index: 1; }
 .board-head { display: flex; align-items: center; flex: none; }
 .board-title { display: flex; align-items: center; flex: 1; min-width: 0; }
 .board-views { display: flex; }
@@ -306,9 +306,9 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .cal-day-head { font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
 .cal-event { display: flex; align-items: baseline; gap: 0.45rem; font-size: 0.78rem; min-width: 0; }
 .cal-dot { display: inline-block; width: 0.42rem; height: 0.42rem; border-radius: 50%; background: currentColor; align-self: center; }
-.series-1 .cal-dot, .cal-dot.series-1 { opacity: 0.7; }
-.series-2 .cal-dot, .cal-dot.series-2 { opacity: 0.45; }
-.series-3 .cal-dot, .cal-dot.series-3 { opacity: 0.3; }
+.cal-dot.series-1 { opacity: 0.7; }
+.cal-dot.series-2 { opacity: 0.45; }
+.cal-dot.series-3 { opacity: 0.3; }
 .cal-time { flex: none; min-width: 5.6rem; opacity: 0.65; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cal-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-empty { font-size: 0.78rem; opacity: 0.55; margin-top: 0.3rem; }
@@ -334,3 +334,21 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .tile-ring-track { stroke: currentColor; opacity: 0.14; }
 .tile-ring-fill { stroke: var(--tile-accent, currentColor); transition: stroke-dasharray 0.4s ease; }
 .tile.is-warn .tile-ring-fill { stroke: var(--ui-accent); }
+
+/* Weather over the backdrop, under the board. */
+.wx-layer { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100vh; pointer-events: none; }
+
+/* Weather tile */
+.tile--weather { justify-content: flex-start; gap: 0.4rem; }
+.wx-now { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.wx-icon { width: 1.4rem; height: 1.4rem; flex: none; }
+.wx-icon .wx-fill { fill: currentColor; stroke: none; }
+.wx-big { width: 2.8rem; height: 2.8rem; }
+.wx-main { min-width: 0; }
+.wx-temp { font-size: 1.9rem; line-height: 1; white-space: nowrap; }
+.wx-cond { font-size: 0.78rem; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-extra { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; font-size: 0.7rem; opacity: 0.65; white-space: nowrap; }
+.wx-forecast { display: flex; justify-content: space-between; gap: 0.3rem; margin-top: auto; min-width: 0; overflow: hidden; }
+.wx-item { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; flex: 1; font-size: 0.72rem; }
+.wx-when { opacity: 0.6; text-transform: capitalize; white-space: nowrap; }
+.wx-lo { opacity: 0.5; }

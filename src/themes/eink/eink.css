@@ -1,0 +1,172 @@
+/* E-ink: ink on electronic paper. Flat, high contrast, no glow or motion; dithered greys; a full
+   refresh flash on a view change. Everything is black or paper, so it reads at a glance. */
+
+body.theme-eink {
+  --paper: #ebe7dc;
+  --ink: #1b1a17;
+  --stroke: 2px;
+  --wx-rgb: 27, 26, 23;
+  --dither: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+  --fg: var(--ink);
+
+  --ui-fg: var(--ink);
+  --ui-fg-2: var(--ink);
+  --ui-line: var(--ink);
+  --ui-bg: var(--paper);
+  --ui-hl: var(--paper);
+  --ui-accent: var(--ink);
+  --ui-radius: 0.35rem;
+  --ui-solid: var(--paper);
+  --tile-accent: var(--ink);
+
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: none;
+}
+body.theme-eink.variant-dark { --wx-rgb: 217, 215, 208; }
+body.theme-eink * { transition: none !important; animation-duration: 0s !important; }
+
+/* ---------- paper ---------- */
+
+.theme-eink .bd-paper { inset: 0; background: var(--paper); }
+/* A trace of the last image, as real e-paper keeps. */
+.theme-eink .bd-ghost { inset: 0; opacity: 0.025; background: var(--dither); }
+
+/* ---------- board ---------- */
+
+.theme-eink .board-head { gap: 1.4rem; margin-bottom: 1.1rem; padding-bottom: 0.7rem; border-bottom: var(--stroke) solid var(--ink); }
+.theme-eink .board-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.7rem; font-weight: 700; }
+.theme-eink .board-title .sq { display: none; }
+.theme-eink .board-views { gap: 0.35rem; }
+.theme-eink .board-view { height: 1.9rem; padding: 0 0.85rem; border: var(--stroke) solid transparent; border-radius: 999px; font-size: 0.88rem; font-weight: 600; }
+.theme-eink .board-view.is-active { background: var(--ink); color: var(--paper); }
+.theme-eink .board-view:not(.is-active):hover { border-color: var(--ink); }
+.theme-eink .clock { text-align: right; line-height: 1; }
+.theme-eink .clock-time { font-family: Georgia, "Times New Roman", serif; font-size: 2.8rem; font-weight: 700; }
+.theme-eink .clock-date { margin-top: 0.3rem; font-size: 0.82rem; font-weight: 600; }
+
+.theme-eink .board-sections { gap: 1rem; }
+.theme-eink .section { border: var(--stroke) solid var(--ink); border-radius: 0.6rem; background: var(--paper); }
+.theme-eink .section-head { padding: 0.75rem 0.95rem 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; font-weight: 700; }
+.theme-eink .section-tiles { gap: 0.5rem; padding: 0.7rem 0.8rem 0.85rem; grid-auto-rows: 4.4rem; }
+
+/* ---------- tiles ---------- */
+
+.theme-eink .tile { padding: 0.6rem 0.75rem; border: 1px solid var(--ink); border-radius: 0.45rem; background: var(--paper); }
+.theme-eink .tile-marker { display: none; }
+.theme-eink .tile-name { font-size: 0.78rem; font-weight: 600; }
+.theme-eink .tile-state { font-size: 1rem; font-weight: 700; }
+.theme-eink .tile-value { font-size: 1.75rem; font-weight: 700; }
+.theme-eink .tile-unit { margin-left: 0.2em; font-size: 0.78rem; font-weight: 600; }
+.theme-eink .tile.is-on { background: var(--ink); color: var(--paper); }
+.theme-eink .tile.is-unavailable { background: var(--dither), var(--paper); opacity: 0.55; }
+.theme-eink .tile-pulse { display: none; }
+
+.theme-eink .tile-bar { height: 0.55rem; border: 1px solid currentColor; border-radius: 999px; background: transparent; overflow: hidden; }
+.theme-eink .tile-bar-fill { top: 0; bottom: 0; background: currentColor; }
+.theme-eink .tile-gauge.is-segmented .tile-bar-fill { -webkit-mask: none; mask: none; background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0 / 2px 2px; }
+.theme-eink .tile-toggle { right: 0.75rem; top: 50%; width: 2.4rem; height: 1.3rem; margin-top: -0.65rem; border: var(--stroke) solid currentColor; border-radius: 999px; }
+.theme-eink .tile-toggle i { position: absolute; left: 0.12rem; top: 0.12rem; width: 0.85rem; height: 0.85rem; border-radius: 50%; background: currentColor; }
+.theme-eink .tile.is-on .tile-toggle i { left: auto; right: 0.12rem; }
+.theme-eink .tile-spark { right: 0.6rem; bottom: 0.55rem; width: 44%; height: 42%; }
+.theme-eink .tile-spark path { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.theme-eink .tile-more { width: 1.4rem; height: 1.4rem; opacity: 0; }
+.theme-eink .tile-more::before { content: "›"; position: absolute; right: 0.45rem; top: 0.05rem; font-size: 1.1rem; font-weight: 700; }
+.theme-eink .tile:hover .tile-more { opacity: 1; }
+
+/* ---------- full refresh on a view change: black, then paper ---------- */
+
+body.theme-eink:not([style*="--flash: 1"]) .transit { display: none; }
+body.theme-eink .transit.is-running { background: var(--ink); animation: ei-refresh 0.3s steps(1) both !important; animation-duration: 0.3s !important; }
+@keyframes ei-refresh { 0% { background: var(--ink); } 45% { background: var(--paper); } 70% { background: var(--ink); } 100% { background: transparent; } }
+
+/* ---------- boot ---------- */
+
+.theme-eink .boot { background: var(--paper); }
+.theme-eink .boot-bands { display: none; }
+.theme-eink .boot-body { left: 50%; top: 50%; width: min(24rem, 80vw); padding: 1.4rem 1.6rem; transform: translate(-50%, -50%); border: var(--stroke) solid var(--ink); border-radius: 0.6rem; }
+.theme-eink .boot-head { margin-bottom: 0.9rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.5rem; font-weight: 700; }
+.theme-eink .boot-head .sq, .theme-eink .boot-cursor { display: none; }
+.theme-eink .boot-rule { height: var(--stroke); margin-bottom: 0.7rem; background: var(--ink); }
+.theme-eink .boot-row { font-size: 0.88rem; font-weight: 600; line-height: 2; }
+.theme-eink .boot-dots { margin: 0 0.6rem; border-bottom: 2px dotted var(--ink); }
+.theme-eink .boot-row.is-fail .boot-result { background: var(--ink); color: var(--paper); padding: 0 0.3rem; }
+.theme-eink .boot-row.is-final { margin-top: 0.4rem; font-weight: 800; }
+
+/* ---------- notices ---------- */
+
+.theme-eink .notice { padding: 1.2rem 1.4rem; border: var(--stroke) solid var(--ink); border-radius: 0.6rem; background: var(--paper); }
+.theme-eink .notice-head { display: flex; margin-bottom: 0.7rem; font-family: Georgia, serif; font-size: 1.15rem; font-weight: 700; }
+.theme-eink .notice-head .sq { display: none; }
+.theme-eink .notice-body { font-size: 0.9rem; line-height: 1.6; }
+.theme-eink .status-line { padding: 0.3rem 0.8rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: 0.78rem; font-weight: 600; }
+.theme-eink .status-line .sq { border-radius: 50%; background: var(--ink); }
+
+/* ---------- details window ---------- */
+
+.theme-eink .details-scrim { background: transparent; }
+.theme-eink .details { border: var(--stroke) solid var(--ink); border-radius: 0.7rem; background: var(--paper); box-shadow: 0.35rem 0.35rem 0 var(--ink); }
+.theme-eink .details-head { gap: 0.5rem; padding: 0.9rem 0.9rem 0.4rem 1.1rem; font-family: Georgia, serif; font-size: 1.15rem; font-weight: 700; }
+.theme-eink .details-head .sq { display: none; }
+.theme-eink .details-state { font-family: "Segoe UI", sans-serif; font-size: 0.82rem; font-weight: 600; }
+.theme-eink .details-close { position: relative; width: 1.9rem; height: 1.9rem; border: var(--stroke) solid var(--ink); border-radius: 50%; }
+.theme-eink .details-close::before, .theme-eink .details-close::after { content: ""; position: absolute; left: 25%; right: 25%; top: calc(50% - 1px); height: 2px; background: var(--ink); transform: rotate(45deg); }
+.theme-eink .details-close::after { transform: rotate(-45deg); }
+.theme-eink .details-body { display: flex; flex-direction: column; gap: 0.9rem; padding: 0.8rem 1.1rem 1.1rem; }
+.theme-eink .details-body > div { display: flex; flex-direction: column; gap: 0.9rem; }
+.theme-eink .details-label, .theme-eink .slider-label { font-size: 0.78rem; font-weight: 700; }
+.theme-eink .details-note { font-size: 0.8rem; }
+.theme-eink .details-power { gap: 0.7rem; height: 2.7rem; padding: 0 1rem; border: var(--stroke) solid var(--ink); border-radius: 0.45rem; font-weight: 700; }
+.theme-eink .details-power i { width: 0.65rem; height: 0.65rem; border: 2px solid currentColor; border-radius: 50%; }
+.theme-eink .details-power.is-on { background: var(--ink); color: var(--paper); }
+.theme-eink .details-power.is-on i { background: var(--paper); }
+.theme-eink .slider { display: flex; flex-direction: column; gap: 0.45rem; }
+.theme-eink .slider-value { font-size: 0.82rem; font-weight: 700; }
+.theme-eink .slider-track { height: 0.6rem; margin: 0.5rem 0; border: 1px solid var(--ink); border-radius: 999px; background: var(--track, transparent); }
+.theme-eink .slider-fill { top: 0; bottom: 0; border-radius: 999px; background: var(--ink); }
+.theme-eink .slider-track[style] .slider-fill { display: none; }
+.theme-eink .slider-thumb { top: 50%; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; border: var(--stroke) solid var(--ink); border-radius: 50%; background: var(--paper); }
+.theme-eink .details-chips { gap: 0.35rem; flex-direction: row !important; }
+.theme-eink .details-chips .details-label { width: 100%; }
+.theme-eink .chip { padding: 0.3rem 0.75rem; border: 1px solid var(--ink); border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+.theme-eink .chip.is-active { background: var(--ink); color: var(--paper); }
+.theme-eink .details-row { padding: 0.45rem 0; border-bottom: 1px solid var(--ink); font-size: 0.88rem; }
+.theme-eink .details-list { gap: 0 !important; }
+.theme-eink .details-big { font-family: Georgia, serif; font-size: 3rem; font-weight: 700; }
+.theme-eink .details-chart svg { height: 8.5rem; }
+.theme-eink .details-chart path { fill: none; stroke: var(--ink); stroke-width: 2; }
+
+/* ---------- editor ---------- */
+
+.theme-eink .ed-btn { border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); font-weight: 600; }
+.theme-eink .ed-primary { background: var(--ink); color: var(--paper); }
+.theme-eink .tile-slot.is-selected .ed-tile { outline-color: var(--ink); outline-width: 3px; border-radius: 0.45rem; }
+.theme-eink .ed-ghost { background: var(--ink); color: var(--paper); border-radius: 0.45rem; }
+.theme-eink .kb-key { border: 1px solid var(--ink); border-radius: 0.3rem; background: var(--paper); }
+.theme-eink .kb-key:active, .theme-eink .kb-key.is-active, .theme-eink .kb-ok { background: var(--ink); color: var(--paper); }
+
+/* ---------- building-block tiles ---------- */
+
+.theme-eink .tile--text { border-color: transparent !important; }
+.theme-eink .tile--text.is-heading .tile-text { font-family: Georgia, serif; font-weight: 700; }
+.theme-eink .tile.tile--button { align-items: center; justify-content: center; text-align: center; border-width: var(--stroke); }
+.theme-eink .tile.tile--button .tile-name { font-size: 0.9rem; font-weight: 700; }
+.theme-eink .tile--button.is-clickable:active { background: var(--ink); color: var(--paper); }
+.theme-eink .tile-image, .theme-eink .details-image img, .theme-eink .tile-media-thumb { filter: grayscale(1) contrast(1.4); }
+.theme-eink .tile-chart-line { stroke-width: 2; }
+.theme-eink .tile-chart-area { fill: none; }
+.theme-eink .series-0, .theme-eink .series-1, .theme-eink .series-2, .theme-eink .series-3 { color: var(--ink); }
+.theme-eink .tile-chart-grid { stroke: var(--ink); opacity: 0.25; stroke-dasharray: 1 3; }
+.theme-eink .tile-ring-track { opacity: 1; stroke: currentColor; stroke-width: 1; }
+.theme-eink .tile-ring-fill { stroke: currentColor; stroke-width: 9; stroke-linecap: butt; }
+.theme-eink .tile-media-viz { color: var(--ink); }
+.theme-eink .cal-cell { border-radius: 50%; }
+.theme-eink .cal-cell.is-today { box-shadow: inset 0 0 0 2px var(--ink); }
+.theme-eink .cal-cell.is-today .cal-num { text-decoration: none; }
+.theme-eink .cal-cell.is-picked { background: var(--ink); color: var(--paper); }
+.theme-eink .cal-cell.is-picked .cal-dot { background: var(--paper); }
+.theme-eink .cal-dot.series-1 { background: transparent; border: 1px solid currentColor; opacity: 1; }
+.theme-eink .wx-icon { stroke-width: 1.9; }
+.theme-eink .wx-temp { font-family: Georgia, serif; font-weight: 700; }

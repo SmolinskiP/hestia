@@ -298,3 +298,7 @@ body.theme-cyber .tile.tile--image.no-name { padding: 0; }
 .theme-cyber .tile-media-time .tile-bar-fill { background: var(--c1); box-shadow: var(--neon-1); }
 .theme-cyber .tile-media-viz { color: var(--c1); opacity: 0.95; filter: drop-shadow(0 0 3px rgba(var(--c1-rgb), 0.7)); }
 .theme-cyber .ed-theme-options { border-top-color: rgba(var(--c1-rgb), 0.4); }
+
+/* ---------- weather ---------- */
+
+body.theme-cyber { --wx-rgb: var(--c2-rgb); }
