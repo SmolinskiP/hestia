@@ -23,11 +23,11 @@ function useLog(ids: string[], hours: number): LogEntry[] | undefined {
   const conn = status.value === "idle" ? null : connection();
   useEffect(() => {
     if (!ids.length || !conn) return;
-    setLog({ key, list: [] });
+    // Loading until HA's first answer, which may also say there is nothing.
+    setLog(null);
     const start = new Date(Date.now() - hours * 3600000).toISOString();
     return conn.subscribe<{ events?: LogEntry[] }>({ type: "logbook/event_stream", start_time: start, entity_ids: ids }, e => {
       const add = (Array.isArray(e?.events) ? e.events : []).filter(x => typeof x.when === "number" && x.entity_id);
-      if (!add.length) return;
       setLog(prev => {
         const seen = new Set((prev?.key === key ? prev.list : []).map(x => `${x.entity_id}@${x.when}`));
         const list = [...(prev?.key === key ? prev.list : []), ...add.filter(x => !seen.has(`${x.entity_id}@${x.when}`))];
