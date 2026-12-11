@@ -23,16 +23,24 @@ right on the wallpaper.
 - A board heading that shows the board name, your own text, or a field from a JSON or XML document on the
   web (a daily quote by default).
 
+### Ten themes
+
+![All ten themes](docs/media/themes.jpg)
+
+Each theme has its own boot sequence:
+
+![Boot sequences: Retro CRT, Blueprint, Hacker, Archive](docs/media/boot-sequences.jpg)
+
+### Screenshots
+
 | | |
 |---|---|
-| ![Archive theme](docs/media/archive-home.jpg) | ![Glass theme](docs/media/glass-home.jpg) |
-| ![Weather theme](docs/media/weather-home.jpg) | ![Robot card](docs/media/archive-robot.jpg) |
-| ![Cameras](docs/media/glass-security.jpg) | ![Energy card in the editor](docs/media/onyx-energy-editor.jpg) |
-| ![Chart details](docs/media/glass-chart.jpg) | ![Robot map](docs/media/robot-map.jpg) |
-
-Every theme has its own settings:
-
-![Theme settings: Hacker, Retro CRT, Cyber, Blueprint](docs/media/theme-settings.jpg)
+| ![Weather theme](docs/media/weather-home.jpg) | ![Archive theme](docs/media/archive-home.jpg) |
+| ![Media player](docs/media/weather-media.jpg) | ![Chart in a details window](docs/media/weather-chart.jpg) |
+| ![Cameras](docs/media/cameras.jpg) | ![News reader](docs/media/news-reader.jpg) |
+| ![Robot card](docs/media/onyx-robot.jpg) | ![Robot map](docs/media/robot-map.jpg) |
+| ![Energy](docs/media/energy.jpg) | ![Finance](docs/media/finance.jpg) |
+| ![On-screen keyboard in the settings](docs/media/keyboard.jpg) | ![Media player in Archive](docs/media/archive-media.jpg) |
 
 ## Setup
 
