@@ -6,6 +6,8 @@ right on the wallpaper.
 
 ![Hestia showcase](docs/media/hestia.gif)
 
+▶ **[Video showcase on YouTube](https://youtu.be/q3FX1jnBEWQ)**
+
 ## Features
 
 - **Tiles** for lights (brightness, colour), switches, fans and automations, covers, media players, cameras
