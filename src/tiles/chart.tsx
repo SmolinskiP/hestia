@@ -1,6 +1,6 @@
 import { entity } from "../ha/store";
 import { isEntityId } from "../config/model";
-import { linePath, range, recent, useSeries } from "../ha/history";
+import { areaPath, linePath, range, recent, useSeries } from "../ha/history";
 import { t, type MsgKey } from "../i18n";
 import { displayPrecision, entityName, formatNumber, numericState, TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
@@ -22,16 +22,17 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
   const shared = units.every(u => u === units[0]);
   const pts = ids.map(id => recent(series[id] ?? [], now, seconds));
   const all = pts.flat();
-  const [gmin, gmax] = all.length ? range(all) : [0, 0];
+  const [gmin, gmax] = range(all);
+  const known = Number.isFinite(gmin);
   const pad = (gmax - gmin) * 0.08 || 1;
-  const scale: [number, number] | undefined = shared && all.length ? [gmin - pad, gmax + pad] : undefined;
+  const scale: [number, number] | undefined = shared && known ? [gmin - pad, gmax + pad] : undefined;
   const fill = tile.options.fill !== false;
   const legend = tile.options.legend !== false;
   const dp = displayPrecision(ids[0] ?? "");
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--chart">
       <div class="tile-chart">
-        {shared && all.length > 0 && (
+        {shared && known && (
           <div class="tile-chart-axis" aria-hidden="true">
             <span>{formatNumber(gmax + pad, dp)}</span>
             <span>{formatNumber(gmin - pad, dp)}</span>
@@ -44,7 +45,7 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
             if (!d) return null;
             return (
               <g key={ids[i]} class={`series series-${i}`}>
-                {fill && i === 0 && d.lastIndexOf("M") === 0 && <path class="tile-chart-area" d={`${d}L${W},${H}L${d.slice(1, d.indexOf(","))},${H}Z`} />}
+                {fill && i === 0 && <path class="tile-chart-area" d={areaPath(d, H)} />}
                 <path class="tile-chart-line" d={d} vector-effect="non-scaling-stroke" />
               </g>
             );

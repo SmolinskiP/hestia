@@ -6,6 +6,8 @@ body.theme-archive {
   --paper-rgb: 218, 212, 187;
   --head-rgb: 186, 181, 160;
   --accent-rgb: 185, 83, 59;
+  /* Warnings and failures: fixed, so a chosen accent can never hide them. */
+  --warn-rgb: 185, 60, 45;
   --dust-rgb: 255, 253, 242;
   --bg: #cdc8b0;
   --hl-text: #dad4bb;
@@ -25,7 +27,7 @@ body.theme-archive {
   --ui-line: var(--ink-3);
   --ui-bg: var(--paper);
   --ui-hl: var(--hl-text);
-  --ui-accent: rgb(var(--accent-rgb));
+  --ui-accent: rgb(var(--warn-rgb));
   --ui-solid: rgb(var(--paper-rgb));
   --ui-radius: 0;
 
@@ -42,6 +44,7 @@ body.theme-archive.variant-dark {
   --paper-rgb: 38, 37, 32;
   --head-rgb: 56, 54, 46;
   --accent-rgb: 217, 115, 90;
+  --warn-rgb: 230, 104, 84;
   --dust-rgb: 218, 212, 187;
   --bg: #1d1c18;
   --hl-text: #24231e;
@@ -60,7 +63,7 @@ body.theme-archive.variant-dark {
   --ui-line: var(--ink-3);
   --ui-bg: var(--paper);
   --ui-hl: var(--hl-text);
-  --ui-accent: rgb(var(--accent-rgb));
+  --ui-accent: rgb(var(--warn-rgb));
   --ui-solid: rgb(var(--paper-rgb));
 }
 
@@ -319,7 +322,7 @@ body.theme-archive.glitching .stage { animation: arc-jitter 0.28s steps(3) 1; }
 .theme-archive .boot-dots { min-width: 1.5rem; margin: 0 0.8rem; border-bottom: 1px dotted rgba(var(--bt-rgb), 0.45); transform-origin: left; animation: arc-grow 0.4s 0.2s var(--ease) both; }
 .theme-archive .boot-result { min-width: 8rem; text-align: right; }
 .theme-archive .boot-row.is-wait .boot-result { opacity: 0.45; animation: arc-blink 1s steps(2) infinite; }
-.theme-archive .boot-row.is-fail .boot-result { color: rgb(var(--accent-rgb)); }
+.theme-archive .boot-row.is-fail .boot-result { color: rgb(var(--warn-rgb)); }
 .theme-archive .boot-row.is-final { margin-top: 0.7rem; }
 .theme-archive .boot-row.is-final .boot-label { padding: 0 0.7rem; background: rgb(var(--bt-rgb)); color: #0d0c0a; animation: arc-flicker-text 0.4s steps(1) 1; }
 @keyframes arc-flicker-text { 0% { opacity: 0.25; } 25% { opacity: 1; } 45% { opacity: 0.4; } 60%, 100% { opacity: 1; } }
@@ -342,7 +345,7 @@ body.theme-archive.glitching .stage { animation: arc-jitter 0.28s steps(3) 1; }
 .theme-archive .status-line { font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-2); }
 .theme-archive .status-connecting .sq,
 .theme-archive .status-disconnected .sq { animation: arc-blink 1s steps(2) infinite; }
-.theme-archive .status-disconnected { color: rgb(var(--accent-rgb)); }
+.theme-archive .status-disconnected { color: rgb(var(--warn-rgb)); }
 
 /* ---------- details window ---------- */
 

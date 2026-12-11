@@ -60,7 +60,7 @@ function SensorDetails({ tile, ent }: TileProps) {
           </svg>
         </div>
       )}
-      {pts.length > 0 && (
+      {Number.isFinite(min) && (
         <div class="details-list">
           <div class="details-row">
             <span>{t("details.min")}</span>

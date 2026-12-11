@@ -98,3 +98,11 @@ describe("button feature gating", async () => {
     expect(buttonServices(ent("cover.blind", { device_class: "blind", supported_features: 3 }), ["open_cover", "stop_cover"])).toEqual(["open_cover"]);
   });
 });
+
+describe("chart area", async () => {
+  const { areaPath, range } = await import("../src/ha/history");
+  it("closes each segment on its own and reports no bounds without numbers", () => {
+    expect(areaPath("M0,10L5,10M8,4L10,4", 20)).toBe("M0,10L5,10L5,20L0,20ZM8,4L10,4L10,20L8,20Z");
+    expect(range([[1, NaN]]).every(Number.isFinite)).toBe(false);
+  });
+});

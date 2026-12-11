@@ -23,7 +23,9 @@ function grain(): string {
 function ambient(backdrop: HTMLElement): () => void {
   const el = backdrop.querySelector<HTMLElement>(".bd-texture");
   if (el) el.style.backgroundImage = grain();
-  return () => {};
+  return () => {
+    if (el) el.style.backgroundImage = "";
+  };
 }
 
 /** The accent (softened by day so it reads on light paper), corner rounding, background and tile style. */

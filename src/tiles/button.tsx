@@ -54,12 +54,18 @@ export function buttonServices(ent: HassEntity | undefined, services: string[]):
   });
 }
 
+export function defaultAction(entityId: string | undefined): string | undefined {
+  return entityId ? SERVICES[domainOf(entityId)]?.[0] : undefined;
+}
+
 /** One action on one entity: start the vacuum, run a script, press a button. */
 function ButtonTile({ tile, ent, ctx }: TileProps) {
   const services = tile.entity ? buttonServices(ent, SERVICES[domainOf(tile.entity)] ?? []) : [];
   // A saved action the device no longer supports stays as it is, unusable; never swap in another one.
+  // Without a saved action: the domain's first one, whatever the device supports, so the button's meaning
+  // never shifts with feature flags (unsupported means unusable, never another action).
   const saved = typeof tile.options.action === "string" && tile.options.action ? tile.options.action : undefined;
-  const action = saved ?? services[0];
+  const action = saved ?? defaultAction(tile.entity);
   const usable = !!action && services.includes(action);
   const custom = typeof tile.options.name === "string" && tile.options.name ? tile.options.name : undefined;
   const label = custom ?? (action ? actionLabel(action) : "—");

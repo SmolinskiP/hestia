@@ -63,6 +63,21 @@ export function recent(points: Point[], now: number, seconds: number): Point[] {
   return before && Number.isFinite(before[1]) ? [[start, before[1]], ...inside] : inside;
 }
 
+/** The area under a line from `linePath`, closed per unbroken segment so gaps stay empty. */
+export function areaPath(line: string, h: number): string {
+  return line
+    .split("M")
+    .filter(Boolean)
+    .map(seg => {
+      const pts = seg.split("L");
+      const x0 = pts[0].split(",")[0];
+      const x1 = pts[pts.length - 1].split(",")[0];
+      return `M${seg}L${x1},${h}L${x0},${h}Z`;
+    })
+    .join("");
+}
+
+/** Lowest and highest numeric value; [Infinity, -Infinity] when there is none (check with isFinite). */
 export function range(points: Point[]): [number, number] {
   let min = Infinity;
   let max = -Infinity;

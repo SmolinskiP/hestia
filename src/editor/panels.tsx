@@ -10,6 +10,7 @@ import { t, type MsgKey } from "../i18n";
 import { play } from "../sound";
 import { getTheme, themes, themeValues, type Theme, type ThemeOption, type ThemeValues } from "../themes";
 import { fromHsl, parseHex, toHex, toHsl } from "../themes/color";
+import { defaultAction } from "../tiles/button";
 import { actionLabel, attrLabel, HIDDEN_ATTRS } from "../tiles/common";
 import { allowedServices, tileType, tileTypes } from "../tiles/registry";
 import type { TileType } from "../tiles/types";
@@ -114,7 +115,8 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
 
   const pickType = (type: string) => {
     const tt = tileType(type);
-    const next: Tile = work ? { ...structuredClone(work), type } : newTile(type);
+    // A tile not saved yet takes the new type's starting options; saved tiles keep theirs.
+    const next: Tile = work ? { ...structuredClone(work), type, ...(existing ? {} : { options: { ...work.options, ...tt.newOptions } }) } : newTile(type);
     if (tt.needsEntity === false || (next.entity && tt.domains && !tt.domains.includes(domainOf(next.entity)))) next.entity = undefined;
     setWork(next);
     setStep(tt.needsEntity === false || next.entity ? "options" : "entity");
@@ -173,6 +175,8 @@ function TileEditor({ view, section, tileId }: { view: string; section: string; 
   const name = typeof work.options.name === "string" ? work.options.name : "";
   const ok = (type.needsEntity === false || !!work.entity) && !(type.options ?? []).some(o => (o.kind === "target" || o.kind === "text") && !work.options[o.key]);
   const commit = () => {
+    // A button keeps the action it shows, so later feature changes cannot reinterpret it.
+    if (work.type === "button" && !work.options.action && defaultAction(work.entity)) work.options.action = defaultAction(work.entity);
     if (existing) updateTile({ view, section, tile: existing.id }, tile => Object.assign(tile, work));
     else addTile(view, section, work);
     closePanel();
@@ -360,13 +364,13 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
           case "action": {
             const services = work.entity ? allowedServices(type, domainOf(work.entity), ent) : [];
             const saved = typeof work.options[o.key] === "string" ? (work.options[o.key] as string) : "";
-            const current = saved || services[0];
+            const current = saved || defaultAction(work.entity) || services[0];
             // A saved action the device no longer supports is shown as such, not replaced.
-            const lost = saved && !services.includes(saved);
+            const lost = !!current && !services.includes(current);
             return (
               <Row key={o.key} label={label}>
                 <Chips value={current ?? ""} options={services.map(sv => ({ value: sv, label: actionLabel(sv) }))} onPick={setOpt} />
-                {lost && <span class="ed-sub ed-warn-text">{t("editor.action_unsupported", { action: actionLabel(saved) })}</span>}
+                {lost && <span class="ed-sub ed-warn-text">{t("editor.action_unsupported", { action: actionLabel(current) })}</span>}
               </Row>
             );
           }
