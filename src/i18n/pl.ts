@@ -144,6 +144,7 @@ export const pl: Messages = {
   "editor.opt.warn": "Ostrzegaj przy",
   "editor.opt.warn_when": "Ostrzegaj, gdy",
   "editor.opt.more_series": "Dodatkowe serie",
+  "editor.opt.series_labels": "Nazwy serii",
   "editor.opt.period": "Okres",
   "editor.opt.period_1h": "1 h",
   "editor.opt.period_6h": "6 h",

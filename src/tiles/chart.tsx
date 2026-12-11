@@ -34,9 +34,8 @@ function ChartTile({ tile, ent, ctx }: TileProps) {
   const fill = tile.options.fill !== false;
   const legend = tile.options.legend !== false;
   // Series names: own labels where set; a lone series goes by the tile's name, several by their entities'.
-  const labels = Array.isArray(tile.options.labels) ? tile.options.labels : [];
-  const seriesLabel = (i: number, id: string, e: (typeof ents)[number]) =>
-    typeof labels[i] === "string" && labels[i] ? (labels[i] as string) : i === 0 && ids.length === 1 ? entityName(tile, e) : (e?.attributes.friendly_name ?? id);
+  const labels = seriesLabels(tile.options.labels);
+  const seriesLabel = (i: number, id: string, e: (typeof ents)[number]) => labels[id] || (i === 0 && ids.length === 1 ? entityName(tile, e) : (e?.attributes.friendly_name ?? id));
   const dp = displayPrecision(ids[0] ?? "");
   return (
     <TileFrame tile={tile} ent={ent} ctx={ctx} class="tile--chart">
@@ -99,6 +98,7 @@ export const chartTile: TileType = {
   services: [],
   options: [
     { key: "entities", label: "editor.opt.more_series", kind: "entities", count: 3 },
+    { key: "labels", label: "editor.opt.series_labels", kind: "labels" },
     {
       key: "period",
       label: "editor.opt.period",
@@ -111,3 +111,9 @@ export const chartTile: TileType = {
   ],
   Component: ChartTile,
 };
+
+/** Own series names, by entity id. */
+export function seriesLabels(v: unknown): Record<string, string> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter((x): x is [string, string] => typeof x[1] === "string" && x[1] !== ""));
+}

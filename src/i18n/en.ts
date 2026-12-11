@@ -142,6 +142,7 @@ export const en = {
   "editor.opt.warn": "Warn at",
   "editor.opt.warn_when": "Warn when",
   "editor.opt.more_series": "More series",
+  "editor.opt.series_labels": "Series names",
   "editor.opt.period": "Period",
   "editor.opt.period_1h": "1 h",
   "editor.opt.period_6h": "6 h",

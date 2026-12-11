@@ -15,6 +15,7 @@ import { Clock } from "./Clock";
 import { trackDrag } from "./drag";
 import { props as weProps } from "../we";
 import { openTile } from "./Details";
+import { balancedTracks } from "./layout";
 
 export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean; starter: boolean; canEdit: boolean }) {
   const { board, theme, readOnly, starter } = props;
@@ -58,9 +59,10 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   const sectionsRef = useRef<HTMLDivElement>(null);
   useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown.value}`, isEditing);
   const fit = useTracks(sectionsRef, board.columns, view?.id);
-  // Auto spreads the sections over even rows: 8 sections where 5 fit become 4 + 4, not 5 + 3.
-  const units = (view?.sections ?? []).reduce((a, s) => a + Math.min(Math.max(1, s.span || 1), fit), 0);
-  const tracks = board.columns ? fit : units > fit ? Math.ceil(units / Math.ceil(units / fit)) : fit;
+  const tracks = board.columns ? fit : balancedTracks((view?.sections ?? []).map(s => s.span), fit);
+  // A section spans at most 8 columns (the model's limit); the editor may widen one up to what fits.
+  const spanCap = Math.min(tracks, 8);
+  const editCap = Math.min(fit, 8);
   return (
     <div
       class={"board" + (starter ? " is-starter" : "") + (isEditing ? " is-editing" : "") + (board.columns ? "" : " cols-auto")}
@@ -120,7 +122,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
         onPointerDown={e => isEditing && e.target === e.currentTarget && (selected.value = null)}
       >
         {view?.sections.map((s, i) => (
-          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} maxSpan={tracks} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
+          <SectionView key={s.id} view={view.id} section={s} index={i} count={view.sections.length} maxSpan={spanCap} editSpan={editCap} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
         ))}
         {isEditing && view && (
           <button class="ed-add-section" onClick={() => addSection(view.id)}>
@@ -228,27 +230,28 @@ function ViewTools({ board, viewId }: { board: Board; viewId: string }) {
   );
 }
 
-/** Shrinks the sections (CSS zoom) when they would not fit the screen height; wallpapers cannot scroll. */
-/** How many section columns the board really has: the set number, or as many as Auto fits. */
+/** How many section columns fit: the set number, or as many as Auto fits, measured at full size. */
 function useTracks(ref: { current: HTMLElement | null }, columns: number, viewKey: unknown): number {
   const [auto, setAuto] = useState(1);
   useLayoutEffect(() => {
     const el = ref.current;
     if (columns || !el) return;
     const measure = () => {
+      // The board itself is never zoomed, so the height fit cannot change the column count.
+      const board = el.parentElement ?? el;
+      const bs = getComputedStyle(board);
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-      const w = el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight);
+      const w = board.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
       if (!(w > 0)) return;
       setAuto(Math.max(1, Math.floor((w + gap) / (Math.min(22 * rem, w) + gap))));
     };
     measure();
     const ro = new ResizeObserver(measure);
-    ro.observe(el);
+    ro.observe(el.parentElement ?? el);
     return () => ro.disconnect();
   }, [columns, viewKey]);
-  // A section spans at most 8 columns (the model's limit), even where Auto fits more.
-  return Math.min(columns || auto, 8);
+  return columns || auto;
 }
 
 function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, editing: boolean) {
@@ -284,7 +287,7 @@ function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, ed
   }, [viewKey, editing]);
 }
 
-function SectionView(props: { view: string; section: Section; index: number; count: number; maxSpan: number; tileCols: number; readOnly: boolean; editing: boolean }) {
+function SectionView(props: { view: string; section: Section; index: number; count: number; maxSpan: number; editSpan: number; tileCols: number; readOnly: boolean; editing: boolean }) {
   const span = Math.min(props.section.span, props.maxSpan);
   const { view, section, index, editing } = props;
   const over = drag.value?.over;
@@ -303,10 +306,10 @@ function SectionView(props: { view: string; section: Section; index: number; cou
             {section.title || t("editor.untitled")}
           </button>
           <span class="ed-tools">
-            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = Math.max(1, Math.min(s.span, props.maxSpan) - 1)))}>
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = Math.max(1, span - 1)))}>
               ◂
             </button>
-            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={section.span >= props.maxSpan} onClick={() => updateSection(view, section.id, s => (s.span = Math.max(s.span, Math.min(props.maxSpan, s.span + 1))))}>
+            <button class="ed-btn ed-icon" title={t("editor.span")} disabled={span >= props.editSpan} onClick={() => updateSection(view, section.id, s => (s.span = Math.min(props.editSpan, span + 1)))}>
               ▸
             </button>
             <button class="ed-btn ed-icon" title={t("editor.move_up")} disabled={index === 0} onClick={() => moveSection(view, section.id, -1)}>

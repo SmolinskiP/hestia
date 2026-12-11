@@ -19,11 +19,12 @@ export interface TileCtx {
  * - target: a view or board (navigation); entities: more entities (charts)
  * - attrs: several of the entity's attributes; attr: one of them (or its state)
  * - action: one of the services the tile type allows for the entity's domain
+ * - labels: an own name for the main entity and each of "entities" (chart series)
  */
 export interface OptionField {
   key: string;
   label: MsgKey;
-  kind: "bool" | "choice" | "target" | "number" | "text" | "entities" | "attrs" | "attr" | "action";
+  kind: "bool" | "choice" | "target" | "number" | "text" | "entities" | "attrs" | "attr" | "action" | "labels";
   default?: unknown;
   /** For "choice". */
   choices?: { value: string; label: MsgKey }[];

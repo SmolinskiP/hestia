@@ -1,4 +1,5 @@
 import { effect, signal } from "@preact/signals";
+import { seriesLabels } from "../tiles/chart";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { config } from "../app";
@@ -384,7 +385,16 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
                 {list.map(id => (
                   <div class="ed-row" key={id}>
                     <span class="ed-ellipsis">{entityLabel(id)}</span>
-                    <button class="ed-btn ed-icon ed-danger" onClick={() => setOpt(list.filter(x => x !== id))}>
+                    <button
+                      class="ed-btn ed-icon ed-danger"
+                      onClick={() =>
+                        set(x => {
+                          x.options[o.key] = list.filter(y => y !== id);
+                          const own = x.options.labels;
+                          if (own && typeof own === "object" && !Array.isArray(own)) delete (own as Record<string, unknown>)[id];
+                        })
+                      }
+                    >
                       ×
                     </button>
                   </div>
@@ -394,6 +404,34 @@ function OptionRows(props: { type: TileType; work: Tile; set: (fn: (tile: Tile) 
                     {t("editor.add_entity")}
                   </button>
                 )}
+              </div>
+            );
+          }
+          case "labels": {
+            const own = seriesLabels(value);
+            const extra = Array.isArray(work.options.entities) ? (work.options.entities as string[]) : [];
+            const series = [...new Set([work.entity, ...extra].filter((x): x is string => !!x))];
+            if (series.length < 2) return null;
+            return (
+              <div key={o.key} class="ed-targets">
+                <span class="details-label">{label}</span>
+                {series.map(id => (
+                  <div class="ed-row" key={id}>
+                    <span class="ed-ellipsis">{own[id] || entityLabel(id)}</span>
+                    <button
+                      class="ed-btn"
+                      onClick={async () => {
+                        const v = await askText(entityLabel(id), own[id] ?? "");
+                        if (v === null) return;
+                        const next = { ...own, [id]: v.trim() };
+                        if (!next[id]) delete next[id];
+                        setOpt(Object.keys(next).length ? next : undefined);
+                      }}
+                    >
+                      {t("editor.change")}
+                    </button>
+                  </div>
+                ))}
               </div>
             );
           }
