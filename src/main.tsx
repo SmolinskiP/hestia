@@ -1,6 +1,6 @@
 import { effect } from "@preact/signals";
 import { render } from "preact";
-import { config, configLoaded, start } from "./app";
+import { config, configLoaded, start, statusShown } from "./app";
 import { boardEntities, DEFAULT_SETTINGS } from "./config/model";
 import { cancelEdit, rememberSettings, setEditLock, settings, shownBoard } from "./editor/state";
 import { entity, watchEntities } from "./ha/store";
@@ -44,6 +44,10 @@ effect(() => {
   if (s.variant === "auto") variantTimer = setInterval(apply, 60000);
 });
 effect(() => document.documentElement.style.setProperty("--scale", String(props.value.scale / 100)));
+// Toggled as soon as the badge changes, so the board fit that follows already sees it.
+effect(() => {
+  document.documentElement.classList.toggle("has-status", statusShown.value);
+});
 // The backdrop and the board both keep clear of the taskbar.
 effect(() => document.documentElement.style.setProperty("--safe-bottom", `${Math.min(200, Math.max(0, Number(props.value.taskbar) || 0))}px`));
 // View-only or a hidden edit button on this PC ends an open edit without saving.

@@ -1,11 +1,11 @@
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import { boardEntities, pickBoard, type Board, type Config } from "./config/model";
 import { buildStarterBoard } from "./config/starter";
 import { loadConfig, watchConfig } from "./config/storage";
 import { HaCallError, HaConnection, httpBase, type Connection, type Unsubscribe } from "./ha/connection";
 import { DemoConnection } from "./ha/demo";
 import type { HassEntity } from "./ha/entities";
-import { areas, attach, detach, devices, entity, entityCount, entityRegistry, haBase, loadMeta } from "./ha/store";
+import { areas, attach, detach, devices, entity, entityCount, entityRegistry, haBase, loadMeta, status } from "./ha/store";
 import { t } from "./i18n";
 
 export type Mode = "setup" | "demo" | "live";
@@ -17,6 +17,8 @@ export interface BootStep {
 }
 
 export const mode = signal<Mode>("setup");
+/** The connection badge is up (demo, connecting, disconnected); the board keeps clear of it. */
+export const statusShown = computed(() => mode.value === "demo" || status.value === "connecting" || status.value === "disconnected");
 export const config = signal<Config | null>(null);
 /** True once HA answered whether there is a saved configuration (config may still be null: none yet). */
 export const configLoaded = signal(false);

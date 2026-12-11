@@ -74,8 +74,10 @@ export function readWeather(w: { state: string; attributes: Record<string, unkno
 export const weatherEntityId = computed(() => {
   const chosen = settings.value.weather;
   if (chosen) return chosen;
-  // Live states first; the registry also knows entities that have not published a state yet.
-  return weatherIds.value[0] ?? entityRegistry.value.find(e => e.ei.startsWith("weather."))?.ei ?? "";
+  if (weatherIds.value.length) return weatherIds.value[0];
+  // None had a state at connect: take the first registered one that has published since.
+  const pending = registeredWeather();
+  return pending.find(id => entity(id).value) ?? pending[0] ?? "";
 });
 
 /** The hour, ticking each minute: without a sun entity day and night come from the clock. */
@@ -91,8 +93,14 @@ export const weather = computed<Wx | null>(() => {
 
 /** Entities the wallpaper subscribes to besides the board's own, so the sky stays current. */
 export function weatherEntities(): string[] {
+  // While no weather entity has a state, watch every registered candidate to see which publishes.
+  if (!settings.value.weather && !weatherIds.value.length) return [...registeredWeather(), "sun.sun"];
   const id = weatherEntityId.value;
   return id ? [id, "sun.sun"] : ["sun.sun"];
+}
+
+function registeredWeather(): string[] {
+  return entityRegistry.value.filter(e => e.ei.startsWith("weather.")).map(e => e.ei);
 }
 
 /** Body classes for theme CSS: `wx-rain`, `wx-night`, `wx-dusk`, `wx-storm`... */

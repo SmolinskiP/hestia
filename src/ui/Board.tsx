@@ -1,12 +1,12 @@
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { mode, navigate, viewRequest } from "../app";
+import { navigate, statusShown, viewRequest } from "../app";
 import { MAX_TILE_ROWS, type Board, type Section, type Tile } from "../config/model";
 import { askText } from "../editor/Keyboard";
 import { addSection, addView, deleteSection, deleteView, moveSection, moveTile, moveView, renameView, resizeTile, selected, setColumns, setTileColumns, updateSection, type TilePath } from "../editor/ops";
 import { openPanel } from "../editor/panels";
 import { beginEdit, canRedo, canUndo, cancelEdit, conflict, editing, redo, saveEdit, saveError, saving, undo } from "../editor/state";
-import { entity, status } from "../ha/store";
+import { entity } from "../ha/store";
 import { t } from "../i18n";
 import { play } from "../sound";
 import type { Theme } from "../themes";
@@ -56,7 +56,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
 
   const view = board.views.find(v => v.id === shownId) ?? board.views[0];
   const sectionsRef = useRef<HTMLDivElement>(null);
-  useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown()}`, isEditing);
+  useFitHeight(sectionsRef, `${view?.id}/${weProps.value.top}/${weProps.value.taskbar}/${statusShown.value}`, isEditing);
   const tracks = useTracks(sectionsRef, board.columns, view?.id);
   return (
     <div
@@ -246,11 +246,6 @@ function useTracks(ref: { current: HTMLElement | null }, columns: number, viewKe
   }, [columns, viewKey]);
   // A section spans at most 8 columns (the model's limit), even where Auto fits more.
   return Math.min(columns || auto, 8);
-}
-
-/** Whether the connection badge is up (it takes room at the bottom); read through status signals. */
-function statusShown(): boolean {
-  return mode.value === "demo" || status.value === "connecting" || status.value === "disconnected";
 }
 
 function useFitHeight(ref: { current: HTMLElement | null }, viewKey: unknown, editing: boolean) {
