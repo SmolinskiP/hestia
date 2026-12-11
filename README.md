@@ -6,7 +6,7 @@ right on the wallpaper.
 
 ![Hestia showcase](docs/media/hestia.gif)
 
-▶ **[Video showcase on YouTube](https://youtu.be/q3FX1jnBEWQ)**
+▶ **[Get it on Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3854359417)** · **[Video showcase on YouTube](https://youtu.be/q3FX1jnBEWQ)**
 
 ## Features
 
