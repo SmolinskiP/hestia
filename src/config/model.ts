@@ -17,6 +17,24 @@ export interface Section {
   /** Columns of the board this section spans. */
   span: number;
   tiles: Tile[];
+  /** Shown as a window over the board when its entity changes (doorbell, intercom). */
+  popup?: Popup;
+}
+
+/** When a section pops up: its entity turning `to` (an event entity: firing, of type `to` when set). */
+export interface Popup {
+  entity: string;
+  to: string;
+  /** Seconds the window stays; 0 = until closed. */
+  timeout: number;
+  /** Only as a window: hidden on the board outside the editor. */
+  only: boolean;
+}
+
+export function normalizePopup(input: unknown): Popup | undefined {
+  const p = obj(input);
+  if (!isEntityId(p.entity)) return undefined;
+  return { entity: p.entity, to: str(p.to, p.entity.startsWith("event.") ? "" : "on"), timeout: clampInt(p.timeout, 0, 600, 60), only: p.only === true };
 }
 
 export interface View {
@@ -183,6 +201,7 @@ export function normalizeConfig(input: unknown): Config {
               title: typeof sec.title === "string" ? sec.title : undefined,
               // Kept as set; the board clamps it to the columns that exist when it lays out.
               span: clampInt(sec.span, 1, 8, 1),
+              popup: normalizePopup(sec.popup),
               tiles: rawTiles.map((t, ti) => {
                 const tile = obj(t);
                 const size = obj(tile.size);
@@ -216,11 +235,13 @@ export function pickBoard(config: Config, wanted: string): Board | undefined {
 export function boardEntities(board: Board): string[] {
   const ids = new Set<string>();
   for (const v of board.views)
-    for (const s of v.sections)
+    for (const s of v.sections) {
+      if (s.popup) ids.add(s.popup.entity);
       for (const t of s.tiles) {
         if (t.entity) ids.add(t.entity);
         // More entities a tile shows besides its own (chart series).
         if (Array.isArray(t.options.entities)) for (const e of t.options.entities) if (isEntityId(e)) ids.add(e);
       }
+    }
   return [...ids].sort();
 }

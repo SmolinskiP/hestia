@@ -55,6 +55,23 @@ export function allEntities(): HassEntity[] {
 let conn: Connection | null = null;
 let entitiesUnsub: Unsubscribe | null = null;
 let statusUnsub: Unsubscribe | null = null;
+let notifUnsub: Unsubscribe | null = null;
+
+/** A persistent notification as HA keeps it (Settings > Notifications). */
+export interface Notification { notification_id: string; title?: string | null; message: string; created_at: string }
+export const notifications = signal<Notification[]>([]);
+
+interface NotificationsEvent { type: "current" | "added" | "updated" | "removed"; notifications: Record<string, Notification> }
+
+/** The list after one event: `current` is a full snapshot, the rest are changes. Newest first. */
+export function applyNotifications(list: Notification[], ev: NotificationsEvent): Notification[] {
+  const map = new Map(ev.type === "current" ? [] : list.map(n => [n.notification_id, n]));
+  for (const [id, n] of Object.entries(ev.notifications ?? {})) {
+    if (ev.type === "removed") map.delete(id);
+    else map.set(id, { ...n, notification_id: id });
+  }
+  return [...map.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
 
 export function connection(): Connection | null {
   return conn;
@@ -73,15 +90,20 @@ export function attach(c: Connection) {
       haVersion.value = c.haVersion;
     });
   });
+  notifUnsub = c.subscribe<NotificationsEvent>({ type: "persistent_notification/subscribe" }, ev => {
+    notifications.value = applyNotifications(notifications.value, ev);
+  });
   c.start();
 }
 
 export function detach() {
   entitiesUnsub?.();
   statusUnsub?.();
+  notifUnsub?.();
   conn?.stop();
   conn = null;
-  entitiesUnsub = statusUnsub = null;
+  entitiesUnsub = statusUnsub = notifUnsub = null;
+  notifications.value = [];
   watched = "";
   raw.clear();
   batch(() => {
@@ -156,6 +178,12 @@ export async function loadStrings(c: Connection, language: string) {
     .call<{ resources: Record<string, string> }>({ type: "frontend/get_translations", language, category: "entity_component" })
     .catch(() => ({ resources: {} }));
   if (conn === c) haStrings.value = res.resources;
+}
+
+/** Removes a notification in HA; the subscription then drops it from the list. */
+export function dismissNotification(id: string) {
+  if (!conn) return Promise.reject(new Error("not connected"));
+  return conn.call({ type: "call_service", domain: "persistent_notification", service: "dismiss", service_data: { notification_id: id } });
 }
 
 export function callService(domain: string, service: string, entityId: string, data: Record<string, unknown> = {}) {

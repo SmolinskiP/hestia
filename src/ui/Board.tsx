@@ -16,6 +16,7 @@ import { Clock } from "./Clock";
 import { trackDrag } from "./drag";
 import { props as weProps } from "../we";
 import { openTile } from "./Details";
+import { NotificationsButton } from "./Notifications";
 import { masonry, tileRows, type Placed } from "./layout";
 
 export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean; starter: boolean; canEdit: boolean }) {
@@ -64,7 +65,8 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
   // Masonry: every section drops into the lowest of the columns, so a tall one fills its column
   // while short ones stack beside it. Rows are ROW px slots; a section takes its rendered height plus
   // the theme's gap, estimated from its tiles until it has been measured.
-  const sections = view?.sections ?? [];
+  // Sections that only pop up as windows stay off the board outside the editor.
+  const sections = (view?.sections ?? []).filter(s => isEditing || !s.popup?.only);
   const measured = useSectionHeights(sectionsRef, [view?.id, sections.map(s => s.id).join(), isEditing, tracks]);
   const placed = masonry(
     sections.map(s => {
@@ -121,6 +123,7 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
                 }}
               />
             )}
+            <NotificationsButton />
             <Clock />
           </>
         )}
@@ -132,8 +135,8 @@ export function BoardView(props: { board: Board; theme: Theme; readOnly: boolean
         ref={sectionsRef}
         onPointerDown={e => isEditing && e.target === e.currentTarget && (selected.value = null)}
       >
-        {view?.sections.map((s, i) => (
-          <SectionView key={s.id} view={view.id} section={s} index={i} place={placed[i]} count={view.sections.length} maxSpan={spanCap} editSpan={editCap} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
+        {view && sections.map((s, i) => (
+          <SectionView key={s.id} view={view.id} section={s} index={i} place={placed[i]} count={sections.length} maxSpan={spanCap} editSpan={editCap} tileCols={board.tileColumns} readOnly={readOnly} editing={isEditing} />
         ))}
         {isEditing && view && (
           <button class="ed-add-section" style={{ gridColumn: "1 / -1", gridRow: `${bottom + 1} / span ${Math.ceil(48 / ROW)}` }} onClick={() => addSection(view.id)}>
@@ -359,6 +362,9 @@ function SectionView(props: { view: string; section: Section; index: number; pla
             {section.title || t("editor.untitled")}
           </button>
           <span class="ed-tools">
+            <button class={"ed-btn ed-popup" + (section.popup ? " is-active" : "")} title={t("popup.edit")} onClick={() => openPanel({ kind: "popup", view, section: section.id })}>
+              {t("popup.button")}
+            </button>
             <button class="ed-btn ed-icon" title={t("editor.span")} disabled={span <= 1} onClick={() => updateSection(view, section.id, s => (s.span = Math.max(1, span - 1)))}>
               ◂
             </button>

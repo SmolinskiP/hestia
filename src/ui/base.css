@@ -235,6 +235,8 @@ body .tile.tile--text { background: none; border-color: transparent; box-shadow:
 .tile--rows { justify-content: flex-start; }
 .tile-rows { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; margin-top: 0.3rem; }
 .tile .tile-rows .details-row { padding-top: 0.22rem; padding-bottom: 0.22rem; font-size: 0.76rem; }
+.tile-list { overflow-y: auto; scrollbar-width: none; }
+.tile-list::-webkit-scrollbar { display: none; }
 .tile-rows .details-row span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 
 .tile--button { justify-content: center; align-items: center; text-align: center; }
@@ -450,3 +452,22 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 .ptz-down { bottom: 0.4rem; left: 50%; margin-left: -1.1rem; }
 .ptz-left { left: 0.4rem; top: 50%; margin-top: -1.1rem; }
 .ptz-right { right: 0.4rem; top: 50%; margin-top: -1.1rem; }
+
+/* Popup windows: a section over the board (doorbell, intercom), above details and editor windows. */
+.popup-scrim { z-index: 6; }
+.details--popup { width: min(38rem, 94%); }
+.details--popup .popup-tiles { padding: 0; }
+.ed-popup { font-size: 0.68rem; padding: 0 0.45rem; min-height: 1.7rem; }
+.ed-popup.is-active { color: var(--ui-accent); border-color: var(--ui-accent); }
+
+/* Home Assistant notifications: a counter in the heading and a list window. */
+.board-notif { flex: none; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border: 1px solid var(--ui-accent); color: var(--ui-accent); border-radius: var(--ui-radius, 0); background: none; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.board-notif::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+.notif-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.notif-item { display: flex; flex-direction: column; gap: 0.3rem; padding-bottom: 0.7rem; border-bottom: 1px solid var(--ui-line); }
+.notif-item:last-child { border-bottom: 0; }
+.notif-head { display: flex; gap: 0.6rem; align-items: baseline; }
+.notif-head b { flex: 1; min-width: 0; }
+.notif-head small { opacity: 0.6; flex: none; }
+.notif-msg { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; opacity: 0.85; }
+.notif-item .ed-btn { align-self: flex-start; }

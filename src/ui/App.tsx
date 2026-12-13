@@ -14,6 +14,8 @@ import { Backdrop } from "./Backdrop";
 import { BoardView } from "./Board";
 import { Boot, bootReplay } from "./Boot";
 import { DetailsWindow } from "./Details";
+import { PopupWindow } from "./Popup";
+import { NotificationsWindow } from "./Notifications";
 
 /** Calm, dry weather has nothing to draw, so no canvas runs for it. */
 function drawsSomething(wx: NonNullable<typeof weather.value>, level: WeatherLevel): boolean {
@@ -64,6 +66,8 @@ export function App() {
           <>
             <BoardView board={b} theme={theme} readOnly={p.readonly} starter={isStarterBoard.value && !editing.value} canEdit={canEdit} />
             {editing.value ? <EditorLayer /> : <DetailsWindow readOnly={p.readonly} />}
+            {!editing.value && <NotificationsWindow readOnly={p.readonly} />}
+            <PopupWindow readOnly={p.readonly} />
             <ReaderWindow />
             <Keyboard />
           </>

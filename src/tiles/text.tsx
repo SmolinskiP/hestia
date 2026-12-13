@@ -1,9 +1,10 @@
+import { useTemplate } from "../ha/template";
 import { TileFrame } from "./common";
 import type { TileProps, TileType } from "./types";
 
 /** Free text: a heading, a note, an instruction on the board. */
 function TextTile({ tile, ent, ctx }: TileProps) {
-  const text = typeof tile.options.text === "string" ? tile.options.text : "";
+  const text = useTemplate(typeof tile.options.text === "string" ? tile.options.text : "");
   const style = typeof tile.options.style === "string" ? tile.options.style : "body";
   const align = typeof tile.options.align === "string" ? tile.options.align : "left";
   return (

@@ -22,11 +22,12 @@ import { playerTile } from "./player";
 import { selectTile } from "./select";
 import { numberTile } from "./number";
 import { todoTile } from "./todo";
+import { listTile } from "./list";
 import { logbookTile } from "./logbook";
 import { shareTile } from "./share";
 import type { TileCtx, TileType } from "./types";
 
-export const tileTypes = new Map<string, TileType>([lightTile, switchTile, coverTile, playerTile, selectTile, numberTile, sensorTile, entityTile, buttonTile, gaugeTile, rowsTile, chartTile, calendarTile, todoTile, logbookTile, rssTile, shareTile, weatherTile, imageTile, mediaTile, textTile, navTile].map(t => [t.type, t]));
+export const tileTypes = new Map<string, TileType>([lightTile, switchTile, coverTile, playerTile, selectTile, numberTile, sensorTile, entityTile, buttonTile, gaugeTile, rowsTile, listTile, chartTile, calendarTile, todoTile, logbookTile, rssTile, shareTile, weatherTile, imageTile, mediaTile, textTile, navTile].map(t => [t.type, t]));
 
 export function allowedServices(type: TileType, domain: string, ent?: HassEntity): string[] {
   const all = Array.isArray(type.services) ? type.services : (type.services[domain] ?? []);

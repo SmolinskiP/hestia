@@ -3,7 +3,7 @@ import { seriesLabels } from "../tiles/chart";
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { config } from "../app";
-import { DEFAULT_HEADER, MAX_TILE_ROWS, normalizeHeader, type Header, type Tile } from "../config/model";
+import { DEFAULT_HEADER, MAX_TILE_ROWS, normalizeHeader, normalizePopup, type Header, type Popup, type Tile } from "../config/model";
 import { targets } from "../config/targets";
 import { domainOf, type HassEntity } from "../ha/entities";
 import { areas, connection, devices, entity, entityRegistry, weatherIds } from "../ha/store";
@@ -18,10 +18,12 @@ import type { TileType } from "../tiles/types";
 import { bootReplay } from "../ui/Boot";
 import { Slider } from "../ui/Slider";
 import { askText, cancelAsk } from "./Keyboard";
-import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateTile } from "./ops";
+import { addBoard, addTile, deleteBoard, deleteTile, newTile, renameBoard, updateSection, updateTile } from "./ops";
+import { showPopup } from "../ui/Popup";
+import { firesOnRun } from "../ui/popupTrigger";
 import { change, changeBoard, draft, editBoardId, editedBoard, editing } from "./state";
 
-export type PanelState = { kind: "tile"; view: string; section: string; tile?: string } | { kind: "settings" } | { kind: "boards" };
+export type PanelState = { kind: "tile"; view: string; section: string; tile?: string } | { kind: "settings" } | { kind: "boards" } | { kind: "popup"; view: string; section: string };
 export const panel = signal<PanelState | null>(null);
 
 // When an edit session ends (saved, cancelled, or the connection restarted), no window or keyboard survives it.
@@ -49,6 +51,7 @@ export function EditorLayer() {
       {p?.kind === "tile" && <TileEditor key={`${p.view}/${p.section}/${p.tile ?? "new"}`} view={p.view} section={p.section} tileId={p.tile} />}
       {p?.kind === "settings" && <SettingsPanel />}
       {p?.kind === "boards" && <BoardsPanel />}
+      {p?.kind === "popup" && <PopupEditor key={`${p.view}/${p.section}`} view={p.view} section={p.section} />}
     </>
   );
 }
@@ -539,6 +542,97 @@ function EntityPicker(props: { domains: string[] | null; current?: string; onPic
         </div>
       )}
     </div>
+  );
+}
+
+// ---------- popup windows ----------
+
+const POPUP_TIMEOUTS = [0, 15, 30, 60, 120, 300];
+
+/** When a section pops up over the board (doorbell, intercom) and for how long. */
+function PopupEditor({ view, section }: { view: string; section: string }) {
+  const sec = editedBoard.value?.views.find(v => v.id === view)?.sections.find(s => s.id === section);
+  const popup = sec?.popup;
+  const [picking, setPicking] = useState(!popup);
+  if (!sec) return null;
+  const set = (p: Partial<Popup> | null) =>
+    updateSection(view, section, s => {
+      s.popup = p === null ? undefined : normalizePopup({ ...s.popup, ...p });
+    });
+  const ent = popup ? entity(popup.entity).value ?? allStates.value?.find(e => e.entity_id === popup.entity) : undefined;
+  const isEvent = !!popup && domainOf(popup.entity) === "event";
+  const choices: string[] = isEvent ? ["", ...((ent?.attributes.event_types as string[] | undefined) ?? [])] : ["on", "off", ...((ent?.attributes.options as string[] | undefined) ?? [])];
+  if (popup && !choices.includes(popup.to)) choices.push(popup.to);
+  const timeoutIdx = Math.max(0, POPUP_TIMEOUTS.indexOf(popup?.timeout ?? 60));
+  const stateRow = popup && (
+    <Row label={isEvent ? t("popup.event") : t("popup.state")}>
+      <Chips value={popup.to} options={choices.map(c => ({ value: c, label: c || t("popup.any_event") }))} onPick={to => set({ to })} />
+      {!isEvent && (
+        <button
+          class="ed-btn"
+          onClick={async () => {
+            const v = await askText(t("popup.state"), popup.to);
+            if (v !== null && v.trim()) set({ to: v.trim() });
+          }}
+        >
+          {t("popup.other")}
+        </button>
+      )}
+    </Row>
+  );
+  return (
+    <Panel
+      title={`${t("popup.title")}: ${sec.title || t("editor.untitled")}`}
+      class="ed-panel-popup"
+      foot={
+        popup && (
+          <>
+            <button class="ed-btn ed-danger" onClick={() => set(null)}>
+              {t("popup.remove")}
+            </button>
+            <span class="ed-spacer" />
+            <button class="ed-btn" onClick={() => showPopup(view, section)}>
+              {t("popup.test")}
+            </button>
+          </>
+        )
+      }
+    >
+      <p class="details-note">{t("popup.help")}</p>
+      {picking ? (
+        <EntityPicker
+          domains={null}
+          current={popup?.entity}
+          onPick={id => {
+            set({ entity: id, to: domainOf(id) === "event" ? "" : "on" });
+            setPicking(false);
+          }}
+        />
+      ) : (
+        popup && (
+          <>
+            <Row label={t("popup.when")}>
+              <button class="ed-btn ed-ellipsis" onClick={() => setPicking(true)}>
+                {entityLabel(popup.entity)}
+              </button>
+            </Row>
+            {firesOnRun(popup.entity) ? <p class="details-note">{t("popup.on_run")}</p> : stateRow}
+            <Row label={t("popup.timeout")}>
+              <Stepper
+                value={popup.timeout ? `${popup.timeout} s` : t("popup.until_closed")}
+                minusOff={timeoutIdx === 0}
+                plusOff={timeoutIdx === POPUP_TIMEOUTS.length - 1}
+                onMinus={() => set({ timeout: POPUP_TIMEOUTS[timeoutIdx - 1] })}
+                onPlus={() => set({ timeout: POPUP_TIMEOUTS[timeoutIdx + 1] })}
+              />
+            </Row>
+            <Row label={t("popup.only")}>
+              <Chips value={popup.only} options={[{ value: false, label: t("popup.only_no") }, { value: true, label: t("popup.only_yes") }]} onPick={only => set({ only })} />
+            </Row>
+          </>
+        )
+      )}
+    </Panel>
   );
 }
 
