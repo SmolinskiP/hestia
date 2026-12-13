@@ -30,7 +30,7 @@ export function ReaderWindow() {
     reading.value = null;
   };
   return (
-    <div class="details-scrim" onPointerDown={e => e.target === e.currentTarget && close()}>
+    <div class="details-scrim reader-scrim" onPointerDown={e => e.target === e.currentTarget && close()}>
       <div class="details details--reader">
         <div class="details-head">
           <span class="sq" />

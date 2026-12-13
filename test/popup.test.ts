@@ -20,10 +20,16 @@ describe("popup trigger", () => {
     const any = normalizePopup({ entity: "event.door" })!;
     const press = normalizePopup({ entity: "event.door", to: "single_press" })!;
     const before = st("event.door", "2026-12-12T10:00:00.000+00:00");
-    const next = st("event.door", "2026-12-13T10:00:00.000+00:00", NOW, { event_type: "multi_press" });
+    const next = st("event.door", new Date(NOW * 1000).toISOString(), NOW, { event_type: "multi_press" });
     expect(any.to).toBe("");
     expect(popupFires(before, next, any, NOW)).toBe(true);
     expect(popupFires(before, next, press, NOW)).toBe(false);
+  });
+  it("ignores an old event shown again after unavailable", () => {
+    const any = normalizePopup({ entity: "event.door" })!;
+    const gone = st("event.door", "unavailable", NOW - 30);
+    const back = st("event.door", new Date((NOW - 3 * 3600) * 1000).toISOString(), NOW);
+    expect(popupFires(gone, back, any, NOW)).toBe(false);
   });
   it("fires on each run of a script, even when it was never seen running", () => {
     const run = normalizePopup({ entity: "script.bell" })!;
@@ -54,6 +60,10 @@ describe("notifications", () => {
   });
   it("reads markdown as plain text", () => {
     expect(plainText("**New** [device](/config/x) found")).toBe("New device found");
+  });
+  it("keeps underscores that are not emphasis", () => {
+    expect(plainText("Check sensor.front_door and `binary_sensor.back_door`")).toBe("Check sensor.front_door and binary_sensor.back_door");
+    expect(plainText("_new_ and __bold__ and *it*")).toBe("new and bold and it");
   });
 });
 

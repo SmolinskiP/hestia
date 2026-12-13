@@ -9,10 +9,19 @@ export const notifOpen = signal(false);
 /** HA's markdown, read as plain text: links keep their label, emphasis marks go. */
 export function plainText(md: string): string {
   return md
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/(\*\*|__|\*|_|`)/g, "")
+    .split(/(`[^`\n]*`)/)
+    .map(part =>
+      part.startsWith("`") && part.endsWith("`") && part.length > 1
+        ? part.slice(1, -1)
+        : part
+            .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+            .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+            .replace(/^#{1,6}\s+/gm, "")
+            .replace(/(\*\*|__)(?=\S)(.+?)\1/g, "$2")
+            .replace(/(^|[^\w*])\*(?=\S)([^*\n]+?)\*(?!\w)/g, "$1$2")
+            .replace(/(^|[^\w])_(?=\S)([^_\n]+?)_(?!\w)/g, "$1$2"),
+    )
+    .join("")
     .trim();
 }
 

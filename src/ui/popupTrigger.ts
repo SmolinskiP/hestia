@@ -25,6 +25,10 @@ export function popupFires(prev: HassEntity | undefined, next: HassEntity | unde
   if (next.state === prev.state) return false;
   if (next.state === "unavailable" || next.state === "unknown") return false;
   if (nowS - next.last_changed > STALE_S) return false;
-  if (domainOf(next.entity_id) === "event") return !Number.isNaN(Date.parse(next.state)) && (!popup.to || next.attributes.event_type === popup.to);
+  if (domainOf(next.entity_id) === "event") {
+    // An event entity coming back from unavailable shows its last event again, with a fresh last_changed.
+    const ms = Date.parse(next.state);
+    return !Number.isNaN(ms) && nowS - ms / 1000 <= STALE_S && (!popup.to || next.attributes.event_type === popup.to);
+  }
   return next.state === popup.to && prev.state !== popup.to;
 }

@@ -455,6 +455,8 @@ body .tile.tile--image.no-name { padding: 0.3rem; }
 
 /* Popup windows: a section over the board (doorbell, intercom), above details and editor windows. */
 .popup-scrim { z-index: 6; }
+/* An article opened from a tile in a popup reads above it. */
+.reader-scrim { z-index: 7; }
 .details--popup { width: min(38rem, 94%); }
 .details--popup .popup-tiles { padding: 0; }
 .ed-popup { font-size: 0.68rem; padding: 0 0.45rem; min-height: 1.7rem; }

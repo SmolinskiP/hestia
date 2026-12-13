@@ -561,9 +561,12 @@ function PopupEditor({ view, section }: { view: string; section: string }) {
     });
   const ent = popup ? entity(popup.entity).value ?? allStates.value?.find(e => e.entity_id === popup.entity) : undefined;
   const isEvent = !!popup && domainOf(popup.entity) === "event";
-  const choices: string[] = isEvent ? ["", ...((ent?.attributes.event_types as string[] | undefined) ?? [])] : ["on", "off", ...((ent?.attributes.options as string[] | undefined) ?? [])];
+  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const choices: string[] = isEvent ? ["", ...strings(ent?.attributes.event_types)] : [...new Set(["on", "off", ...strings(ent?.attributes.options)])];
   if (popup && !choices.includes(popup.to)) choices.push(popup.to);
-  const timeoutIdx = Math.max(0, POPUP_TIMEOUTS.indexOf(popup?.timeout ?? 60));
+  const timeout = popup?.timeout ?? 60;
+  const shorter = [...POPUP_TIMEOUTS].reverse().find(x => x < timeout);
+  const longer = POPUP_TIMEOUTS.find(x => x > timeout);
   const stateRow = popup && (
     <Row label={isEvent ? t("popup.event") : t("popup.state")}>
       <Chips value={popup.to} options={choices.map(c => ({ value: c, label: c || t("popup.any_event") }))} onPick={to => set({ to })} />
@@ -587,11 +590,17 @@ function PopupEditor({ view, section }: { view: string; section: string }) {
       foot={
         popup && (
           <>
-            <button class="ed-btn ed-danger" onClick={() => set(null)}>
+            <button
+              class="ed-btn ed-danger"
+              onClick={() => {
+                set(null);
+                closePanel();
+              }}
+            >
               {t("popup.remove")}
             </button>
             <span class="ed-spacer" />
-            <button class="ed-btn" onClick={() => showPopup(view, section)}>
+            <button class="ed-btn" onClick={() => showPopup(view, section, popup.timeout)}>
               {t("popup.test")}
             </button>
           </>
@@ -620,10 +629,10 @@ function PopupEditor({ view, section }: { view: string; section: string }) {
             <Row label={t("popup.timeout")}>
               <Stepper
                 value={popup.timeout ? `${popup.timeout} s` : t("popup.until_closed")}
-                minusOff={timeoutIdx === 0}
-                plusOff={timeoutIdx === POPUP_TIMEOUTS.length - 1}
-                onMinus={() => set({ timeout: POPUP_TIMEOUTS[timeoutIdx - 1] })}
-                onPlus={() => set({ timeout: POPUP_TIMEOUTS[timeoutIdx + 1] })}
+                minusOff={shorter === undefined}
+                plusOff={longer === undefined}
+                onMinus={() => shorter !== undefined && set({ timeout: shorter })}
+                onPlus={() => longer !== undefined && set({ timeout: longer })}
               />
             </Row>
             <Row label={t("popup.only")}>
