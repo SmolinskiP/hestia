@@ -67,6 +67,8 @@ export function connectGlassist(port: number, reply: boolean, listener: Glassist
           if (key === requested) return;
           requested = key;
           pending?.abort();
+          // A superseded download must not count as a failure that closes this socket.
+          pending = undefined;
           if (cached?.id === id && cached.version === version) {
             retryMs = 1000;
             listener.theme(cached);

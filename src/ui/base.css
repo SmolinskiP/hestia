@@ -86,7 +86,8 @@ p { margin: 0 0 0.8em; }
 .glasssist-scene {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  /* Above every board window and the keyboard; the boot overlay stays on top. */
+  z-index: 9;
   overflow: hidden;
   pointer-events: auto;
 }
@@ -95,7 +96,8 @@ p { margin: 0 0 0.8em; }
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) clamp(6rem, 26vh, 16rem);
+  /* In screen units like the reply font, so the board's size setting cannot shrink it below five lines. */
+  grid-template-rows: minmax(0, 1fr) clamp(120px, 26vh, 340px);
   padding-bottom: max(4vh, var(--safe-bottom, 48px));
   background: linear-gradient(var(--ui-solid), var(--ui-solid)), #11151e;
   color: var(--ui-fg, #f3f5fa);
