@@ -16,6 +16,7 @@ import { Boot, bootReplay } from "./Boot";
 import { DetailsWindow } from "./Details";
 import { PopupWindow } from "./Popup";
 import { NotificationsWindow } from "./Notifications";
+import { Glassist } from "./Glassist";
 
 /** Calm, dry weather has nothing to draw, so no canvas runs for it. */
 function drawsSomething(wx: NonNullable<typeof weather.value>, level: WeatherLevel): boolean {
@@ -73,6 +74,7 @@ export function App() {
           </>
         ) : null}
         <StatusLine />
+        {!bootShown && <Glassist effects={s.effects} />}
       </div>
       {bootShown && (
         <Boot

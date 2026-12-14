@@ -1,6 +1,6 @@
 {
 	"contentrating": "Everyone",
-	"description": "Home Assistant on your desktop. Live tiles for lights, switches, covers, media players, cameras, sensors with charts, weather, calendars, to-do lists, RSS news and more, laid out like a Home Assistant dashboard and edited right on the wallpaper.\n\nTen themes: Archive, Glass, Graphite, Onyx, Weather, Hacker, Cyber, Retro CRT, E-ink and Blueprint, each with its own colours, effects, boot sequence and sounds. Any theme can react to the weather from Home Assistant.\n\nSetup: open the wallpaper's properties and enter your Home Assistant address and a long-lived access token (Home Assistant > your profile > Security > Long-lived access tokens). Without them it runs a demo.\n\nBoards and settings are stored in Home Assistant, so every PC shows the same ones.\n\nVideo showcase: https://youtu.be/q3FX1jnBEWQ\nSource code (MIT): https://github.com/SmolinskiP/hestia",
+	"description": "Home Assistant on your desktop. Live tiles for lights, switches, covers, media players, cameras, sensors with charts, weather, calendars, to-do lists, RSS news and more, laid out like a Home Assistant dashboard and edited right on the wallpaper.\n\nPopup windows: any section can pop up over the board when an entity changes, like a doorbell or an intercom, with its buttons and camera right there. Home Assistant notifications, and templates in text.\n\nGLaSSIST voice assistant (https://github.com/SmolinskiP/GLaSSIST): while you talk to it, the wallpaper turns into its full-screen animation with the reply as text.\n\nTen themes: Archive, Glass, Graphite, Onyx, Weather, Hacker, Cyber, Retro CRT, E-ink and Blueprint, each with its own colours, effects, boot sequence and sounds. Any theme can react to the weather from Home Assistant.\n\nSetup: open the wallpaper's properties and enter your Home Assistant address and a long-lived access token (Home Assistant > your profile > Security > Long-lived access tokens). Without them it runs a demo.\n\nBoards and settings are stored in Home Assistant, so every PC shows the same ones.\n\nVideo showcase: https://youtu.be/q3FX1jnBEWQ\nSource code (MIT): https://github.com/SmolinskiP/hestia",
 	"file": "index.html",
 	"general": {
 		"supportsaudioprocessing": true,
@@ -16,6 +16,33 @@
 				"text": "ui_haw_hatoken",
 				"type": "textinput",
 				"value": ""
+			},
+			"glasssist": {
+				"order": 105,
+				"options": [
+					{
+						"label": "ui_haw_glasssist_off",
+						"value": "off"
+					},
+					{
+						"label": "ui_haw_glasssist_animation",
+						"value": "animation"
+					},
+					{
+						"label": "ui_haw_glasssist_text",
+						"value": "text"
+					}
+				],
+				"text": "ui_haw_glasssist",
+				"type": "combo",
+				"value": "off"
+			},
+			"glasssistport": {
+				"order": 106,
+				"condition": "glasssist.value != 'off'",
+				"text": "ui_haw_glasssist_port",
+				"type": "textinput",
+				"value": "8765"
 			},
 			"readonly": {
 				"order": 102,
@@ -138,6 +165,11 @@
 			"en-us": {
 				"ui_haw_haurl": "Home Assistant address, e.g. http://192.168.1.10:8123 (empty = demo mode)",
 				"ui_haw_hatoken": "Long-lived access token (HA profile > Security). Stored by Wallpaper Engine in plain text: use a separate HA user.",
+				"ui_haw_glasssist": "GLaSSIST full-screen animation",
+				"ui_haw_glasssist_off": "Off",
+				"ui_haw_glasssist_animation": "Animation",
+				"ui_haw_glasssist_text": "Animation and reply",
+				"ui_haw_glasssist_port": "GLaSSIST animation port",
 				"ui_haw_readonly": "View only (no switching from the wallpaper)",
 				"ui_haw_board": "Board name for this monitor (empty = first)",
 				"ui_haw_lockedit": "Hide the edit button on this PC",
@@ -158,6 +190,11 @@
 			"pl-pl": {
 				"ui_haw_haurl": "Adres Home Assistanta, np. http://192.168.1.10:8123 (puste = tryb demo)",
 				"ui_haw_hatoken": "Token długoterminowy (profil HA > Bezpieczeństwo). Wallpaper Engine zapisuje go otwartym tekstem: użyj osobnego użytkownika HA.",
+				"ui_haw_glasssist": "Pełnoekranowa animacja GLaSSIST",
+				"ui_haw_glasssist_off": "Wyłączona",
+				"ui_haw_glasssist_animation": "Animacja",
+				"ui_haw_glasssist_text": "Animacja i odpowiedź",
+				"ui_haw_glasssist_port": "Port animacji GLaSSIST",
 				"ui_haw_readonly": "Tylko podgląd (bez przełączania z tapety)",
 				"ui_haw_board": "Nazwa tablicy dla tego monitora (puste = pierwsza)",
 				"ui_haw_lockedit": "Ukryj przycisk edycji na tym komputerze",

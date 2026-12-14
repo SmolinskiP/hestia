@@ -20,6 +20,8 @@ export interface WallpaperProps {
   audiogain: number;
   /** Raise quiet audio automatically (on top of the sensitivity). */
   audioauto: boolean;
+  glasssist: "off" | "animation" | "text";
+  glasssistport: string;
 }
 
 const defaults: WallpaperProps = {
@@ -37,12 +39,15 @@ const defaults: WallpaperProps = {
   language: "auto",
   audiogain: 100,
   audioauto: true,
+  glasssist: "off",
+  glasssistport: "8765",
 };
 
 declare global {
   interface Window {
     wallpaperPropertyListener?: {
       applyUserProperties?: (p: Record<string, { value: unknown }>) => void;
+      setPaused?: (paused: boolean) => void;
       userDirectoryFilesAddedOrChanged?: (property: string, files: string[]) => void;
       userDirectoryFilesRemoved?: (property: string, files: string[]) => void;
     };
@@ -56,6 +61,7 @@ const devPreset = import.meta.env.DEV ? window.HAW_DEV : undefined;
 export const props = signal<WallpaperProps>({ ...defaults, ...devPreset });
 /** True once Wallpaper Engine (or the fallback timer outside it) delivered the properties. */
 export const propsReady = signal(false);
+export const wallpaperPaused = signal(false);
 /** Files in the Sound folder, as Wallpaper Engine reports them (local paths). */
 export const soundFiles = signal<string[]>([]);
 
@@ -63,6 +69,9 @@ const normPath = (p: string) => p.replace(/\\/g, "/").toLowerCase();
 
 export function listenToWallpaperEngine() {
   window.wallpaperPropertyListener = {
+    setPaused(paused) {
+      wallpaperPaused.value = paused;
+    },
     applyUserProperties(p) {
       const next: Record<string, unknown> = { ...props.value };
       if (p.soundfolder) {

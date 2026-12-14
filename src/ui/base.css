@@ -83,6 +83,85 @@ p { margin: 0 0 0.8em; }
 .transit { position: absolute; inset: -0.6rem; z-index: 5; display: none; overflow: hidden; pointer-events: none; }
 .transit.is-running { display: block; }
 
+.glasssist-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.glasssist-scene.is-leaving { pointer-events: none; }
+.glasssist-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(6rem, 26vh, 16rem);
+  padding-bottom: max(4vh, var(--safe-bottom, 48px));
+  background: linear-gradient(var(--ui-solid), var(--ui-solid)), #11151e;
+  color: var(--ui-fg, #f3f5fa);
+  animation: var(--glasssist-enter, glasssist-reveal 0.32s ease both);
+}
+body.variant-light .glasssist-screen { background-color: #f3f5fa; }
+.glasssist-scene.is-leaving .glasssist-screen {
+  animation: var(--glasssist-exit, glasssist-dismiss 0.38s ease both);
+}
+.glasssist-scene.no-motion .glasssist-screen { animation: none; }
+.glasssist-screen iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+.glasssist-caption {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: clamp(6px, 1.2vh, 20px);
+}
+.glasssist-line {
+  margin: 0;
+  max-width: min(46ch, 86vw);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--glasssist-display-font, inherit);
+  font-size: clamp(20px, 3.65vmin, 52px);
+  font-weight: var(--glasssist-display-weight, 500);
+  letter-spacing: var(--glasssist-display-tracking, -0.02em);
+  line-height: 1.23;
+}
+.glasssist-line.is-reply, .glasssist-line.is-error { text-transform: none; }
+.glasssist-line.is-status {
+  padding-top: 0.35em;
+  font-family: inherit;
+  font-size: clamp(15px, 1.7vmin, 24px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ui-fg-2, currentColor);
+}
+.glasssist-line.is-error {
+  font-size: clamp(20px, 2.45vmin, 38px);
+  color: var(--ui-accent, currentColor);
+}
+.theme-eink .glasssist-line { --glasssist-display-font: Georgia, serif; }
+.glasssist-scene .glasssist-transition { inset: 0; border-radius: 0; }
+@keyframes glasssist-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes glasssist-dismiss { from { opacity: 1; } to { opacity: 0; } }
+@media (max-height: 520px) {
+  .glasssist-line { -webkit-line-clamp: 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glasssist-scene .glasssist-screen { animation: none; }
+  .glasssist-scene .glasssist-transition { display: none; }
+}
+
 .boot { position: fixed; inset: 0; z-index: 20; overflow: hidden; }
 .boot.is-leaving { pointer-events: none; }
 .boot-bands i { position: absolute; left: 0; width: 100%; top: calc(var(--i) * 12.5%); height: 12.6%; }

@@ -175,6 +175,24 @@ body.theme-cyber[style*="--scan-k: 0"] .bd-lines { display: none; }
 /* Fully up from 30% to 65% (150-325 ms), around the swap at 240 ms. */
 @keyframes cy-transit { 0% { opacity: 0; transform: translateX(-2%); } 30% { opacity: 1; transform: translateX(1.5%); } 48% { transform: translateX(-1%); } 65% { opacity: 1; transform: translateX(0.5%); } 100% { opacity: 0; transform: none; } }
 
+.theme-cyber .glasssist-scene {
+  --glasssist-enter: cy-assist-cut 0.32s steps(1, end) both;
+  --glasssist-exit: cy-assist-cut-out 0.34s steps(1, end) both;
+  --glasssist-display-tracking: 0.025em;
+}
+@keyframes cy-assist-cut {
+  0% { opacity: 0; }
+  28% { opacity: 0.92; clip-path: inset(12% 0 23%); transform: translateX(-1%); }
+  48% { opacity: 1; clip-path: inset(0 0 6%); transform: translateX(0.6%); }
+  68%, 100% { opacity: 1; clip-path: inset(0); transform: none; }
+}
+@keyframes cy-assist-cut-out {
+  0% { opacity: 1; clip-path: inset(0); }
+  26% { opacity: 0.84; clip-path: inset(0 0 16%); transform: translateX(0.65%); }
+  50% { opacity: 0.5; clip-path: inset(24% 0 17%); transform: translateX(-0.9%); }
+  68%, 100% { opacity: 0; }
+}
+
 /* ---------- boot ---------- */
 
 .theme-cyber .boot { background: radial-gradient(ellipse at 50% 70%, var(--sky-c), var(--sky-a) 70%); transition: opacity 0.4s ease, filter 0.4s ease; }

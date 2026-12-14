@@ -116,6 +116,23 @@ body.theme-crt:not(.no-fx)[style*="--flicker: 1"] .stage { animation: crt-flicke
 .theme-crt .transit { inset: 0; background: rgb(var(--bg-rgb)); animation: crt-switch 0.52s steps(8) both; }
 @keyframes crt-switch { 0% { opacity: 0; } 20% { opacity: 1; clip-path: inset(48% 0 48% 0); } 50% { opacity: 1; clip-path: inset(0); } 75% { opacity: 1; } 100% { opacity: 0; } }
 
+.theme-crt .glasssist-scene {
+  --glasssist-enter: crt-assist-sweep 0.40s steps(9, end) both;
+  --glasssist-exit: crt-assist-off 0.34s steps(8, end) both;
+  --glasssist-display-tracking: 0.025em;
+}
+.theme-crt .glasssist-scene .glasssist-transition { display: none; }
+@keyframes crt-assist-sweep {
+  0% { opacity: 0; clip-path: inset(49.7% 0); }
+  22% { opacity: 0.9; clip-path: inset(49% 0); }
+  100% { opacity: 1; clip-path: inset(0); }
+}
+@keyframes crt-assist-off {
+  0% { opacity: 1; clip-path: inset(0); }
+  65% { opacity: 0.9; clip-path: inset(49% 0); }
+  100% { opacity: 0; clip-path: inset(49.7% 0); }
+}
+
 /* ---------- boot: memory test ---------- */
 
 .theme-crt .boot { background: rgb(var(--bg-rgb)); }

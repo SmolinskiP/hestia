@@ -136,6 +136,20 @@ body.theme-glass.variant-dark {
 .theme-glass .transit { inset: 0; border-radius: 1.6rem; backdrop-filter: blur(calc(18px * var(--blur-k, 1))); animation: gl-fade 0.34s ease both; }
 @keyframes gl-fade { 0%, 100% { opacity: 0; } 45%, 55% { opacity: 1; } }
 
+.theme-glass .glasssist-scene {
+  --glasssist-enter: gl-assist-reveal 0.38s ease-out both;
+  --glasssist-exit: gl-assist-dismiss 0.34s ease-in both;
+  --glasssist-display-weight: 400;
+}
+@keyframes gl-assist-reveal {
+  from { opacity: 0; filter: blur(12px); transform: scale(1.015); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+@keyframes gl-assist-dismiss {
+  from { opacity: 1; filter: none; transform: none; }
+  to { opacity: 0; filter: blur(10px); transform: scale(1.015); }
+}
+
 /* ---------- boot ---------- */
 
 .theme-glass .boot { background: var(--field); transition: opacity 0.6s ease; }
