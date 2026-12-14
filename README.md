@@ -13,7 +13,16 @@ right on the wallpaper.
 - **Tiles** for lights (brightness, colour), switches, fans and automations, covers, media players, cameras
   (live picture, pan/tilt arrows), sensors with charts, gauges and rings, weather with a forecast,
   calendars, to-do lists, the logbook, buttons for scripts and scenes, selects, numbers, RSS news with
-  a built-in article reader, images and maps, text, and links between cards and boards.
+  a built-in article reader, images and maps, lists of many entities (birthdays, batteries), text, and
+  links between cards and boards.
+- **Popup windows**: any section can pop up over the board when an entity changes, such as a doorbell,
+  an intercom or a motion sensor. Its tiles work in the window, so a door button or a camera is one click
+  away. The section can also stay off the board and show only as a popup.
+- **Notifications** from Home Assistant: a counter next to the clock and a list to read and dismiss them.
+- **Templates**: text tiles and the board heading accept Home Assistant templates, such as
+  `{{ states('sensor.outside_temperature') }}°C outside`.
+- **[GLaSSIST](https://github.com/SmolinskiP/GLaSSIST) voice assistant**: while you talk to it, the
+  wallpaper turns into its full-screen animation, with the reply as text, in the style of your theme.
 - **Editor on the wallpaper**: boards, cards, sections and tiles, drag and drop, undo/redo, an on-screen
   keyboard (Wallpaper Engine passes no keystrokes to wallpapers). Nothing is saved until you press Done.
 - **Ten themes**: Archive, Glass, Graphite, Onyx, Weather, Hacker, Cyber, Retro CRT, E-ink and Blueprint.
@@ -68,9 +77,30 @@ Without an address the wallpaper runs a demo with made-up data.
 | Language | Auto, English or Polish. |
 | Sound folder | Your own sound files, named after the sound: `select`, `confirm`, `open`, `close`, `tab`, `boot`, `bootline`, `error`, `cursor`, `back`, `key`. |
 | Audio sensitivity, boost quiet audio | The Now playing visualizer. |
+| GLaSSIST full-screen animation, port | Off, Animation, or Animation and reply. See below. |
 
 Theme, effects, boot sequence, sounds, clock format and weather are set in the wallpaper itself
 (edit mode > Settings) and saved in Home Assistant.
+
+### Popup windows
+
+In edit mode, every section has a **Popup** button. Pick the entity that opens the window, the state it
+changes to (or any event, for event entities), how long the window stays, and whether the section also
+shows on the board. Scripts and automations pop up on every run, which suits a doorbell that only runs a
+script. **Show now** previews the window.
+
+### GLaSSIST
+
+[GLaSSIST](https://github.com/SmolinskiP/GLaSSIST) 3.13 or newer, running on the same PC, can draw its
+animation on the wallpaper instead of in its own window:
+
+1. In GLaSSIST: **Settings → Advanced → Animation output**, choose **Wallpaper only** or
+   **GLaSSIST window and wallpaper**, save and restart GLaSSIST.
+2. In the wallpaper's properties: **GLaSSIST full-screen animation**, choose **Animation** or
+   **Animation and reply**. Keep the port at `8765` unless you changed it in GLaSSIST.
+3. For the reply text, also turn on **Show response text on screen** in GLaSSIST.
+
+The wallpaper shows the animation you picked in GLaSSIST and switches when you pick another one.
 
 ## Development
 
