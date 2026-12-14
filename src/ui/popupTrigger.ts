@@ -14,7 +14,7 @@ export function firesOnRun(entityId: string): boolean {
  * Whether a state change pops a section up. The first state seen never does (start, reconnect),
  * nor a change HA reports late. Event entities fire on every new event, of type `to` when set.
  */
-export function popupFires(prev: HassEntity | undefined, next: HassEntity | undefined, popup: Popup, nowS: number): boolean {
+export function popupFires(prev: HassEntity | undefined, next: HassEntity | undefined, popup: Popup, nowS: number, lastEvent?: string): boolean {
   if (!prev || !next) return false;
   if (firesOnRun(next.entity_id)) {
     const at = next.attributes.last_triggered;
@@ -28,7 +28,8 @@ export function popupFires(prev: HassEntity | undefined, next: HassEntity | unde
   if (domainOf(next.entity_id) === "event") {
     // An event entity coming back from unavailable shows its last event again, with a fresh last_changed.
     const ms = Date.parse(next.state);
-    return !Number.isNaN(ms) && nowS - ms / 1000 <= STALE_S && (!popup.to || next.attributes.event_type === popup.to);
+    // The same event restored after unavailable is not a new ring.
+    return !Number.isNaN(ms) && next.state !== lastEvent && nowS - ms / 1000 <= STALE_S && (!popup.to || next.attributes.event_type === popup.to);
   }
   return next.state === popup.to && prev.state !== popup.to;
 }

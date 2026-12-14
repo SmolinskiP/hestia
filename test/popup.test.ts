@@ -31,6 +31,12 @@ describe("popup trigger", () => {
     const back = st("event.door", new Date((NOW - 3 * 3600) * 1000).toISOString(), NOW);
     expect(popupFires(gone, back, any, NOW)).toBe(false);
   });
+  it("does not ring again for the same event restored after unavailable", () => {
+    const any = normalizePopup({ entity: "event.door" })!;
+    const at = new Date((NOW - 30) * 1000).toISOString();
+    expect(popupFires(st("event.door", "unavailable", NOW - 5), st("event.door", at, NOW), any, NOW, at)).toBe(false);
+    expect(popupFires(st("event.door", "unavailable", NOW - 5), st("event.door", at, NOW), any, NOW)).toBe(true);
+  });
   it("fires on each run of a script, even when it was never seen running", () => {
     const run = normalizePopup({ entity: "script.bell" })!;
     const before = st("script.bell", "off", NOW - 3600, { last_triggered: "2026-12-01T10:00:00+00:00" });

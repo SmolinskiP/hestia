@@ -13,15 +13,20 @@ import { popupFires } from "./popupTrigger";
 import { hm } from "./time";
 
 /** Sections up as windows, newest last: when each popped up and when it closes by itself (0 = never). */
-export const popups = signal<{ view: string; section: string; at: number; until: number }[]>([]);
+export const popups = signal<{ view: string; section: string; at: number; until: number; preview?: boolean }[]>([]);
 
 const same = (p: { view: string; section: string }, view: string, section: string) => p.view === view && p.section === section;
 
-export function showPopup(view: string, section: string, timeout: number) {
+export function showPopup(view: string, section: string, timeout: number, preview = false) {
   play("open");
   const at = Date.now();
-  popups.value = [...popups.value.filter(p => !same(p, view, section)), { view, section, at, until: timeout > 0 ? at + timeout * 1000 : 0 }];
+  popups.value = [...popups.value.filter(p => !same(p, view, section)), { view, section, at, until: timeout > 0 ? at + timeout * 1000 : 0, preview }];
 }
+
+// A preview from the editor ends with the edit session (saved, cancelled or locked).
+effect(() => {
+  if (!editing.value && popups.peek().some(p => p.preview)) popups.value = popups.peek().filter(p => !p.preview);
+});
 
 function closePopup(view: string, section: string) {
   popups.value = popups.value.filter(p => !same(p, view, section));
@@ -51,10 +56,13 @@ function findSection(b: Board | null, view: string, id: string): Section | undef
 // Watches every popup's entity on the live board. The editor shows none, but keeps the last states
 // so leaving it does not count as a change.
 const last = new Map<string, HassEntity | undefined>();
+/** Per event entity: the last event seen, kept across unavailable so a restored one does not ring again. */
+const lastEvent = new Map<string, string>();
 effect(() => {
   const b = board.value;
   if (!b) {
     last.clear();
+    lastEvent.clear();
     popups.value = [];
     return;
   }
@@ -64,8 +72,9 @@ effect(() => {
       if (!s.popup) continue;
       const key = `${v.id}/${s.id}:${s.popup.entity}`;
       const next = entity(s.popup.entity).value;
-      if (last.has(key) && !editing.peek() && popupFires(last.get(key), next, s.popup, now)) showPopup(v.id, s.id, s.popup.timeout);
+      if (last.has(key) && !editing.peek() && popupFires(last.get(key), next, s.popup, now, lastEvent.get(key))) showPopup(v.id, s.id, s.popup.timeout);
       last.set(key, next);
+      if (next && !Number.isNaN(Date.parse(next.state))) lastEvent.set(key, next.state);
     }
 });
 
@@ -75,7 +84,9 @@ const noop = () => {};
 export function PopupWindow({ readOnly }: { readOnly: boolean }) {
   const b = shownBoard.value;
   const top = popups.value[popups.value.length - 1];
-  const section = top ? findSection(b, top.view, top.section) : undefined;
+  const found = top ? findSection(b, top.view, top.section) : undefined;
+  // A section whose popup rule was removed (here or on another PC) closes its window.
+  const section = found?.popup ? found : undefined;
   if (!top || !section || !b) {
     if (top && b) queueMicrotask(() => closePopup(top.view, top.section));
     return null;
@@ -87,7 +98,9 @@ export function PopupWindow({ readOnly }: { readOnly: boolean }) {
   const trigger = section.popup ? entity(section.popup.entity).value : undefined;
   const title = section.title || (section.popup ? entityName({ id: "", type: "entity", size: { w: 1, h: 1 }, entity: section.popup.entity, options: {} }, trigger) : "");
   // A preview from the editor only shows: nothing in it may act on the live board.
-  const preview = editing.value;
+  const preview = !!top.preview || editing.value;
+  // Details opened from a popup stay in front of any popup still queued behind it.
+  if (openTile.value && !preview) return null;
   const locked = readOnly || preview;
   return (
     <div class="details-scrim popup-scrim" onPointerDown={e => e.target === e.currentTarget && close()}>

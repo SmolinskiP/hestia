@@ -600,7 +600,7 @@ function PopupEditor({ view, section }: { view: string; section: string }) {
               {t("popup.remove")}
             </button>
             <span class="ed-spacer" />
-            <button class="ed-btn" onClick={() => showPopup(view, section, popup.timeout)}>
+            <button class="ed-btn" onClick={() => showPopup(view, section, popup.timeout, true)}>
               {t("popup.test")}
             </button>
           </>
