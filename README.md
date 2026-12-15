@@ -36,7 +36,21 @@ right on the wallpaper.
 
 ### Ten themes
 
-![All ten themes](docs/media/themes.jpg)
+Every theme has a dark and a light variant.
+
+<details open>
+<summary>Dark</summary>
+
+![All ten themes, dark](docs/media/themes-dark.jpg)
+
+</details>
+
+<details>
+<summary>Light</summary>
+
+![All ten themes, light](docs/media/themes-light.jpg)
+
+</details>
 
 Each theme has its own boot sequence:
 
@@ -90,6 +104,8 @@ shows on the board. Scripts and automations pop up on every run, which suits a d
 script. **Show now** previews the window.
 
 ### GLaSSIST
+
+![GLaSSIST on the Hestia wallpaper](docs/media/glassist.gif)
 
 [GLaSSIST](https://github.com/SmolinskiP/GLaSSIST) 3.13 or newer, running on the same PC, can draw its
 animation on the wallpaper instead of in its own window:
